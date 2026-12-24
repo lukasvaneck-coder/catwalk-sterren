@@ -66,15 +66,16 @@ const BagModel=(()=>{
   charm(g,it,k,z,s);peek(g,it,k,s);return D;
  }
  function chainLinks(g,m,curve,n){many(g,m,new T.TorusGeometry(.021,.007,6,12),spread(n,(t,i)=>({at:curve.getPointAt(t).toArray(),turn:[i%2*PI/2,i*.7,0]})));}
- function build(r,s,it){
+ // loose: alleen de tas zelf, met een los hengsel, voor het grote voorbeeld in het atelier.
+ function build(r,s,it,loose=false){
   const b=it.bag,a=A.spec(it),way=A.carry(it),scale=A.size(it),trim=mat(b.handleColor,b.handle==='chain'?.25:.5,b.handle==='chain'?.25:.02),second=mat(b.pocketColor,.6),[hx,hy]=a.hang;
-  if(way==='back'){
+  if(way==='back'&&!loose){
    const k=.0056*scale,D=a.depth*k,d=r.outline(1.5)[1],g=group(r.body,0,Math.min(1.5,1.84+hy*k),-d-D/2-.015);g.name='bag-back';g.rotation.y=PI;body(g,it,k,s);
    cord(g,trim,[[-.05,-hy*k-.03,0],[0,-hy*k+.07,0],[.05,-hy*k-.03,0]],.018);
    const q=r.outline(1.62);for(const e of sides)cord(r.body,trim,[[e*.15,1.72,-d-.02],[e*.2,1.88,-.05],[e*.2,1.84,.15],[e*.21,1.62,q[1]*.86+.03],[e*.3,1.42,.08],[e*.2,1.3,-d-.02]],.03);return;
   }
   const k=.0046*scale,D=a.depth*k;
-  if(way==='cross'){
+  if(way==='cross'&&!loose){
    // De band loopt over de andere schouder. De tas hangt voor op de heup, binnen de baan van de zwaaiende arm (x > .42).
    const y=1.24+hy*k,turn=.2,half=Math.max(...A.around(it.shape,40).map(([x])=>Math.abs(x)))*k+.02,x=Math.max(.06,.4-half*cos(turn)-D/2*sin(turn)),[w,d]=r.outline(Math.max(.75,y));
    // Zo dicht mogelijk op de kleding: geen enkel punt van de achterkant mag de heup raken.
@@ -88,10 +89,13 @@ const BagModel=(()=>{
    const dy=hy*k,dz=D/2+.03,wide=x-half<0;
    s.ticks.push((t,f,w,hips=[0,0])=>{const a=Math.min(0,hips[1],wide?hips[0]:0);g.rotation.x=a;g.rotation.z=f*.12;g.position.set(x,y-dy+dy*cos(a)-dz*sin(a),z-dz+dy*sin(a)+dz*cos(a));});return;
   }
-  const h=group(r.holders[0],0,-.03,0),rise=A.RISE[b.handle]*k,g=group(h,0,-rise+hy*k,0);g.name='bag-hand';body(g,it,k,s);
+  const h=group(loose?r.body:r.holders[0],0,-.03,0),rise=(A.RISE[b.handle]||34)*k,g=group(h,0,-rise+hy*k,0);g.name='bag-hand';body(g,it,k,s);
   s.hold[-1]={wave:.8,armZ:.62+.2*Math.max(0,scale-1)};s.ticks.push((t,f,w)=>{h.rotation.z=f*.3+w*.03;});
   const x=hx*k,arc=z=>[[-x,-rise-.02,z],[-x*.86,-rise*.4,z*.7],[0,.012,z*.25],[x*.86,-rise*.4,z*.7],[x,-rise-.02,z]];
   if(b.handle==='short')for(const z of [-D*.3,D*.3])cord(h,trim,arc(z),.017);
+  if(b.handle==='strap')cord(h,trim,arc(0),.018);
+  if(b.handle==='back')for(const e of sides)cord(h,trim,arc(-D/2).map(([x,y,z],i)=>[x*.55+e*hx*k*.45,y,z-.03*(2-Math.abs(i-2))]),.022);
+  if(b.handle==='chain')chainLinks(h,trim,new T.CatmullRomCurve3(arc(0).map(p=>new K.V(...p))),24);
   if(b.handle==='ring'){const q=Math.min(16,hx+2)*k,o=ring(h,trim,0,-q+.012,0,q,.017);o.name='bag-ring';const low=-rise+(hy-A.edgeY(it.shape,0,true))*k;if(low<-2*q)rod(h,trim,[0,-2*q+.02,0],[0,low-.01,0],.02);}
   if(b.handle==='beads'){const c=new T.CatmullRomCurve3(arc(0).map(p=>new K.V(...p))),tones=[b.handleColor,b.pocketColor,tint(b.handleColor,.5)].map(q=>new T.Color(q));many(h,mat('#ffffff',.2),new T.SphereGeometry(.024,10,8),spread(15,(t,i)=>({at:c.getPointAt(t).toArray(),size:i%2?.85:1.05,color:tones[i%3]})));}
   if(b.handle==='scarf'){cord(h,second,arc(0),.027);const c=new T.CatmullRomCurve3(arc(0).map(p=>new K.V(...p)));many(h,trim,new T.TorusGeometry(.027,.007,6,12),spread(9,t=>({at:c.getPointAt(.06+t*.88).toArray(),turn:[.4,PI/2,(t-.5)*-2.2]})));bow(h,trim,null,-x,-rise+.005,.03,.5);}

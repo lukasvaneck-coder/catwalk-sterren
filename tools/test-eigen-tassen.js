@@ -4,7 +4,7 @@ async page=>{
  const ctx=await page.context().browser().newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await ctx.newPage(),errors=[],checks=[];p.on('pageerror',e=>errors.push(e.message));
  const check=(v,m)=>{if(!v)throw Error(m);},state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('catwalk-sterren-v1')).profiles[0]);
  const big=()=>p.locator('#design-fabric canvas').evaluate(c=>c.toDataURL());
- const atelier=async()=>{await p.locator('#world-menu-toggle').tap();await p.locator('#btn-world-designer').tap();await p.waitForFunction(()=>Avatar.isReady());};
+ const atelier=async()=>{await p.locator('#world-menu-toggle').tap();await p.locator('#btn-world-designer').tap();await p.waitForFunction(()=>Avatar.isReady());await p.locator('#design-model [data-view="2d"]').tap();};
  const pick=async(tab,option)=>{await p.locator(`[data-bag-tab=${tab}]`).tap();await p.locator(`[data-bag-option="${option}"]`).tap();};
  try{
   await p.goto('http://127.0.0.1:4173/');await p.locator('#profiles .new').tap();await p.locator('#name-input').fill('Tassenster');await p.locator('#create-done').tap();await atelier();

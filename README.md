@@ -333,14 +333,17 @@ De kledingkast in het Modehuis opent een verlichte 3D-paskamer. Je ster staat vo
 
 `js/dressing-room.js` beheert kamer, bediening, wisselen en opruimen; `js/dressing-doll.js` maakt lichaam, gezicht, haar en kleding; `js/dressing-props.js` de hoeden, tassen, sieraden, handspullen, rugspullen en huisdieren; `js/dressing-kit.js` de gedeelde vormen en stoffen. De opmaak staat in `css/dressing-room.css`. Werkt 3D niet, of heeft een kledingstuk nog geen 3D-vorm, dan toont de paskamer de volledige outfit in 2D met een melding. Voeg voor een nieuwe `shape` in `data.js` of `clothing-designs.js` ook een 3D-vorm toe; `tools/test-paskamer-3d.js` meldt welke ontbreekt en controleert ook schermformaten, draaien, houdingen, verkleden, profielen, foto, jury en herstel.
 
-De salon en het naaiatelier houden hun eigen 2D-weergave:
+### Ontwerpen op het 3D-poppetje
+Het naaiatelier, de salon, het kapsel- en gezichtsontwerp en **Maak je model** voor een nieuwe speler tonen je ster in 3D, met dezelfde pop als in de paskamer. Kleuren, patronen, stickers en kapsels zijn meteen op de pop te zien. Veeg om te draaien of gebruik de knoppen voor een rondje en inzoomen op het onderdeel dat je maakt. Bij een tas staat er ook een grote losse 3D-tas naast; draag je die op je rug, dan draait je ster zich om. Met **2D / 3D** wissel je naar de oorspronkelijke tekening. Werkt 3D niet, of heeft een kledingstuk nog geen 3D-vorm, dan verschijnt die tekening vanzelf met een melding.
 
-### Ontwerpen in de oorspronkelijke 2D-stijl, spelen in 3D
-Het poppetje aanpassen, kapsels maken, kleding ontwerpen en aankleden gebruiken weer de oorspronkelijke illustraties van `Avatar`. De schermvullende mobiele spiegel en inklapbare bediening blijven behouden. Het kapselvoorbeeld toont hoofd en bovenlijf; de kledingvoorbeelden tonen de volledige outfit en passen zich aan open panelen aan.
+`js/design-doll.js` tekent de 3D-weergave en geeft het 3D-geheugen vrij als je het scherm verlaat; `js/design-mirror.js` kiest tussen 3D en 2D. `tools/test-ontwerp-3d.js` controleert vijf schermformaten, kleuren, draaien, zoomen, tassen, salon, nieuwe speler, geheugen en terugval.
+
+### De 2D-weergave bij het ontwerpen
+De 2D-weergave gebruikt de oorspronkelijke illustraties van `Avatar`. De schermvullende mobiele spiegel en inklapbare bediening blijven behouden. Het kapselvoorbeeld toont hoofd en bovenlijf; de kledingvoorbeelden tonen de volledige outfit en passen zich aan open panelen aan.
 
 `DesignMirror` tekent de 2D-voorbeelden rechtstreeks uit dezelfde `look`, `outfit` en ontwerpgegevens die `Avatar3D` in de wereld gebruikt. Er is geen dubbele collectie of nieuwe opslagindeling. Haarstukken, gezichtskeuzes, kleuren, kledingvormen, patronen, stickers en heupaccessoires behouden hun gegevens. De wereld gebruikt de bijbehorende 3D-vormen en gedeelde stofschildering; dit is een gestileerde vertaling, geen identieke platte afbeelding op een 3D-model. De ontwerpers hebben daarom geen veegrotatie meer; lopen, draaien en de catwalk in de 3D-wereld blijven behouden.
 
-`tools/test-2d-design-world.js` controleert drie mobiele schermformaten, vrij zicht bij open panelen, bewaren van kapsels en ontwerpen, en toepassing van die gegevens op het 3D-model. De salon- en ateliercontroles zijn aangepast aan de 2D-voorbeelden.
+`tools/test-2d-design-world.js` controleert drie mobiele schermformaten, vrij zicht bij open panelen, bewaren van kapsels en ontwerpen, en toepassing van die gegevens op het 3D-model. De test schakelt daarvoor eerst naar 2D.
 
 ### Duidelijker snijden en controle van kapsels
 Tijdens een snijtaak toont de keuken één korte, aanklikbare aanwijzing: pak het benodigde ingrediënt, breng het naar de snijplank en wacht terwijl het poppetje snijdt. De hulpknop laat het poppetje zelf naar de juiste plek lopen. Zodra alle benodigde ingrediënten op de snijplank liggen begint het snijden automatisch, met een voortgangsbalk. Weglopen onderbreekt het werk; de bewaarde voortgang kan via de hulpknop weer worden hervat. Er is geen tijdsdruk en herhaald tikken is niet nodig.

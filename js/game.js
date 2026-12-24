@@ -340,8 +340,7 @@
     const styles = ui.editMode ? ITEMS.filter(i => i.cat === 'hair' && owned(i)) : ITEMS.filter(i => i.cat === 'hair' && i.lvl <= 1);
     const lvl = ui.editMode ? P.level : 1;
     const outfit = ui.editMode ? { ...P.outfit, hair: t.hairStyle } : { hair: t.hairStyle, top: 'top_tshirt_blauw', bottom: 'bot_jeans', shoes: 'sh_sneakers' };
-    if(ui.editMode)FashionPreview.mount($('#create-preview'),{look:t,outfit});
-    else $('#create-preview').innerHTML = Avatar.render(t, outfit, { bg: false });
+    FashionPreview.mount($('#create-preview'),{look:t,outfit});
     if (previewOnly) return;
     swatches($('#skin-swatches'), SKINS.map(s => ({ id: s.id, c: s.c, title: 'Huidskleur' })), t.skin, id => { t.skin = id; renderCreate(); });
     swatches($('#eye-swatches'), EYES.map(e => ({ id: e.id, c: e.c, title: e.name })), t.eyes, id => { t.eyes = id; renderCreate(); });
