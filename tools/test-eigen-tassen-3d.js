@@ -23,6 +23,13 @@ async page=>{
    function PI(){return Math.PI-.5;}
    // De lopende pop in het dorp gebruikt dezelfde tas en valt niet terug op het eenvoudige figuur.
    for(const it of cases.slice(0,19)){const w=Avatar3D.create();for(let f=0;f<4;f++)w.update({look,outfit:{...wear,bag:it.id},items:{[it.id]:it}},new T.Vector3(f*.05,0,0),{moving:true,now:1000+f*40});const d=w.debug();if(typeof WorldDoll!=='undefined'?d.simple||!w.root.getObjectByName('own-bag'):!w.root.getObjectByName('bag:'+it.id))bad.push('lopende pop '+it.shape);most=Math.max(most,d.triangles||0);w.dispose();}
+   // De hand zwaait stilstaand en lopend langs een schoudertas, nooit erdoorheen.
+   if(typeof WorldDoll!=='undefined'){const create=DressingDoll.create,v=new T.Vector3();let doll;DressingDoll.create=(...a)=>doll=create(...a);
+    for(const [shape] of type.shapes)for(const size of ['s','xl']){const it=make({shape},{handle:'strap',size}),items={[it.id]:it},outfit={...wear,bag:it.id},own=create();own.update({look,outfit},items);own.root.updateMatrixWorld(true);
+     const mesh=own.root.getObjectByName('bag-cross').getObjectByName('own-bag'),at=mesh.geometry.attributes.position,points=[];for(let q=0;q<at.count;q+=3)points.push(own.rig.body.worldToLocal(mesh.localToWorld(new T.Vector3().fromBufferAttribute(at,q))));
+     const w=Avatar3D.create();let near=9;for(let f=0;f<50;f++){w.update({look,outfit,items},new T.Vector3(),{moving:f>12,now:1000+f*40});if(f<10)continue;doll.root.updateMatrixWorld(true);doll.rig.body.worldToLocal(doll.rig.holders[1].getWorldPosition(v));for(const q of points)near=Math.min(near,q.distanceTo(v));}
+     if(near<.1)bad.push('hand door tas '+shape+size);w.dispose();own.dispose();}
+    DressingDoll.create=create;}
    renderer.dispose();renderer.forceContextLoss();document.body.replaceChildren(sheet);document.body.style.cssText='margin:0;display:block;overflow:auto';sheet.style.cssText='width:2160px;display:block';
    return {cases:cases.length,bad,most};
   });

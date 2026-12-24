@@ -75,12 +75,18 @@ const BagModel=(()=>{
   }
   const k=.0046*scale,D=a.depth*k;
   if(way==='cross'){
-   // De band loopt over de andere schouder; de tas rust tegen de heup.
-   const angle=.86,y=1.24+hy*k,[w,d]=r.outline(Math.max(.75,y)),turn=.42,g=group(r.body,(w+D/2+.04)*sin(angle),y,(d+D/2+.04)*cos(angle));g.name='bag-cross';g.rotation.y=turn;body(g,it,k,s);
+   // De band loopt over de andere schouder. De tas hangt voor op de heup, binnen de baan van de zwaaiende arm (x > .42).
+   const y=1.24+hy*k,turn=.2,half=Math.max(...A.around(it.shape,40).map(([x])=>Math.abs(x)))*k+.02,x=Math.max(.06,.4-half*cos(turn)-D/2*sin(turn)),[w,d]=r.outline(Math.max(.75,y));
+   // Zo dicht mogelijk op de kleding: geen enkel punt van de achterkant mag de heup raken.
+   const z=Math.max(...spread(13,t=>{const u=(t*2-1)*half,px=Math.min(1,Math.abs(x+u*cos(turn))/w);return d*Math.sqrt(1-px*px)+u*sin(turn);}))+D/2*cos(turn)+.03;
+   const g=group(r.body,x,y,z);g.name='bag-cross';g.rotation.y=turn;body(g,it,k,s);
    const at=e=>[g.position.x+e*hx*k*cos(turn),y-hy*k-.02,g.position.z-e*hx*k*sin(turn)];
-   const pts=[at(-1),[.17,1.45,r.outline(1.45)[1]+.03],[-.06,1.68,r.outline(1.68)[1]+.022],[-.2,1.855,.1],[-.2,1.86,-.08],[-.04,1.65,-r.outline(1.65)[1]-.02],[.24,1.42,-r.outline(1.42)[1]*.8-.02],at(1)];
+   const start=at(-1),along=q=>-.2+(start[0]+.2)*(1.855-q)/(1.855-start[1]);
+   const pts=[start,[along(1.45),1.45,r.outline(1.45)[1]+.03],[along(1.68),1.68,r.outline(1.68)[1]+.022],[-.2,1.855,.1],[-.2,1.86,-.08],[-.04,1.65,-r.outline(1.65)[1]-.02],[.24,1.42,-r.outline(1.42)[1]*.8-.02],[r.outline(1.32)[0]+.025,1.32,.02],at(1)];
    if(b.handle==='chain')chainLinks(r.body,trim,new T.CatmullRomCurve3(pts.map(p=>new K.V(...p))),62);else cord(r.body,trim,pts,.018);
-   s.ticks.push((t,f)=>{g.rotation.z=f*.12;});return;
+   // Een opgetild bovenbeen duwt de tas mee omhoog; hij scharniert aan zijn bovenrand.
+   const dy=hy*k,dz=D/2+.03,wide=x-half<0;
+   s.ticks.push((t,f,w,hips=[0,0])=>{const a=Math.min(0,hips[1],wide?hips[0]:0);g.rotation.x=a;g.rotation.z=f*.12;g.position.set(x,y-dy+dy*cos(a)-dz*sin(a),z-dz+dy*sin(a)+dz*cos(a));});return;
   }
   const h=group(r.holders[0],0,-.03,0),rise=A.RISE[b.handle]*k,g=group(h,0,-rise+hy*k,0);g.name='bag-hand';body(g,it,k,s);
   s.hold[-1]={wave:.8,armZ:.62+.2*Math.max(0,scale-1)};s.ticks.push((t,f,w)=>{h.rotation.z=f*.3+w*.03;});
