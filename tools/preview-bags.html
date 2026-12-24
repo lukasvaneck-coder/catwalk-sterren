@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Tassen bekijken</title><base href="../">
+<style>body{font:12px sans-serif;background:#f3ebe5;margin:8px}#a{display:grid;grid-template-columns:repeat(10,130px);gap:4px}#a div{text-align:center;background:#fff9;border-radius:8px}#b{display:flex;flex-wrap:wrap}canvas{max-width:100%}</style>
+<div id="a"></div><div id="b"></div>
+<script src="js/data.js"></script><script src="js/clothing-designs.js"></script><script src="assets/doll-manifest.js"></script><script src="js/bg.js"></script><script src="js/hair-parts.js"></script><script src="js/face-features.js"></script><script src="js/bag-art.js"></script><script src="js/avatar.js"></script>
+<script>
+const D=ClothingDesigns,type=D.TYPES.find(t=>t.id==='bag'),make=(o,b)=>D.item({cat:'bag',shape:'shopper',c:['#dd5484','#ffffff'],...o,bag:{pocketColor:'#f4bfd3',handleColor:'#f5d568',...b}},'x'+Math.random(),'t');
+const show=(name,it)=>{const d=document.createElement('div'),c=document.createElement('canvas');c.width=c.height=260;c.style.width='130px';BagArt.icon(c,it);d.append(c,name);a.append(d);};
+const CASES=type.shapes.map((s,i)=>[s[1],make({shape:s[0],pattern:D.PATTERNS[i%10][0],c:[D.PALETTE[i],D.PALETTE[(i+4)%12]]},{pocket:D.BAG_PARTS[2].options[i%7][0],close:D.BAG_PARTS[3].options[i%6][0]})]);
+function run(){CASES.forEach(c=>show(...c));type.shapes.forEach(s=>show(s[1]+' klep',make({shape:s[0]},{close:'heartflap',pocket:'one',edge:'pearls'})));
+ for(const part of D.BAG_PARTS.slice(1))part.options.forEach(o=>show(part.name+': '+o[1],make({shape:part.id==='peek'?'bucket':'shopper',stickers:part.id==='size'?[]:[{kind:'butterfly',x:20,y:75,size:18,rotation:-10}]},{[part.id]:o[0],letter:part.id==='finish'?'L':''})));
+ const look={skin:'s2',eyes:'e1',hairColor:'bruin',build:40};
+ D.BAG_PARTS[1].options.forEach((h,i)=>['s','m','xl'].forEach(size=>{const it=make({shape:type.shapes[(i*2)%12][0]},{handle:h[0],size,edge:'fringe',charm:'bunny'});const c=Avatar.compose(look,{hair:'hair_lang',top:'top_tshirt_blauw',bottom:'bot_jeans',shoes:'sh_sneakers',bag:'q'},{items:{q:it}}),k=document.createElement('canvas');k.width=400;k.height=490;k.style.width='180px';k.getContext('2d').drawImage(c,0,0);b.append(k);}));['bg_handtas','bg_strandtas','bg_chic'].forEach(id=>{const k=document.createElement('canvas');k.width=400;k.height=490;k.style.width='180px';k.getContext('2d').drawImage(Avatar.compose(look,{hair:'hair_lang',top:'top_tshirt_blauw',bottom:'bot_jeans',shoes:'sh_sneakers',bag:id},{}),0,0);b.append(k);});document.body.dataset.done=1;}
+const t=setInterval(()=>{if(Avatar.isReady()){clearInterval(t);run();}},50);
+</script>

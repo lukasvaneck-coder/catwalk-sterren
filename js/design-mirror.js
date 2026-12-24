@@ -1,13 +1,14 @@
 /* The original illustration is the design source; the world reads the same look/outfit data. */
 const DesignMirror=(()=>{
  const views=new Map();
- function mount(host,profile,{items={},head=false,area:custom=null}={}){
-  let v=views.get(host.id);if(v&&v.host!==host){v.dispose();v=null;}if(v){if(v.canvas.parentElement!==host)host.replaceChildren(v.canvas);v.profile=profile;v.items=items;v.head=head;v.custom=custom;v.signature='';v.start();v.layout();return v;}
+ function mount(host,profile,{items={},head=false,area:custom=null,beside=null}={}){
+  let v=views.get(host.id);if(v&&v.host!==host){v.dispose();v=null;}if(v){if(v.canvas.parentElement!==host)host.replaceChildren(v.canvas);v.profile=profile;v.items=items;v.head=head;v.custom=custom;v.beside=beside;v.signature='';v.start();v.layout();return v;}
   const canvas=document.createElement('canvas');canvas.dataset.preview='2d';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',head?'Je kapsel in de oorspronkelijke tekenstijl':'Je poppetje in de oorspronkelijke tekenstijl');host.replaceChildren(canvas);host.classList.add('design-mirror');
-  v={host,canvas,profile,items,head,custom,signature:'',frame:0,ready:false,bounds:null};views.set(host.id,v);
+  v={host,canvas,profile,items,head,custom,beside,signature:'',frame:0,ready:false,bounds:null};views.set(host.id,v);
   const area=()=>{if(v.custom)return v.custom();const w=host.clientWidth,h=host.clientHeight,r=host.getBoundingClientRect(),salon=host.id==='create-preview',hair=host.id==='hair-3d',wardrobe=host.id==='stage';const panel=document.querySelector(hair?'.hair-studio .salon-tray':wardrobe?'#wardrobe-panel':salon?'#screen-create .options':'#design-workspace'),dock=document.querySelector(hair?'.hair-studio .salon-dock':wardrobe?'#wardrobe-dock':salon?'#screen-create .salon-dock':'.design-dock');let left=12,right=w-12,top=64,bottom=dock?dock.getBoundingClientRect().top-r.top-10:h-12;
    if(panel&&!panel.hidden&&(!salon||panel.classList.contains('salon-tray-open'))){const b=panel.getBoundingClientRect();if(w>h||w>760)right=b.left-r.left-12;else bottom=b.top-r.top-10;}
-   return {w,h,left,right,top,bottom};};
+   // Een tas staat groot naast het poppetje; de ontwerper verdeelt de vrije ruimte.
+   const free={w,h,left,right,top,bottom};return v.beside?v.beside(free):free;};
   function draw(){
    if(!Avatar.isReady()||!host.getClientRects().length)return;
    const p=typeof v.profile==='function'?v.profile():v.profile,{w,h,left,right,top,bottom,standing=false}=area();if(!w||!h)return;

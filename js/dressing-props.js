@@ -145,6 +145,7 @@ const DressingProps=(()=>{
  /* ---------- bags ---------- */
  const BAG=['backpack','tote','handbag','basket','chainbag','heartbag','starbag'];
  function bag(r,s,it){
+  if(it.bag){BagModel.build(r,s,it);return;}
   const b=r.body,m=cloth(it,1,1),second=mat(colour(it,1,tint(colour(it),.4)),.32,.1),dark=mat(tint(colour(it),-.2),.55);
   if(it.shape==='backpack'){
    const [,d]=r.outline(1.5),g=group(b,0,1.49,-d-.15);oval(g,m,0,0,0,.29,.34,.17);oval(g,dark,0,-.13,-.09,.2,.15,.12);cord(g,second,[[-.18,-.05,-.17],[0,-.02,-.2],[.18,-.05,-.17]],.012);oval(g,second,0,-.05,-.21,.02,.035,.012);cord(g,dark,[[-.06,.32,0],[0,.43,-.01],[.06,.32,0]],.022);
@@ -281,7 +282,7 @@ const DressingProps=(()=>{
  };
 
  /* ---------- public ---------- */
- function supports(it){const s=it.shape;return ({hat:HAT[s],ears:EARS.includes(s),glasses:GLASSES.includes(s),neck:NECK.includes(s),bag:BAG.includes(s),hand:HAND[s]||PLUSH[s],back:BACK[s],pet:PET[s],waist:WAIST.includes(s),apron:s==='apron'})[it.cat]?true:false;}
+ function supports(it){const s=it.shape;return ({hat:HAT[s],ears:EARS.includes(s),glasses:GLASSES.includes(s),neck:NECK.includes(s),bag:!!it.bag||BAG.includes(s),hand:HAND[s]||PLUSH[s],back:BACK[s],pet:PET[s],waist:WAIST.includes(s),apron:s==='apron'})[it.cat]?true:false;}
  const ON_TOP=['bowband','bigbow','hairband','catears','bunnyears','unicorn','starclips','daisyclip','butterflyclip'];
  function build(r,s,parent,it){
   if(it.cat==='hat'){const k=DressingDoll.HAT_COVERS.includes(it.shape)?1:1+((r.volume||1)-1)*(ON_TOP.includes(it.shape)?1.75:1),g=group(parent,0,CY*(1-k),CZ*(1-k));g.scale.setScalar(k);HAT[it.shape](r,s,g,it);}else if(it.cat==='ears')earrings(r,s,parent,it);else if(it.cat==='glasses')glasses(r,s,parent,it);

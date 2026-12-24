@@ -418,7 +418,7 @@ const DressingDoll=(()=>{
    r.skinColor=(SKINS.find(k=>k.id===p.look.skin)||SKINS[1]).c;r.taken={neck:!!get('neck')||!!get('apron'),waist:!!get('waist')||!!get('apron')};
    part('body',key(r.skinColor,r.taken,all(BODY)),s=>bodyModel(r,s,p,get));
    part('head',key({...p.look,build:0},all(FACE)),s=>headModel(r,s,p,get));
-   part('worn',key(all(WORN),all(['top','bottom','dress'])),s=>{for(const slot of WORN)if(get(slot))DressingProps.build(r,s,slot==='back'&&get('bag')?.shape==='backpack'?'behind':null,get(slot));});
+   part('worn',key(all(WORN),all(['top','bottom','dress'])),s=>{for(const slot of WORN)if(get(slot))DressingProps.build(r,s,slot==='back'&&(get('bag')?.shape==='backpack'||get('bag')?.bag?.handle==='back')?'behind':null,get(slot));});
    part('hand',key(get('hand')),s=>{if(get('hand'))DressingProps.build(r,s,null,get('hand'));});
    part('pet',key(get('pet')),s=>{if(get('pet'))DressingProps.build(r,s,null,get('pet'));});
    body.scale.x=.88+Math.max(0,Math.min(100,typeof p.look.build==='number'?p.look.build:40))*.003;return rebuilt;

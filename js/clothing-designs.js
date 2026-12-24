@@ -23,6 +23,15 @@ const ClothingDesigns = (() => {
       ['strappy', 'Hakjes met bandje', ['chic', 'feest', 'dans'], 2], ['bowheels', 'Hakjes met strik', ['feest', 'prinses', 'chic'], 2],
     ] },
     { id:'waist',name:'Rond je heupen',emoji:'👝',stickers:false,accent:true,shapes:[['belt','Heupriem',['casual'],0],['beltbag','Heuptasje',['casual','sport'],1],['leash','Hondenlijn aan riem (opgerold)',['casual'],1]] },
+    // Een tas heeft naast vorm, kleur en stof ook eigen onderdelen: zie BAG_PARTS.
+    { id: 'bag', name: 'Tas', emoji: '👜', shapes: [
+      ['shopper', 'Shopper', ['casual', 'strand', 'zomer'], 0], ['messenger', 'Schoudertas', ['casual', 'school'], 0],
+      ['halfmoon', 'Halvemaantas', ['casual', 'chic'], 1], ['bucket', 'Buideltas', ['casual', 'zomer'], 0],
+      ['round', 'Ronde tas', ['casual', 'feest'], 1], ['case', 'Koffertje', ['chic', 'casual'], 1],
+      ['rucksack', 'Rugzak', ['school', 'sport', 'casual'], 0], ['heartshape', 'Hartentas', ['feest', 'prinses'], 1],
+      ['starshape', 'Sterrentas', ['ruimte', 'disco', 'feest'], 1], ['kitty', 'Kattentas', ['feest', 'casual'], 1],
+      ['cloudy', 'Wolkentas', ['sprookje', 'casual'], 1], ['flowershape', 'Bloementas', ['bloemen', 'zomer'], 1],
+    ] },
     { id:'apron',name:'Schort',emoji:'🧑‍🍳',shapes:[['apron','Keukenschort',['casual'],0]] },
     // Hoofdjes en oorbellen zijn klein: geen stickers, en de tweede kleur zit altijd in de details.
     { id: 'hat', name: 'Op je hoofd', emoji: '👑', stickers: false, accent: true, shapes: [
@@ -50,6 +59,27 @@ const ClothingDesigns = (() => {
     { id: 'butterfly', name: 'Vlinder', emoji: '🦋' }, { id: 'rainbow', name: 'Regenboog', emoji: '🌈' },
     { id: 'cherry', name: 'Kersen', emoji: '🍒' }, { id: 'bolt', name: 'Bliksem', emoji: '⚡' },
   ];
+  // Alles waaruit je een tas bouwt. De eerste keuze van elk onderdeel is de standaard.
+  const BAG_PARTS = [
+    { id: 'size', name: 'Maat', emoji: '📏', options: [['m', 'Gewoon'], ['s', 'Klein'], ['l', 'Groot'], ['xl', 'Reuzetas']] },
+    { id: 'handle', name: 'Hengsel', emoji: '👜', options: [['short', 'Twee hengsels'], ['ring', 'Ronde ring'], ['beads', 'Kralen'], ['scarf', 'Sjaaltje'], ['strap', 'Schouderband'], ['chain', 'Ketting'], ['back', 'Rugzakbanden']] },
+    { id: 'pocket', name: 'Voorvakken', emoji: '👝', options: [['none', 'Geen'], ['one', 'Eén groot vak'], ['two', 'Twee vakjes'], ['three', 'Drie vakjes'], ['heart', 'Hartjesvak'], ['zip', 'Ritsvak'], ['sides', 'Zijvakjes']] },
+    { id: 'close', name: 'Sluiting', emoji: '🔒', options: [['none', 'Open'], ['zip', 'Rits'], ['button', 'Knoop'], ['flap', 'Klep'], ['heartflap', 'Klep met hartslot'], ['bow', 'Grote strik']] },
+    { id: 'edge', name: 'Randje', emoji: '🪡', options: [['none', 'Geen'], ['stitch', 'Stiksels'], ['pearls', 'Pareltjes'], ['ruffle', 'Ruches'], ['fringe', 'Franjes'], ['piping', 'Biesje']] },
+    { id: 'finish', name: 'Stof', emoji: '🧵', options: [['fabric', 'Gewone stof'], ['shiny', 'Glimmend lak'], ['fluffy', 'Pluizig'], ['metal', 'Metallic'], ['denim', 'Spijkerstof'], ['straw', 'Gevlochten']] },
+    { id: 'charm', name: 'Hanger', emoji: '🧸', options: [['none', 'Geen'], ['pompom', 'Pompon'], ['heart', 'Hartje'], ['star', 'Sterretje'], ['tassel', 'Kwastje'], ['bunny', 'Konijntje'], ['cherry', 'Kersen']] },
+    { id: 'peek', name: 'Kijk eruit', emoji: '🐰', options: [['none', 'Niemand'], ['bunny', 'Konijn'], ['cat', 'Poesje'], ['flowers', 'Bloemen'], ['lolly', 'Lolly']] },
+  ];
+  const BAG_COLORS = [['pocketColor', 'Vakjes & klep', '#f4bfd3'], ['handleColor', 'Hengsel & versiering', '#f5d568']];
+  // Zo past een nieuwe vorm meteen bij hoe je hem draagt.
+  const BAG_HANDLES = { rucksack: 'back', messenger: 'strap', heartshape: 'strap', starshape: 'chain', kitty: 'strap', round: 'chain', halfmoon: 'ring' };
+  function bagOf(raw, shape) {
+    const bag = {};
+    for (const part of BAG_PARTS) bag[part.id] = part.options.some(o => o[0] === raw?.[part.id]) ? raw[part.id] : part.id === 'handle' && BAG_HANDLES[shape] || part.options[0][0];
+    for (const [key, , fallback] of BAG_COLORS) bag[key] = color(raw?.[key], fallback);
+    bag.letter = typeof raw?.letter === 'string' && /^[A-Z]$/.test(raw.letter) ? raw.letter : '';
+    return bag;
+  }
   const PALETTE = ['#f4bfd3', '#dd5484', '#e34f52', '#f4a34d', '#f5d568', '#8fc4a3', '#6eb6db', '#a68bd5', '#d7bd98', '#ffffff', '#454052', '#263c76'];
   const number = (v, fallback, min, max) => Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback;
   const color = (v, fallback) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : fallback;
@@ -78,7 +108,8 @@ const ClothingDesigns = (() => {
       size: number(s.size, 22, 12, 42), rotation: number(s.rotation, 0, -180, 180),
     }));
     const name = typeof raw.name === 'string' ? raw.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 32) : '';
-    return { name: name || `Mijn ${shape[1].toLowerCase()}`, cat: type.id, shape: shape[0], c, pattern, stickers };
+    const design = { name: name || `Mijn ${shape[1].toLowerCase()}`, cat: type.id, shape: shape[0], c, pattern, stickers };
+    return type.id === 'bag' ? { ...design, bag: bagOf(raw.bag, shape[0]) } : design;
   }
   function item(raw, id, ownerId) {
     const d = normalize(raw), shape = TYPES.find(t => t.id === d.cat).shapes.find(s => s[0] === d.shape);
@@ -86,8 +117,11 @@ const ClothingDesigns = (() => {
     if (['glitter', 'rainbow', 'hearts'].includes(d.pattern) || d.stickers.length) tags.push('feest');
     if (d.pattern === 'flowers') tags.push('bloemen');
     if (d.pattern === 'stars') tags.push('ruimte');
+    const fancy = d.bag && (['chain', 'beads'].includes(d.bag.handle) || d.bag.finish === 'metal' || d.bag.edge === 'pearls');
+    if (fancy) tags.push('chic');
+    if (d.bag?.handle === 'back') tags.push('school');
     return { ...d, id, ownerId, custom: true, lvl: 1, hue: d.pattern === 'rainbow' ? 'multi' : hueOf(d.c[0]),
-      tags: [...new Set(tags)], glam: Math.max(shape[3], d.pattern === 'glitter' ? 2 : 0) };
+      tags: [...new Set(tags)], glam: Math.max(shape[3], d.pattern === 'glitter' || fancy ? 2 : 0) };
   }
   function register(it) {
     const index = ITEMS.findIndex(i => i.id === it.id);
@@ -134,5 +168,5 @@ const ClothingDesigns = (() => {
     if (it.cat === 'top' || it.cat === 'bottom') delete next.dress;
     return next;
   }
-  return { LIMIT, STICKER_LIMIT, TYPES, PATTERNS, STICKERS, PALETTE, normalize, hueOf, item, register, unregister, restore, touch, lastUsed, makeRoom, outfitWith };
+  return { LIMIT, STICKER_LIMIT, TYPES, PATTERNS, STICKERS, PALETTE, BAG_PARTS, BAG_COLORS, BAG_HANDLES, normalize, hueOf, item, register, unregister, restore, touch, lastUsed, makeRoom, outfitWith };
 })();

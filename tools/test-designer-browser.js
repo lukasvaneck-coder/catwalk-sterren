@@ -59,8 +59,8 @@ async page => {
       }
       box.remove(); return cases.length;
     });
-    assert(renderChecks === 36, 'Missing design shape');
-    checks.push('All 36 shapes (including apron and chef hat) render stickers or patterns at three body sizes');
+    assert(renderChecks === 57, 'Missing design shape');
+    checks.push('All 57 shapes (including apron and chef hat) render stickers or patterns at three body sizes');
 
     // Quota/storage failure must not claim success or overwrite the saved design.
     await p.locator('#design-name').fill('Opslagfout-test');

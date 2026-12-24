@@ -40,6 +40,18 @@ assert.equal(invalid.stickers[0].rotation, 180);
 const dress = D.item({ cat: 'dress', pattern: 'rainbow' }, 'design_dress', a.id);
 const dressed = D.outfitWith(a.outfit, dress); assert(!dressed.top && !dressed.bottom && dressed.shoes);
 assert(!D.outfitWith(dressed, shirt).dress);
+// Eigen tassen: alle onderdelen blijven bewaard, onzin valt terug op een geldige tas.
+const plain = v => JSON.parse(JSON.stringify(v));
+const bagParts = Object.fromEntries(D.BAG_PARTS.map(p => [p.id, p.options.at(-1)[0]]));
+const ownBag = D.item({ cat: 'bag', shape: 'kitty', c: ['#a68bd5', '#fffafa'], pattern: 'stars', bag: { ...bagParts, pocketColor: '#8fc4a3', handleColor: '#e34f52', letter: 'M' } }, 'design_bag', a.id);
+assert.deepEqual(plain(D.normalize(plain(ownBag)).bag), plain(ownBag.bag), 'Bag parts must survive a round trip');
+for (const p of D.BAG_PARTS) assert.equal(ownBag.bag[p.id], bagParts[p.id]);
+const oddBag = D.normalize({ cat: 'bag', shape: '<svg>', bag: { size: 'reus', handle: '__proto__', pocketColor: 'url(x)', handleColor: 7, letter: '<b>' } });
+assert.equal(oddBag.shape, D.TYPES.find(t => t.id === 'bag').shapes[0][0]);
+for (const p of D.BAG_PARTS) assert(p.options.some(o => o[0] === oddBag.bag[p.id]), 'Invalid bag part: ' + p.id);
+assert(/^#[0-9a-f]{6}$/i.test(oddBag.bag.pocketColor) && /^#[0-9a-f]{6}$/i.test(oddBag.bag.handleColor) && oddBag.bag.letter === '');
+assert(!D.normalize({ cat: 'top', bag: { size: 'l' } }).bag, 'Only bags have bag parts');
+const carried = D.outfitWith(a.outfit, ownBag); assert(carried.bag === ownBag.id && carried.top === a.outfit.top);
 ctx.api.set(restored);
 const mono = { rule: 'mono', colors: ['rood'] };
 const neutralBottom = items.find(i => i.cat === 'bottom' && i.hue === 'zwart');

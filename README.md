@@ -49,6 +49,16 @@ Open **✂️ Zelf maken** via het dorpsmenu, het kleedkamermenu of bovenaan een
 
 Het ontwerpscherm heeft een schermvullende 3D-paspop. Onderaan open je één gereedschap tegelijk: kleding, kleur, stickers, naam of collectie. De camera houdt je hele poppetje boven het keuzepaneel zichtbaar (in landschap ernaast); veeg over het poppetje om te draaien. Na bewaren sluit het paneel zodat je het resultaat groot ziet. Ontwerpen veranderen je gedragen outfit pas na opslaan. Een mislukte opslag toont een melding en behoudt je eerdere ontwerp.
 
+### Eigen tassen ontwerpen
+
+Kies in het atelier bij **Kleding** voor **Tas**. Het paneel **Bouw je tas** toont elke keuze als plaatje van je eigen tas:
+
+- Twaalf vormen, vier maten en zeven soorten hengsels. Het hengsel bepaalt hoe je de tas draagt: in je hand, over je schouder of op je rug.
+- Voorvakken, sluitingen, randjes, stoffen, hangers, iets dat uit de tas kijkt en een eigen letter. **🎲 Verras me** maakt een willekeurige tas.
+- Vier kleuren (tas, patroon, vakjes en hengsel), alle patronen en maximaal vijf stickers.
+
+De tas staat groot naast je poppetje en loopt na het opslaan mee in het 3D-dorp en de paskamer. `js/bag-art.js` tekent de tas in 2D en levert dezelfde tekening als stof voor het 3D-model in `js/bag-model.js`. Controleer met `tools/test-eigen-tassen.js` (ontwerpen op vijf schermformaten) en `tools/test-eigen-tassen-3d.js` (zestig varianten in 3D).
+
 De ontwerpregels staan in `js/clothing-designs.js`, het atelier in `js/designer.js` en `css/designer.css`. Controleer regels en migratie met `node tools/test-designs.js`. Met een lokale server: `playwright-cli -s=atelier open http://127.0.0.1:4173 --browser=chrome`, daarna `playwright-cli -s=atelier run-code --filename=tools/test-designer-browser.js`. Deze test gebruikt een afzonderlijke browsercontext. `tools/preview-designs.html` toont alle nieuwe vriendjes en kledingvormen voor visuele controle; `tools/preview-accessories.html` toont de hoofdjes, oorbellen en hakjes op verschillende kapsels.
 
 ## Een gezellig dorp om te ontdekken

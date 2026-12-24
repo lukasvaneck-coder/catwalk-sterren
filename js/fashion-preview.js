@@ -1,8 +1,8 @@
 /* Reusable 3D fitting mirror; unsaved designs are passed as local item overrides. */
 const FashionPreview=(()=>{
  const T=THREE,instances=new Map();
- function mount(host,profile,{items={},runway=false}={}){
-  if(!host)return;if(host.id==='stage')return DressingRoom.mount(host,profile,{items});if(['design-model','create-preview'].includes(host.id))return DesignMirror.mount(host,profile,{items});let v=instances.get(host.id);
+ function mount(host,profile,{items={},runway=false,beside=null}={}){
+  if(!host)return;if(host.id==='stage')return DressingRoom.mount(host,profile,{items});if(['design-model','create-preview'].includes(host.id))return DesignMirror.mount(host,profile,{items,beside});let v=instances.get(host.id);
   if(!v){
    try{const renderer=new T.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;
     const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,20);camera.position.set(0,1.05,5);camera.lookAt(0,1.05,0);scene.add(new T.HemisphereLight('#fff4e5','#80758e',2.4));const sun=new T.DirectionalLight('#fff',2);sun.position.set(-3,5,5);scene.add(sun);const avatar=Avatar3D.create();scene.add(avatar.root);

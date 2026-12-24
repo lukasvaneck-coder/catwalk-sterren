@@ -512,6 +512,9 @@ const Avatar = (() => {
     blob(ctx, x, y - 4, 4, 4, c1(it));
     return [x - 38, y - 44, x + 38, y + 38];
   }
+  // Zelfgemaakte tassen worden door BagArt opgebouwd uit hun eigen onderdelen.
+  const OWN_BAG = { back: (ctx, it) => BagArt.wear(ctx, it, 'back'), front: (ctx, it) => BagArt.wear(ctx, it, 'front') };
+  const bagOf = it => it && (it.bag ? OWN_BAG : BAGS[it.shape]);
   const BAGS = {
     heartbag: { front: (ctx, it) => charmBag(ctx, it, 'heart') },
     starbag: { front: (ctx, it) => charmBag(ctx, it, 'star') },
@@ -650,7 +653,7 @@ const Avatar = (() => {
     const dress = get('dress'), top = get('top'), bottom = get('bottom'), shoes = get('shoes');
     // 1. achter het lijf
     if (back && BACK[back.shape]) drawAcc(ctx, back, geo) || null;
-    if (bag && BAGS[bag.shape] && BAGS[bag.shape].back) { ctx.save(); BAGS[bag.shape].back(ctx, bag, geo); ctx.restore(); }
+    if (bagOf(bag)?.back) { ctx.save(); bagOf(bag).back(ctx, bag, geo); ctx.restore(); }
     // 2. hoofd (boven de nek), daarna kleding eroverheen zodat kragen de hals bedekken
     if(look.hairParts)HairParts.paint(ctx,look,'back');
     drawHead(ctx, geo, look);
@@ -688,7 +691,7 @@ const Avatar = (() => {
     // 5. voor het lijf
     if (back && BACK_FRONT[back.shape]) { ctx.save(); BACK_FRONT[back.shape](ctx, back, geo); ctx.restore(); }
     drawAcc(ctx, get('neck'), geo);
-    if (bag && BAGS[bag.shape] && BAGS[bag.shape].front) { ctx.save(); BAGS[bag.shape].front(ctx, bag, geo); ctx.restore(); }
+    if (bagOf(bag)?.front) { ctx.save(); bagOf(bag).front(ctx, bag, geo); ctx.restore(); }
     drawAcc(ctx, get('hand'), geo);
     // 6. make-up, bril, hoedje, huisdier
     ['mk_blush', 'mk_eyes', 'mk_lips', 'mk_face'].forEach(s => drawAcc(ctx, get(s), geo));
@@ -703,6 +706,7 @@ const Avatar = (() => {
 
   /* ---------- miniatuur van één item ---------- */
   function drawThumbInto(target, item, look) {
+    if(item.bag){BagArt.icon(target,item);return;}
     if(item.cat==='hair')look={...look,hairParts:null};
     const c = mk(F, CH), ctx = c.getContext('2d');
     ctx.translate(0, TOP);
@@ -791,6 +795,6 @@ const Avatar = (() => {
   const headThumb = () => '';
   // The 3D wardrobe shares the exact fabric painter and saved sticker coordinates.
   function fabric(item){const c=mk(256,256),g=c.getContext('2d'),b=({apron:[145,195,110,145],top:[145,168,110,85],bottom:[140,239,120,140],dress:[130,168,140,170],shoes:[150,350,100,45]})[item.cat]||[0,0,128,128];g.scale(256/b[2],256/b[3]);paintDesign(g,designOf(item),b[2],b[3],b[0],b[1]);g.translate(-b[0],-b[1]);paintStickers(g,designOf(item));return c;}
-  function accessory(item,look,hair){const c=mk(F,CH),g=c.getContext('2d');g.translate(0,TOP);const geo=headGeo(headIndex(hair||ITEM_BY_ID.hair_lang));if(item.cat==='bag'){BAGS[item.shape]?.back?.(g,item,geo);BAGS[item.shape]?.front?.(g,item,geo);}else{drawAcc(g,item,geo);if(item.cat==='back')BACK_FRONT[item.shape]?.(g,item,geo);}return c;}
-  return { render, thumb, headThumb, compose, stage, mountAll, light, dark, emoji, blob, fabric, accessory, isReady: () => ready, FRAME: F, TOP, HEIGHT: CH, STAGE };
+  function accessory(item,look,hair){const c=mk(F,CH),g=c.getContext('2d');g.translate(0,TOP);const geo=headGeo(headIndex(hair||ITEM_BY_ID.hair_lang));if(item.bag)BagArt.wear(g,{...item,bag:{...item.bag,handle:BagArt.carry(item)==='hand'?item.bag.handle:'short'}},'front');else if(item.cat==='bag'){BAGS[item.shape]?.back?.(g,item,geo);BAGS[item.shape]?.front?.(g,item,geo);}else{drawAcc(g,item,geo);if(item.cat==='back')BACK_FRONT[item.shape]?.(g,item,geo);}return c;}
+  return { render, thumb, headThumb, compose, stage, mountAll, light, dark, emoji, blob, paintDesign, fabric, accessory, isReady: () => ready, FRAME: F, TOP, HEIGHT: CH, STAGE };
 })();
