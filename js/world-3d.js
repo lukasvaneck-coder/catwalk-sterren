@@ -1,24 +1,45 @@
 /* Render adapter for the existing village rules. Coordinates remain world pixels. */
 const World3D=(()=>{
   const T=THREE,R=TownRules;
-  let renderer,scene,camera,host,observer,avatar,lost=false,ring,marker,routeLine;
+  let renderer,scene,camera,host,observer,avatar,lost=false,ring,marker,routeLine,ruim=0;
   const nodes={},npcs={},anchors=[],houseInstances=[],signs=[],cutaway=new Set(),materials=new Map(),boxGeo=new T.BoxGeometry(1,1,1),ballGeo=new T.SphereGeometry(1,12,8),cylGeo=new T.CylinderGeometry(1,1,1,16);
   const v=(x,y,height=0)=>new T.Vector3(x/100,height,y/100);
-  const mat=c=>{if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.85}));return materials.get(c);};
+  const mat=c=>{if(c.isMaterial)return c;if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.85}));return materials.get(c);};
   function shape(g,geo,color,x,y,z,sx,sy,sz){const m=new T.Mesh(geo,mat(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m;}
   const box=(g,w,h,d,c,x=0,y=0,z=0)=>shape(g,boxGeo,c,x,y,z,w,h,d);
   const ball=(g,r,c,x=0,y=0,z=0)=>shape(g,ballGeo,c,x,y,z,r,r,r);
   const cyl=(g,r,h,c,x=0,y=0,z=0)=>shape(g,cylGeo,c,x,y,z,r,h,r);
   function icon(g,text,x,y,z,size=.65){const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#fff5db';ctx.beginPath();ctx.roundRect(6,6,116,116,28);ctx.fill();ctx.font='76px "Segoe UI Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#765a53';ctx.fillText(text,64,69);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));s.position.set(x,y,z);s.scale.set(size,size,1);g.add(s);return s;}
+  // Je eigen huis heeft in het dorp dezelfde gevel, hetzelfde dak en dezelfde deur als je zelf hebt gekozen.
+  const eigen={gevel:new T.MeshStandardMaterial({color:'#d98f7d',roughness:.85}),dak:new T.MeshStandardMaterial({color:'#9d4a55',roughness:.85}),deur:new T.MeshStandardMaterial({color:'#3f7d5a',roughness:.85})};
+  const gloed=c=>{const k='licht'+c;if(!materials.has(k))materials.set(k,new T.MeshBasicMaterial({color:c}));return materials.get(k);};
+  function kerstboom(root,h){
+    const g=new T.Group(),L=VillageLandmarks,z=-(h.h-20)/200,sneeuw='#eef3fb',ballen=['#c2304a','#7d62c4','#e0943f','#d9729c','#3f8f7a','#4470bd'];g.position.copy(v(h.x,h.y-20));g.userData.target={kind:'house',id:h.id};root.add(g);
+    const wit=cyl(g,3,.014,sneeuw,0,.004,z);wit.scale.z=2.5;cyl(g,.55,1.1,'#8a5d43',0,.55,z);
+    const top=new T.Group();g.add(top);
+    for(let i=0;i<7;i++){const f=1-i/7.6,r=1.85*f+.12,y=.75+i*.88;shape(i?top:g,L.cone,i%2?'#2f6d50':'#387c5b',0,y+.72,z,r,1.75,r);
+      const n=Math.max(6,Math.round(r*9));for(let j=0;j<n;j++){const a=j/n*Math.PI*2+i*.6,x=Math.cos(a)*r*.95,zz=z+Math.sin(a)*r*.95;ball(i?top:g,.13+r*.03,j%3?'#418a65':'#357656',x,y-.12,zz);if(j%2)ball(i?top:g,.1+r*.025,sneeuw,x*.98,y+.03,z+(zz-z)*.98);}
+      const m=Math.round(r*8);for(let j=0;j<m;j++){const a=j/m*Math.PI*2+i,q=r*.72;ball(top,.055,gloed(['#ffd76a','#ff8f8f','#9fe0ff','#ffc2ee'][j%4]),Math.cos(a)*q,y+.36,z+Math.sin(a)*q);}}
+    // Zes kerstballen met een verlicht raam: de kamers.
+    ballen.forEach((c,i)=>{const a=[2.1,.95,1.75,1.1,1.95,1.4][i],y=1.35+i*.82,r=1.85*(1-i/7.6)*.78+.1,x=Math.cos(a)*r,zz=z+Math.sin(a)*r;ball(top,.36-i*.02,c,x,y,zz);const ruit=cyl(top,.2-i*.01,.05,gloed('#ffe2a0'),x+Math.cos(a)*.33,y,zz+Math.sin(a)*.33);ruit.rotation.set(Math.PI/2,0,Math.PI/2-a);ruit.rotation.order='YXZ';ruit.rotation.set(Math.PI/2,Math.PI/2-a,0);cyl(top,.07,.1,'#e9b949',x,y+.38-i*.02,zz);});
+    shape(top,L.star,gloed('#ffd45e'),0,7.75,z,.52,.52,.52);
+    top.traverse(o=>{if(o.isMesh)o.userData.roof=true;});
+    box(g,.86,1.2,.3,'#fff3df',0,.6,.02);box(g,.6,1,.1,'#c2304a',0,.52,.16);ball(g,.045,'#e9b949',.18,.52,.23);shape(g,L.ring,'#418a65',0,.74,.23,.14,.14,.14);
+    for(const x of [-.7,.7]){cyl(g,.03,.8,'#fff3df',x,.4,.1);ball(g,.11,gloed('#ffdf9e'),x,.86,.1);}
+    for(const [i,x] of [-1.9,-1.45,1.35,1.85].entries()){const s=.42-i%2*.1;box(g,s,s,s,ballen[i],x,s/2,-.18);box(g,s+.02,s+.01,.07,'#fff3df',x,s/2,-.18);box(g,.07,s+.01,s+.02,'#fff3df',x,s/2,-.18);}
+    ball(g,.3,sneeuw,2.45,.25,-.7);ball(g,.21,sneeuw,2.45,.65,-.7);ball(g,.15,sneeuw,2.45,.94,-.7);cyl(g,.12,.14,'#3a3646',2.45,1.13,-.7);shape(g,L.cone,'#e0943f',2.45,.94,-.52,.035,.16,.035).rotation.x=Math.PI/2;
+    const sign=icon(g,h.icon,0,1.42,.4,.38);signs.push({id:h.id,sign});anchors.push({selector:`[data-house="${h.id}"]`,point:v(h.x,h.y,.35)});
+  }
   function building(root,h,i){
+    if(h.id==='kerstboomhuis')return kerstboom(root,h);const thuis=h.id==='thuis';
     const g=new T.Group(),w=h.w/100,d=(h.h-20)/100,height=1.25+(i%3)*.14;g.position.copy(v(h.x,h.y-20));g.userData.target={kind:'house',id:h.id};root.add(g);
-    box(g,w+.12,.15,d+.12,'#c6b89d',0,.08,-d/2);box(g,w,height,d,VillageLandmarks.palettes[h.id][0],0,height/2+.14,-d/2);
+    box(g,w+.12,.15,d+.12,'#c6b89d',0,.08,-d/2);box(g,w,height,d,thuis?eigen.gevel:VillageLandmarks.palettes[h.id][0],0,height/2+.14,-d/2);
     box(g,w+.15,.15,d+.15,'#fff0cf',0,height+.14,-d/2);
     // Two pitched roof planes, sized to stay over the same blocked footprint.
-    const roofColor=VillageLandmarks.palettes[h.id][1],pitch=.38,half=w/2+.12;
+    const roofColor=thuis?eigen.dak:VillageLandmarks.palettes[h.id][1],pitch=.38,half=w/2+.12;
     const flat=['foto','atelier','race','speeltuin'].includes(h.id);
     if(flat){box(g,w+.16,.16,d+.16,roofColor,0,height+.18,-d/2).userData.roof=true;}else if(h.id==='disco'){const dome=ball(g,1,roofColor,0,height+.12,-d/2);dome.scale.set(w*.55,.55,d*.55);dome.userData.roof=true;}else for(const side of [-1,1]){const roof=box(g,half/Math.cos(pitch),.13,d+.3,roofColor,side*half/2,height+.22+Math.sin(pitch)*half/2,-d/2);roof.rotation.z=-side*pitch;roof.userData.roof=true;}
-    box(g,.5,.92,.06,'#fff0cf',0,.59,.035);box(g,.36,.82,.07,'#675a65',0,.56,.08);ball(g,.035,'#e6c567',.12,.55,.13);
+    box(g,.5,.92,.06,'#fff0cf',0,.59,.035);box(g,.36,.82,.07,thuis?eigen.deur:'#675a65',0,.56,.08);ball(g,.035,'#e6c567',.12,.55,.13);
     for(const x of [-w*.32,w*.32]){box(g,.48,.53,.06,'#ffefd3',x,.85,.035);box(g,.37,.41,.035,'#91cbd0',x,.85,.08);box(g,.035,.43,.04,'#ffefd3',x,.85,.105);box(g,.4,.035,.04,'#ffefd3',x,.85,.105);box(g,.58,.16,.2,'#bb8b68',x,.5,.1);for(const dx of [-.17,0,.17])ball(g,.08,['#f0b9ba','#f7dc8e','#aece87'][i%3],x+dx,.65,.12);}
     VillageLandmarks.build(g,h,height+(flat?.22:h.id==='disco'?.65:.42),{box,ball,cyl,shape,mat});
     const sign=icon(g,h.icon,0,1.27,.38,.38);signs.push({id:h.id,sign});
@@ -35,7 +56,7 @@ const World3D=(()=>{
     scene=new T.Scene();scene.background=new T.Color('#c1d5cd');scene.add(new T.HemisphereLight('#fff4de','#759778',2));const sun=new T.DirectionalLight('#fff2d4',2);sun.position.set(-8,18,10);scene.add(sun);
     camera=new T.OrthographicCamera(-6,6,5,-5,.1,100);
     const root=new T.Group();scene.add(root);box(root,R.WIDTH/100,.2,R.HEIGHT/100,'#b4cda7',R.WIDTH/200,-.13,R.HEIGHT/200);
-    for(const [x,z,r,c] of [[7.8,6.2,4.4,'#cdd9b5'],[27,9.2,4.3,'#b5d4c0'],[8,19.2,4.2,'#b7d2b6'],[25,20,4.3,'#d0c5d4']]){const lawn=cyl(root,r,.015,c,x,-.015,z);lawn.scale.z=.67;}
+    for(const [x,z,r,c] of [[7.8,6.2,4.4,'#cdd9b5'],[27,9.2,4.3,'#b5d4c0'],[8,19.2,4.2,'#b7d2b6'],[25,20,4.3,'#d0c5d4'],[8.6,27.2,4.6,'#c6dab0'],[27.4,27.3,4.2,'#bcd6b4']]){const lawn=cyl(root,r,.015,c,x,-.015,z);lawn.scale.z=.67;}
     for(const points of R.PATHS)for(let i=1;i<points.length;i++){const a=v(...points[i-1]),b=v(...points[i]),d=a.distanceTo(b),mid=a.clone().add(b).multiplyScalar(.5);const edging=box(root,1.06,.018,d+1.06,'#d7bfa2',mid.x,-.002,mid.z);edging.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);const road=box(root,.95,.025,d+.95,'#f2e1c9',mid.x,.005,mid.z);road.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);}
     const sx=R.SCALE,pond=cyl(root,1,.04,'#8fc9ce',R.POND.x/100,.025,R.POND.y/100);pond.scale.x=R.POND.rx/100;pond.scale.z=R.POND.ry/100;
     for(let i=0;i<26;i++){const a=i*Math.PI/13;ball(root,.16,'#d4d0ba',R.POND.x/100+Math.cos(a)*R.POND.rx/100*1.05,.04,R.POND.y/100+Math.sin(a)*R.POND.ry/100*1.05);}
@@ -45,6 +66,7 @@ const World3D=(()=>{
     const fountain=cyl(root,.9*sx,.18,'#ddd1c4',fx,.09,fz);fountain.scale.z=.4;cyl(root,.65*sx,.05,'#8ac8cd',fx,.2,fz).scale.z=.5;cyl(root,.12,.7,'#ede1c2',fx,.5,fz);shape(root,VillageLandmarks.star,'#e8c98e',fx,1.05,fz,.3,.3,.3);
     for(let i=0;i<8;i++){const a=i*Math.PI/4;ball(root,.045,'#d1efed',fx+Math.cos(a)*.4,.4+Math.sin(a)*.12,fz+Math.sin(a)*.2);}
     R.HOUSES.forEach((h,i)=>building(root,h,i));
+    R.TREES.forEach((b,i)=>tree(root,b.x/100,b.y/100,1.15+i%3*.2));
     // Border trees never introduce invisible obstacles into the established routes.
     for(let x=.1;x<R.WIDTH/100;x+=1.15){tree(root,x,.15,.9);tree(root,x,R.HEIGHT/100-.15,.85);}for(let z=1.3;z<R.HEIGHT/100-1;z+=1.2){tree(root,.1,z,.9);tree(root,R.WIDTH/100-.15,z,.9);}
     for(const [x,z] of R.BENCHES.map(b=>[b.x/100,b.y/100])){box(root,.9,.08,.3,'#a9815c',x,.35,z);box(root,.9,.28,.06,'#b9946b',x,.56,z-.15);for(const dx of [-.33,.33])box(root,.06,.32,.25,'#6d8267',x+dx,.18,z);}
@@ -66,11 +88,14 @@ const World3D=(()=>{
     marker=new T.Mesh(new T.RingGeometry(.18,.25,24),new T.MeshBasicMaterial({color:'#a77ec8',side:T.DoubleSide}));marker.rotation.x=-Math.PI/2;scene.add(marker);
     const routeGeometry=new T.BufferGeometry();routeGeometry.setAttribute('position',new T.BufferAttribute(new Float32Array(12288),3));routeLine=new T.Line(routeGeometry,new T.LineBasicMaterial({color:'#a383bc',transparent:true,opacity:.75}));scene.add(routeLine);
   }
-  function resize(){if(!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);const aspect=w/h,half=Math.max(4.1,3.8/aspect);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();}
+  function resize(){if(!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);const aspect=w/h,half=Math.max(4.1,3.8/aspect)*(1+.42*ruim);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();}
   function attach(el){host=el;if(!renderer)make();host.append(renderer.domElement);avatar.reset();observer=new ResizeObserver(resize);observer.observe(host);resize();anchors.forEach(a=>a.el=document.querySelector(a.selector));}
   function detach(){observer?.disconnect();host=null;anchors.forEach(a=>a.el=null);}
   function update(p,state){if(!host||lost)return;const {pos,moving,path}=state;
-    const center=v(pos.x,pos.y,.35);camera.position.copy(center).add(new T.Vector3(7,12,14));camera.lookAt(center);camera.updateMatrixWorld();avatar.update(p,v(pos.x,pos.y,.04),{moving});ring.position.copy(v(pos.x,pos.y,.04));
+    // Bij de reuzenboom gaat de camera wat achteruit, zodat ook de ster in beeld komt.
+    const naast=R.HOUSES.find(h=>h.top),wil=naast?Math.max(0,Math.min(1,(950-Math.hypot(pos.x-naast.x,pos.y-naast.y))/500)):0;if(Math.abs(wil-ruim)>.002){ruim+=(wil-ruim)*.07;resize();}
+    const k=OwnHouse.kleuren(p.thuis);for(const q of ['gevel','dak','deur'])eigen[q].color.set(k[q]);
+    const center=v(pos.x,pos.y,.35+2.2*ruim);camera.position.copy(center).add(new T.Vector3(7,12,14));camera.lookAt(center);camera.updateMatrixWorld();avatar.update(p,v(pos.x,pos.y,.04),{moving});ring.position.copy(v(pos.x,pos.y,.04));
     for(const n of R.NODES){nodes[n.id].visible=n.kind!=='buttons'||!p.town.collected.includes(n.id);if(n.kind==='garden')nodes[n.id].scale.y=p.town.collected.includes(n.id)?1.25:1;}
     for(const n of R.NPCS){const entry=npcs[n.id],text=p.town.completed.includes(n.quest)?'♥':R.progress(p.town,n.quest).ready?'✓':p.town.accepted.includes(n.quest)?'…':'!';if(entry.text!==text){entry.badge.removeFromParent();entry.badge.material.map.dispose();entry.badge.material.dispose();entry.badge=icon(entry.g,text,0,1.2,0,.32);entry.text=text;}}
     marker.visible=!!path.length;if(path.length){const end=path[path.length-1];marker.position.copy(v(end.x,end.y,.04));}const points=[pos,...path],buffer=routeLine.geometry.attributes.position;points.slice(0,buffer.count).forEach((q,i)=>buffer.setXYZ(i,q.x/100,.06,q.y/100));buffer.needsUpdate=true;routeLine.geometry.setDrawRange(0,Math.min(points.length,buffer.count));routeLine.frustumCulled=false;routeLine.visible=!!path.length;
@@ -80,7 +105,7 @@ const World3D=(()=>{
   }
   function revealPlayer(pos){
     const ray=new T.Ray(v(pos.x,pos.y,.5),new T.Vector3(7,12,14).normalize()),next=new Set();
-    for(const h of R.HOUSES){const bounds=new T.Box3(v(h.x-h.w/2,h.y-h.h,0),v(h.x+h.w/2,h.y-12,4.2));if(ray.intersectBox(bounds,new T.Vector3()))next.add(h.id);}
+    for(const h of R.HOUSES){const bounds=new T.Box3(v(h.x-h.w/2,h.y-h.h,0),v(h.x+h.w/2,h.y-12,h.top||4.2));if(ray.intersectBox(bounds,new T.Vector3()))next.add(h.id);}
     if(next.size===cutaway.size&&[...next].every(id=>cutaway.has(id)))return;
     for(const entry of houseInstances){if(next.has(entry.id)===cutaway.has(entry.id))continue;const matrix=entry.matrix.clone();if(next.has(entry.id)){matrix.elements[1]*=.12;matrix.elements[5]*=.12;matrix.elements[9]*=.12;matrix.elements[13]*=.12;if(entry.roof)matrix.scale(new T.Vector3(0,0,0));}entry.mesh.setMatrixAt(entry.index,matrix);entry.mesh.instanceMatrix.needsUpdate=true;}
     signs.forEach(({id,sign})=>sign.visible=!next.has(id));cutaway.clear();next.forEach(id=>cutaway.add(id));

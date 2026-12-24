@@ -1,6 +1,6 @@
 /* De dorpskaart en voortgang staan los van tekenen en bediening. Coördinaten in wereldpixels. */
 const TownRules = (() => {
-  const SCALE=1.35, WIDTH = 3348, HEIGHT = 2376, CELL = 32, SPEED = 245, VERSION = 3;
+  const SCALE=1.35, WIDTH = 3348, HEIGHT = 3350, CELL = 32, SPEED = 245, VERSION = 3;
   const HOUSES = [
     { id:'keuken', x:1050, y:1160, w:230, h:160, icon:'🍳', name:'Thuiskeuken', sub:'Samen het avondeten maken', color:'#88a67b', zone:'Modeplein' },
     { id:'supermarkt', x:1340, y:1160, w:240, h:160, icon:'🛒', name:'Buurtsuper', sub:'Boodschappen voor thuis', color:'#d9ac62', zone:'Modeplein' },
@@ -16,6 +16,8 @@ const TownRules = (() => {
     { id:'knuffel', x:940, y:1490, w:250, h:210, icon:'🐾', name:'Knuffelhuis', sub:'Vriendjes kiezen & verzorgen', color:'#b8a071', zone:'Wandelpark' },
     { id:'disco', x:1560, y:1450, w:280, h:235, icon:'🪩', name:'Sterrenclub', sub:'Dans op het ritme', color:'#9978b7', zone:'Feestbuurt' },
     { id:'balzaal', x:2150, y:1510, w:350, h:270, icon:'💃', name:'Rozenzaal', sub:'Onthoud de feestelijke dans', color:'#b292b6', zone:'Feestbuurt' },
+    { id:'thuis', x:900, y:2190, w:380, h:270, icon:'🏡', name:'Mijn huis', sub:'Wonen, inrichten en versieren', color:'#d98f7d', zone:'Thuisbuurt' },
+    { id:'kerstboomhuis', x:1490, y:2190, w:440, h:400, top:8.4, icon:'🎄', name:'Kerstboomhuis', sub:'Zes kamers in een reuzenboom', color:'#4d8a6c', zone:'Thuisbuurt' },
   ];
   const POND = { x:1680, y:940, rx:172, ry:152 };
   const START = { x:950, y:710 };
@@ -41,11 +43,14 @@ const TownRules = (() => {
   const PATHS=[[[240,820],[3180,820]],[[240,1660],[3180,1660]],[[240,2230],[3180,2230]],
     [[240,820],[240,2230]],[[3180,820],[3180,2230]],[[1610,820],[1610,2230]],
     [[1610,1296],[2600,1296],[2600,1660]],
-    ...HOUSES.map(h=>[[h.x,h.y],[h.x,h.y<900?820:h.y<1700?1660:2230]])];
+    [[1610,2230],[1610,3000]],[[900,3000],[2350,3000]],
+    ...HOUSES.map(h=>[[h.x,h.y],[h.x,h.y<900?820:h.y<1700?1660:h.y<2400?2230:3000]])];
   const BRIDGE_Y=960*SCALE,FOUNTAIN={x:1050*SCALE,y:655*SCALE,rx:95*SCALE,ry:40*SCALE};
   const BENCHES=[[4.6,7.8],[6,8],[12.9,8.3],[19,13.2],[7,12.9]].map(([x,y])=>({x:x*100*SCALE,y:y*100*SCALE,w:100,h:45}));
   const GARLANDS=[[5,8.8],[12.4,17],[26.4,17.2]];
-  const STREET_OBSTACLES=[...BENCHES,...GARLANDS.flatMap(([x,y])=>[-1,1].map(side=>({x:(x+side*1.65)*100,y:y*100,w:26,h:26})))];
+  // Bomen in de Thuisbuurt; laag bij de grond botsen ze net als de bankjes.
+  const TREES=[[3.2,25.2],[5.4,26.6],[3.6,28.4],[7.6,25],[7.9,28.2],[5.9,30],[14.9,25.1],[24.2,24.9],[26,26.7],[28.6,25.3],[30.9,27.3],[28.2,28.9],[25.4,29.4],[30.6,29.9]].map(([x,y])=>({x:x*100,y:y*100,w:44,h:36}));
+  const STREET_OBSTACLES=[...BENCHES,...TREES,...GARLANDS.flatMap(([x,y])=>[-1,1].map(side=>({x:(x+side*1.65)*100,y:y*100,w:26,h:26})))];
   const QUESTS = [
     { id:'garden', name:'Een dorp vol bloemen', icon:'🌷', who:'Fleur', desc:'Geef de drie bloembakken water. Loop naar een bloembak en pak je gieter!', goals:NODES.filter(n=>n.kind==='garden').map(n=>n.id), stars:2 },
     { id:'ribbons', name:'Lintjes voor het feest', icon:'🎀', who:'Noor', desc:'Breng Noors feestlintjes naar het Naaiatelier, de Sterrenclub en de Rozenzaal. Ga bij elk gebouw naar binnen.', goals:['atelier','disco','balzaal'], stars:2 },
@@ -64,22 +69,30 @@ const TownRules = (() => {
   const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
   const GW = Math.ceil(WIDTH/CELL), GH = Math.ceil(HEIGHT/CELL);
   const point = i => ({x:(i%GW+.5)*CELL,y:(Math.floor(i/GW)+.5)*CELL});
+  // Gebouwen en paden staan vast: reken één keer uit welke vakjes en overgangen vrij zijn.
+  let rooster=null;
+  function vakken() {
+    if(rooster)return rooster;
+    const vrij=new Uint8Array(GW*GH),rechts=new Uint8Array(GW*GH),onder=new Uint8Array(GW*GH);
+    for(let i=0;i<GW*GH;i++){const c=point(i);vrij[i]=walkable(c.x,c.y)?1:0;}
+    for(let i=0;i<GW*GH;i++){if(!vrij[i])continue;const c=point(i);if(i%GW<GW-1&&vrij[i+1]&&walkable(c.x+CELL/2,c.y))rechts[i]=1;if(i+GW<GW*GH&&vrij[i+GW]&&walkable(c.x,c.y+CELL/2))onder[i]=1;}
+    return rooster={vrij,rechts,onder};
+  }
   function nearest(p) {
     let best=Infinity, found=null;
-    for(let i=0;i<GW*GH;i++){const c=point(i);if(!walkable(c.x,c.y))continue;const d=(c.x-p.x)**2+(c.y-p.y)**2;if(d<best){best=d;found=i;}}
+    const {vrij}=vakken();for(let i=0;i<GW*GH;i++){if(!vrij[i])continue;const c=point(i);const d=(c.x-p.x)**2+(c.y-p.y)**2;if(d<best){best=d;found=i;}}
     return found;
   }
   function route(from,to) {
     if (!finite(from?.x)||!finite(from?.y)||!finite(to?.x)||!finite(to?.y)) return [];
     const a=nearest(from),b=nearest(to);if(a===null||b===null)return [];
-    const prev=new Int32Array(GW*GH).fill(-2),queue=[a];prev[a]=-1;
+    const {rechts,onder}=vakken(),prev=new Int32Array(GW*GH).fill(-2),queue=[a];prev[a]=-1;
     for(let i=0;i<queue.length&&prev[b]===-2;i++) {
       const c=queue[i],x=c%GW,y=Math.floor(c/GW);
       for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
         const nx=x+dx,ny=y+dy,n=ny*GW+nx;
         if(nx<0||ny<0||nx>=GW||ny>=GH||prev[n]!==-2)continue;
-        const p=point(n),mid={x:(p.x+point(c).x)/2,y:(p.y+point(c).y)/2};
-        if(!walkable(p.x,p.y)||!walkable(mid.x,mid.y))continue;
+        if(!(dx?rechts[Math.min(c,n)]:onder[Math.min(c,n)]))continue;
         prev[n]=c;queue.push(n);
       }
     }
@@ -118,5 +131,5 @@ const TownRules = (() => {
   const danceStars=hits=>hits>=10?3:hits>=6?2:hits>0?1:0;
   function memory(seed=0){return {kind:'balzaal',round:0,index:0,errors:0,phase:'watch',time:0,sequence:Array.from({length:6},(_,i)=>(i*i+3*i+Math.floor(i/2)+seed)%4),finished:false};}
   function memoryPress(s,pad){if(s.finished||s.phase!=='input')return 'wait';if(pad!==s.sequence[s.index]){s.errors++;s.index=0;s.phase='retry';return 'retry';}s.index++;if(s.index===s.round+3){s.round++;s.index=0;if(s.round===4){s.finished=true;return 'finish';}s.phase='watch';s.time=0;return 'round';}return 'ok';}
-  return {SCALE,BRIDGE_Y,FOUNTAIN,BENCHES,GARLANDS,STREET_OBSTACLES,WIDTH,HEIGHT,CELL,SPEED,VERSION,HOUSES,PATHS,POND,START,NPCS,NODES,QUESTS,walkable,dist,route,migrate,progress,accept,visit,collect,claim,nextTarget,rhythm,rhythmPress,danceStars,memory,memoryPress};
+  return {SCALE,BRIDGE_Y,FOUNTAIN,BENCHES,GARLANDS,TREES,STREET_OBSTACLES,WIDTH,HEIGHT,CELL,SPEED,VERSION,HOUSES,PATHS,POND,START,NPCS,NODES,QUESTS,walkable,dist,route,migrate,progress,accept,visit,collect,claim,nextTarget,rhythm,rhythmPress,danceStars,memory,memoryPress};
 })();
