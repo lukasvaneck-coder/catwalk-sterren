@@ -1,6 +1,25 @@
 /* Eigen kleding: begrensde ontwerpdata en dezelfde catalogus voor kast, jury en races. */
 const ClothingDesigns = (() => {
   const LIMIT = 200, STICKER_LIMIT = 5;
+  // Jassen draag je over je kleding heen. 2D (avatar.js) en 3D (dressing-coat.js) lezen dezelfde onderdelen.
+  const COATS = {
+    puffer: { len: 'mid', art: 'J2', hood: 1, quilt: 1, zip: 1, stand: 1, pockets: 1 },
+    parka: { len: 'mid', art: 'J2', hood: 1, fur: 'hood', zip: 1, pockets: 1 },
+    wool: { len: 'long', art: 'J3', lapels: 1, buttons: 1, pockets: 1 },
+    duffel: { len: 'mid', art: 'J2', hood: 1, toggles: 1, pockets: 1 },
+    teddy: { len: 'mid', art: 'J3', lapels: 1, buttons: 1, fluffy: 1 },
+    rain: { len: 'mid', art: 'J2', hood: 1, buttons: 1, pockets: 1, shine: 1 },
+    trench: { len: 'long', art: 'J3', lapels: 1, buttons: 2, belt: 1, pockets: 1 },
+    denim: { len: 'short', art: 'J1', collar: 1, buttons: 1, stitch: 1, front: 'open' },
+    biker: { len: 'short', art: 'J3', lapels: 1, zip: 1, shine: 1 },
+    bomber: { len: 'short', art: 'J1', stand: 1, rib: 1, zip: 1 },
+    summer: { len: 'short', art: 'J3', lapels: 1, buttons: 1, sleeve: 'short', front: 'open' },
+    kimono: { len: 'long', art: 'J3', sleeve: 'wide', band: 1, front: 'open' },
+    royal: { len: 'long', art: 'J3', fur: 'all', clasp: 1, front: 'open' },
+  };
+  const COAT_LENGTHS = [['short', 'Kort', 'tot je heupen'], ['mid', 'Middellang', 'tot boven je knie'], ['long', 'Lang', 'tot over je knie']];
+  const COAT_FRONTS = [['closed', 'Dicht'], ['open', 'Open']];
+  const DRESS_LENGTHS = [['normal', 'Kort', 'boven je knie'], ['knee', 'Op de knie', 'tot je knie'], ['midi', 'Over de knie', 'tot je kuit'], ['maxi', 'Extra lang', 'tot je enkels']];
   const TYPES = [
     { id: 'top', name: 'Top', emoji: '👕', shapes: [
       ['tshirt', 'T-shirt', ['casual', 'school'], 0], ['sweater', 'Trui', ['casual', 'school', 'winter'], 0],
@@ -12,7 +31,16 @@ const ClothingDesigns = (() => {
       ['shorts', 'Korte broek', ['casual', 'zomer', 'strand'], 0], ['skirt', 'Rok', ['casual', 'school'], 1],
       ['pleated', 'Plooirok', ['school', 'chic'], 1], ['tutu', 'Tutu', ['dans', 'feest'], 2],
     ] },
-    { id: 'dress', name: 'Jurk', emoji: '👗', shapes: [
+    { id: 'coat', name: 'Jas', emoji: '🧥', lengths: COAT_LENGTHS, fronts: COAT_FRONTS, shapes: [
+      ['puffer', 'Dikke winterjas', ['winter', 'warm', 'casual'], 0], ['parka', 'Parka met bontrand', ['winter', 'warm', 'stoer'], 0],
+      ['wool', 'Wollen mantel', ['winter', 'warm', 'chic'], 2], ['duffel', 'Houtje-touwtjejas', ['winter', 'warm', 'school'], 1],
+      ['teddy', 'Zachte teddyjas', ['winter', 'warm', 'casual'], 1], ['rain', 'Regenjas', ['regen', 'casual'], 0],
+      ['trench', 'Trenchcoat', ['chic', 'casual'], 2], ['denim', 'Spijkerjas', ['casual', 'stoer', 'school'], 0],
+      ['biker', 'Stoere motorjas', ['stoer', 'muziek'], 1], ['bomber', 'Bomberjack', ['sport', 'casual', 'stoer'], 0],
+      ['summer', 'Zomerjasje', ['zomer', 'casual'], 1], ['kimono', 'Luchtige strandjas', ['zomer', 'strand'], 1],
+      ['royal', 'Koninklijke mantel', ['prinses', 'sprookje', 'chic'], 3],
+    ] },
+    { id: 'dress', name: 'Jurk', emoji: '👗', lengths: DRESS_LENGTHS, shapes: [
       ['aline', 'A-lijnjurk', ['casual', 'feest'], 1], ['ballgown', 'Baljurk', ['chic', 'prinses', 'feest'], 3],
       ['princess', 'Prinsessenjurk', ['prinses', 'sprookje', 'feest'], 2],
       ['bare_left', 'Linkerschouder bloot', ['casual', 'feest'], 1], ['bare_right', 'Rechterschouder bloot', ['casual', 'feest'], 1], ['bare_both', 'Beide schouders bloot', ['zomer', 'feest'], 1],
@@ -109,6 +137,11 @@ const ClothingDesigns = (() => {
     }));
     const name = typeof raw.name === 'string' ? raw.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 32) : '';
     const design = { name: name || `Mijn ${shape[1].toLowerCase()}`, cat: type.id, shape: shape[0], c, pattern, stickers };
+    if (type.lengths) {
+      const coat = COATS[shape[0]], pick = (list, value, fallback) => list.some(o => o[0] === value) ? value : fallback;
+      design.len = pick(type.lengths, raw.len, type.id === 'coat' ? coat.len : 'normal');
+      if (type.fronts) design.front = pick(type.fronts, raw.front, coat.front || 'closed');
+    }
     return type.id === 'bag' ? { ...design, bag: bagOf(raw.bag, shape[0]) } : design;
   }
   function item(raw, id, ownerId) {
@@ -120,6 +153,7 @@ const ClothingDesigns = (() => {
     const fancy = d.bag && (['chain', 'beads'].includes(d.bag.handle) || d.bag.finish === 'metal' || d.bag.edge === 'pearls');
     if (fancy) tags.push('chic');
     if (d.bag?.handle === 'back') tags.push('school');
+    if (d.cat === 'dress' && d.len === 'maxi') tags.push('chic');
     return { ...d, id, ownerId, custom: true, lvl: 1, hue: d.pattern === 'rainbow' ? 'multi' : hueOf(d.c[0]),
       tags: [...new Set(tags)], glam: Math.max(shape[3], d.pattern === 'glitter' || fancy ? 2 : 0) };
   }
@@ -168,5 +202,5 @@ const ClothingDesigns = (() => {
     if (it.cat === 'top' || it.cat === 'bottom') delete next.dress;
     return next;
   }
-  return { LIMIT, STICKER_LIMIT, TYPES, PATTERNS, STICKERS, PALETTE, BAG_PARTS, BAG_COLORS, BAG_HANDLES, normalize, hueOf, item, register, unregister, restore, touch, lastUsed, makeRoom, outfitWith };
+  return { LIMIT, STICKER_LIMIT, TYPES, COATS, PATTERNS, STICKERS, PALETTE, BAG_PARTS, BAG_COLORS, BAG_HANDLES, normalize, hueOf, item, register, unregister, restore, touch, lastUsed, makeRoom, outfitWith };
 })();

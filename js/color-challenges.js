@@ -36,7 +36,7 @@ const ColorChallenges = (() => {
     return 'Kies één of twee hoofdkleuren en herhaal die in je outfit. Wit, zwart en grijs geven rust. Kleuren hoeven niet altijd hetzelfde te zijn: je mag experimenteren!';
   }
   function assess(outfit, theme, catalog) {
-    const worn=slots.filter(s=>!outfit.dress||!['top','bottom'].includes(s)).map(s=>catalog[outfit[s]]).filter(Boolean);
+    const worn=[...slots,'coat'].filter(s=>!outfit.dress||!['top','bottom'].includes(s)).map(s=>catalog[outfit[s]]).filter(Boolean);
     const chromatic=worn.filter(i=>!HUES[i.hue]?.neutral);
     const wrong=chromatic.filter(i=>!theme.colors.includes(i.hue));
     const missing=theme.colors.filter(c=>!worn.some(i=>i.hue===c));

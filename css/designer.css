@@ -28,6 +28,8 @@ body[data-screen="screen-designer"] #app { height: 100dvh; min-height: 0; paddin
 .design-choice[aria-pressed="true"] { background: var(--lilac); border: 2px solid var(--primary); padding: 9px 5px; color: var(--primary-d); }
 .design-patterns .design-choice span { display: block; font-size: 23px; margin-bottom: 4px; }
 .design-field { display: flex; flex-direction: column; gap: 7px; margin-top: 14px; font-size: 13px; font-weight: bold; }
+.design-cut { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 7px; }
+.design-cut small { display: block; margin-top: 3px; font-size: 10px; font-weight: normal; }
 .design-field select, .design-field input { width: 100%; min-width: 0; background: var(--surface2); border: 1px solid var(--line2); border-radius: 12px; padding: 12px; color: var(--ink); font: inherit; font-size: 16px; }
 .design-field select:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .design-colors { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }

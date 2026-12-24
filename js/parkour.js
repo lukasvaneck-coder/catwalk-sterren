@@ -6,7 +6,7 @@ const Parkour = (() => {
   let profile, callbacks={}, selected='school', state=null, frame=0, last=0, paused=false, active=false;
   const keys=new Set();let controls=null, canvasObserver=null;
   const dadLook={skin:'s3',eyes:'e1',hairColor:'donker',build:65};
-  const slots=[['top','Bovenkleding'],['bottom','Onderkleding'],['dress','Jurk / pak'],['shoes','Schoenen'],['hat','Hoedje'],['neck','Sieraad'],['bag','Tas'],['hand','In de hand'],['back','Op de rug'],['glasses','Bril'],['ears','Oorbellen'],['pet','Huisdier']];
+  const slots=[['top','Bovenkleding'],['coat','Jas'],['bottom','Onderkleding'],['dress','Jurk / pak'],['shoes','Schoenen'],['hat','Hoedje'],['neck','Sieraad'],['bag','Tas'],['hand','In de hand'],['back','Op de rug'],['glasses','Bril'],['ears','Oorbellen'],['pet','Huisdier']];
   function show(p, cb, courseId) {
     hide();profile=p;callbacks=cb;active=true;if(R.courses.some(c=>c.id===courseId))selected=courseId;
     profile.parkour=profile.parkour||{records:{}};profile.parkour.records=profile.parkour.records||{};

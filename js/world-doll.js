@@ -112,11 +112,11 @@ const WorldDoll=(()=>{
    if(kit)pose(dt,now,turn,{moving,working,carrying,sitting,dance,ground:position.y});
   }
   function pose(dt,now,turn,{moving,working,carrying,sitting,dance,ground}){
-   const {body,head,arms,elbows,holders,skirt}=doll.rig,k=min(1,dt*18),slow=min(1,dt*9),calm=still.matches,t=calm?0:now,sway=calm?0:sin(t*.0017),breath=calm?0:sin(t*.0026),hold={...doll.sections.get('worn')?.hold,...doll.sections.get('hand')?.hold};
-   const long=skirt&&skirt.tail,wide=skirt?skirt.rad:0,A=long?.15:skirt?skirt.len>.75?.36:.46:.55,beat=sin(now*.012),sliding=sitting&&speed>.35;
+   const {body,head,arms,elbows,holders,skirt,coat}=doll.rig,k=min(1,dt*18),slow=min(1,dt*9),calm=still.matches,t=calm?0:now,sway=calm?0:sin(t*.0017),breath=calm?0:sin(t*.0026),hold={...doll.sections.get('worn')?.hold,...doll.sections.get('hand')?.hold};
+   const long=skirt&&skirt.tail,wide=skirt?skirt.rad:0,over=coat&&coat.len!=='short',A=long?.15:Math.min(skirt?skirt.len>1.1?.24:skirt.len>.75?.36:.46:.55,over?coat.len==='long'?.32:.44:1),beat=sin(now*.012),sliding=sitting&&speed>.35;
    flutter+=(max(-1,min(1,turn*.12))-flutter)*(1-exp(-6*dt));if(calm)flutter=0;
    sides.forEach((side,i)=>{
-    const wave=phase+(side>0?0:PI),swing=sin(wave),h=hold[side],busy=!!h;let hip=0,knee=0,ankle=0,arm=0,elbow=h?.elbow||0,out=h?.armZ??(wide?.5:.36),lift=0;
+    const wave=phase+(side>0?0:PI),swing=sin(wave),h=hold[side],busy=!!h;let hip=0,knee=0,ankle=0,arm=0,elbow=h?.elbow||0,out=h?.armZ??(wide||over?.5:coat?.42:.36),lift=0;
     if(sitting){const bend=sliding?.12:min(1.5,max(.25,ground/(KNEE*SCALE)*1.5));hip=-PI/2+.03;knee=bend;ankle=sliding?-.1:.05;if(!busy){arm=-.55;elbow=-.75;out=.16;}}
     else if(moving){hip=-A*swing;knee=.1+max(0,cos(wave))*A*1.75;ankle=-(hip+knee)*.55;arm=A*swing*(busy?.18:.95);if(!busy)elbow=-.38-.3*max(0,-swing);}
     if(carrying){arm=-1;elbow=-.38;out=.05;}else if(working&&!sitting){arm=-.88+sin(now*.014+i)*.2;elbow=-.75+sin(now*.014+i+1)*.2;out=.12;}
@@ -131,7 +131,7 @@ const WorldDoll=(()=>{
     arms[i].rotation.set(-.06+J['arm'+i]+J['armX'+i],0,side*(J['out'+i]+.022*sway*side+.05*abs(flutter)));elbows[i].rotation.set(-.1+J['elbow'+i],0,0);
     holders[i].quaternion.copy(arms[i].quaternion).multiply(elbows[i].quaternion).invert();
     // The cloth moves along with the thighs and falls over the lap when sitting.
-    const lap=ease('lap'+i,sitting?1:0,k),flat=1-.55*lap;kit.laps[i].rotation.x=-PI/2*lap+(1-lap)*J['hip'+i]*(skirt?.42:.5);kit.laps[i].scale.set(1,1,flat);kit.drapes[i].rotation.x=lap*J['knee'+i];if(i)kit.seat.scale.set(1,1-.72*lap,1);
+    const lap=ease('lap'+i,sitting?1:0,k),flat=1-(skirt?.74:.55)*lap,rest=kit.laps[i].userData;rest.y??=kit.laps[i].position.y;kit.laps[i].position.y=rest.y+(skirt?.13*lap:0);kit.laps[i].rotation.x=-PI/2*lap+(1-lap)*J['hip'+i]*(over?.62:skirt?.42:.5);kit.laps[i].scale.set(1,1,flat);kit.drapes[i].rotation.x=lap*J['knee'+i];if(i)kit.seat.scale.set(1,1-.72*lap,1);
     kit.laps[i].rotation.z=calm?0:-flutter*.12+(moving?sin(phase)*.03:sway*.012);
    });
    // The lowest sole always rests on the floor.
