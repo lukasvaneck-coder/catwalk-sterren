@@ -96,6 +96,21 @@ De kaart heeft 82% meer oppervlakte, bredere paden en vier gekleurde tuinzones. 
 
 De modellen staan in `js/village-landmarks.js`; `world-3d.js` bundelt herhaalde vormen voor mobiel. Bankjes en lantaarnpalen delen hun posities met de botsingsregels. `node tools/test-town.js` controleert alle routes en de versie-2-migratie; `tools/test-magic-village.js` controleert alle veertien ingangen met mobiele screenshots en echte tikken.
 
+## Seizoenen en weer
+
+Het dorp volgt de datum van het apparaat: winter vanaf 1 december, lente vanaf 1 maart, zomer vanaf 1 juni en herfst vanaf 1 september. Het seizoen wordt bepaald bij het laden van het spel.
+
+| Seizoen | Dorp | Weer |
+| --- | --- | --- |
+| Winter | Dik pak sneeuw, ijspegels, bevroren vijver, sneeuwpoppen, verlichte ramen en buren met mutsen | Vallende sneeuw |
+| Lente | Frisgroen gras, bloesem, tulpen en plassen | Buitjes met droge momenten ertussen |
+| Zomer | Warm licht, zonnebloemen en parasols | Zon en vlinders |
+| Herfst | Oranje, gele en donkerrode bomen, pompoenen en bladerhopen | Vallende blaadjes |
+
+Een ander seizoen bekijken kan met `?seizoen=winter`, `lente`, `zomer` of `herfst` achter het adres. Bij verminderde beweging blijft de aankleding staan, maar valt er niets uit de lucht.
+
+Kleuren en datumregels staan in `js/seasons.js`, het sneeuwdek, de aankleding en het weer in `js/village-seasons.js`. Controle: `node tools/test-seasons.js` en in de browser `tools/test-seizoenen-3d.js`.
+
 ## Thuis koken en boodschappen doen
 
 Via de dorpskaart ga je naar **Thuiskeuken** of **Buurtsuper**. Kies Snackbar (frietjes met salade), Italiaans (pizza of pasta), Indisch (groentenasi) of IJssalon (fruitijs als toetje). Je loopt met je eigen aangeklede poppetje tussen de aanrechten en om het centrale keukeneiland. De keuken is een echte WebGL-ruimte met een vaste orthografische camera schuin van boven, 3D-aanrechten, apparaten, ingrediënten, borden, belichting en schaduwen. Werkplekken hebben geen zichtbare tekstlabels; hun vormen en de receptpictogrammen geven aan wat je kunt doen.
