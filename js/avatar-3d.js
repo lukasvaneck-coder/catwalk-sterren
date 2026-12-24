@@ -121,16 +121,16 @@ const Avatar3D=(()=>{
     wrapAccessory(o,width,.975,height,(x,y,z)=>{const r=torsoRadius(y),xx=Math.max(-r*.96,Math.min(r*.96,x));return [xx,y,r*.72*Math.sqrt(1-(xx/r)**2)+.004+z];});attach(anchors.chest,o,item);
     cord(body,material(item.c?.[0]),[[-.09,.96,.06],[-.095,.98,-.035],[0,.98,-.085],[.095,.98,-.035],[.09,.96,.06]],.006);return;
    }
-   if(item.cat==='bag'&&['backpack','heartbag','starbag','chainbag'].includes(item.shape)){
-    const back=item.shape==='backpack',scale=Math.min(1,.32/art.w,.36/art.h);o.scale.setScalar(scale);o.position.set(back?0:.21,back?.78:.65,back?-.135:.08);if(back)o.rotation.y=Math.PI;attach(body,o,item);
-    const m=material(item.c?.[1]||item.c?.[0]);if(back)for(const side of [-1,1])cord(body,m,[[side*.11,.76,-.2],[side*.16,.95,-.09],[side*.16,.93,.1],[side*.13,.72,.12],[side*.11,.69,-.17]],.012);
+   if(item.cat==='bag'&&(item.bag?BagArt.carry(item)!=='hand':['backpack','heartbag','starbag','chainbag'].includes(item.shape))){
+    const back=item.shape==='backpack'||!!item.bag&&BagArt.carry(item)==='back',scale=Math.min(1,.32/art.w,.36/art.h);o.scale.setScalar(scale);o.position.set(back?0:.21,back?.78:.65,back?-.135:.08);if(back)o.rotation.y=Math.PI;attach(body,o,item);
+    const m=material(item.bag?.handleColor||item.c?.[1]||item.c?.[0]);if(back)for(const side of [-1,1])cord(body,m,[[side*.11,.76,-.2],[side*.16,.95,-.09],[side*.16,.93,.1],[side*.13,.72,.12],[side*.11,.69,-.17]],.012);
     else cord(body,m,[[.21,.76,.09],[.16,.96,.10],[-.03,.96,-.09],[.18,.69,-.09],[.21,.76,.09]],.009);return;
    }
    if(item.cat==='hand'&&item.shape==='guitar'){
     const scale=Math.min(1,.46/art.h);o.scale.setScalar(scale);o.position.set(.035,.69,.15);attach(anchors.chest,o,item);cord(body,material(item.c?.[1]||'#695343'),[[-.13,.94,.1],[-.06,.9,.17],[.12,.68,.17],[.16,.82,-.08],[-.13,.94,.1]],.009);return;
    }
    if(item.cat==='hand'||item.cat==='bag'){
-    const side=item.cat==='bag'?-1:1,grip=o.userData.grip(side<0?104:296,386);const scale=item.shape==='umbrella'?1.55:1;o.scale.setScalar(scale);o.position.copy(grip).multiplyScalar(-scale);attach(anchors['hand-'+side],o,item);return;
+    const side=item.cat==='bag'?-1:1,grip=item.bag?o.userData.grip(art.minX+art.wpx/2,art.minY):o.userData.grip(side<0?104:296,386);const scale=item.shape==='umbrella'?1.55:1;o.scale.setScalar(scale);o.position.copy(grip).multiplyScalar(-scale);attach(anchors['hand-'+side],o,item);return;
    }
    if(item.cat==='back'){
     const scale=Math.min(1,.85/art.w,.9/art.h);o.scale.setScalar(scale);o.position.set(0,['cape','jetpack'].includes(item.shape)?.12-art.h*scale/2:0,-art.depth*scale);attach(anchors.back,o,item);cord(body,material(item.c?.[0]),[[-.09,.97,0],[0,.94,-.12],[.09,.97,0]],.012);return;

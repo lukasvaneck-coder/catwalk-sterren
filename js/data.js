@@ -733,7 +733,8 @@ const CATEGORIES = [
   { id: 'apron',   name: 'Schorten', emoji: '🧑‍🍳' },
   { id: 'hat',     name: 'Hoedjes',     emoji: '👒' },
   { id: 'waist', name: 'Heupen', emoji: '👝' },
-  { id: 'acc',     name: 'Sieraden',    emoji: '💍', slots: ['ears', 'neck', 'glasses', 'bag'] },
+  { id: 'acc',     name: 'Sieraden',    emoji: '💍', slots: ['ears', 'neck', 'glasses'] },
+  { id: 'bag',     name: 'Tassen',      emoji: '👜' },
   { id: 'extra',   name: 'Extra',       emoji: '✨', slots: ['hand', 'back', 'pet'] },
   { id: 'bg',      name: 'Setting',     emoji: '🏝️', freeOnly: true },
 ];

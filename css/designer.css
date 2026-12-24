@@ -100,3 +100,22 @@ body[data-screen="screen-designer"] #app { height: 100dvh; min-height: 0; paddin
   #design-fabric { display: none; }
   .design-footer { flex-direction: row; align-items: center; }
 }
+
+/* Tassenbouwer: de tas staat groot naast het poppetje. */
+#designer[data-cat="bag"] #design-fabric { display: block; position: absolute; bottom: auto; margin: 0; padding: 0; background: none; border: 0; transform: none; border-radius: 0; pointer-events: none; }
+#designer[data-cat="bag"] #design-fabric canvas { display: block; width: 100%; height: 100%; filter: drop-shadow(0 6px 7px #6a496533); }
+#designer[data-panel="bag"] #design-panel-close { margin-bottom: -48px; }
+#designer .design-panel[data-tool="bag"] h2 { margin: 4px 52px 6px 0; }
+#bag-surprise { margin-left: 8px; min-height: 44px; }
+.bag-tabs { position: sticky; top: 0; z-index: 2; margin-right: 50px; background: var(--design-paper); display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.bag-tabs .design-choice { flex: 0 0 auto; min-width: 64px; padding: 6px 9px; font-size: 11px; }
+.bag-tabs .design-choice[aria-pressed="true"] { padding: 5px 8px; }
+.bag-tabs span { display: block; font-size: 20px; margin-bottom: 2px; }
+#bag-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 7px; }
+#bag-options .design-choice { padding: 4px 3px 7px; font-size: 11px; touch-action: manipulation; }
+#bag-options .design-choice[aria-pressed="true"] { padding: 3px 2px 6px; }
+#bag-options canvas { display: block; width: 100%; max-width: 96px; margin: 0 auto 2px; aspect-ratio: 1; }
+#bag-options.bag-letters { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); }
+#bag-options.bag-letters .design-choice { font-size: 17px; padding: 6px 2px; }
+#bag-options.bag-letters .design-choice:first-child { font-size: 12px; }
+#bag-worn { font-size: 12px; color: var(--ink2); margin: 10px 2px 0; }
