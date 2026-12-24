@@ -6,7 +6,11 @@ const DressingKit=(()=>{
  const tint=(c,a)=>a>0?Avatar.light(c,a):Avatar.dark(c,-a);
  const mat=(color,roughness=.63,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide});
  const glass=(color,opacity)=>Object.assign(mat(color,.12),{transparent:true,opacity,depthWrite:false});
- const sphere=new T.SphereGeometry(1,32,20),pearl=new T.SphereGeometry(1,14,10),shared=new Set([sphere,pearl]);
+ const sphere=new T.SphereGeometry(1,32,20),pearl=new T.SphereGeometry(1,14,10),small=[[.02,6,4],[.06,9,6],[.16,14,9],[9,22,14]].map(([size,n,m])=>[size,new T.SphereGeometry(1,n,m)]),shared=new Set([sphere,pearl,...small.map(q=>q[1])]);
+ // The walking doll is built from the same parts with fewer segments; the mirror keeps them all.
+ let fine=1;
+ const seg=(n,min=4)=>fine===1?n:Math.max(Math.min(n,min),Math.round(n*fine));
+ function detail(level,fn){const before=fine;fine=level;try{return fn();}finally{fine=before;}}
 
  /* ---------- ownership: a section is built and released as a whole ---------- */
  let rec=null;
@@ -19,10 +23,11 @@ const DressingKit=(()=>{
  const own=o=>{rec?.objects.push(o);return o;};
  function group(parent,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);parent.add(g);return own(g);}
  function mesh(g,geometry,m,x=0,y=0,z=0){const o=new T.Mesh(geometry,m);o.position.set(x,y,z);g.add(o);return own(o);}
- function oval(g,m,x,y,z,w,h=w,d=w){const o=mesh(g,Math.max(w,h,d)<.06?pearl:sphere,m,x,y,z);o.scale.set(w,h,d);return o;}
+ function oval(g,m,x,y,z,w,h=w,d=w){const size=Math.max(w,h,d),o=mesh(g,fine===1?size<.06?pearl:sphere:small.find(q=>size<q[0])[1],m,x,y,z);o.scale.set(w,h,d);return o;}
 
  /* ---------- swept surfaces: u goes around, v runs from the top to the hem ---------- */
- function surface(g,m,N,M,point,closed=true){
+ function surface(g,m,N,M,point,closed=true,exact=false){
+  if(!exact){N=seg(N,8);M=seg(M,3);}
   const pos=[],uv=[],tri=[],col=[];
   for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){
    const u=i/N,v=j/M,k=j*(N+1)+i,[x,y,z,c]=point(u,v);
@@ -46,28 +51,28 @@ const DressingKit=(()=>{
  }
  function cord(g,m,pts,r=.01,closed=false){
   const curve=new T.CatmullRomCurve3(pts.map(p=>new V(...p)),closed);
-  return mesh(g,new T.TubeGeometry(curve,Math.max(14,pts.length*3),r,8,closed),m);
+  return mesh(g,new T.TubeGeometry(curve,seg(Math.max(14,pts.length*3),8),r,seg(8,r>.012?5:4),closed),m);
  }
  // Tapered cross sections follow a spline for locks, lashes, ribbons and brows.
  function strand(g,m,pts,w,depth=1,grooves=0){
-  const curve=new T.CatmullRomCurve3(pts.map(p=>new V(...p))),M=grooves?30:18,frames=curve.computeFrenetFrames(M,false);
-  return surface(g,m,grooves?40:12,M,(u,v)=>{
+  const curve=new T.CatmullRomCurve3(pts.map(p=>new V(...p))),M=seg(grooves?30:18,7),frames=curve.computeFrenetFrames(M,false);
+  return surface(g,m,grooves?Math.max(27,seg(40)):seg(12,6),M,(u,v)=>{
    const k=Math.round(v*M),p=curve.getPointAt(v),a=u*TAU,r=w(v)*(1+grooves*.028*cos(9*a+3*v));
    p.addScaledVector(frames.normals[k],r*cos(a)).addScaledVector(frames.binormals[k],r*depth*sin(a));return p.toArray();
-  });
+  },true,true);
  }
  function rod(g,m,a,b,r,r2=r){
-  const from=new V(...a),to=new V(...b),o=mesh(g,new T.CylinderGeometry(r2,r,from.distanceTo(to),20),m);
+  const from=new V(...a),to=new V(...b),o=mesh(g,new T.CylinderGeometry(r2,r,from.distanceTo(to),seg(20,8)),m);
   o.position.copy(from).lerp(to,.5);o.quaternion.setFromUnitVectors(new V(0,1,0),to.sub(from).normalize());return o;
  }
- const cone=(g,m,x,y,z,r,h,n=28)=>mesh(g,new T.ConeGeometry(r,h,n),m,x,y,z);
- const ring=(g,m,x,y,z,r,tube,arc=TAU)=>mesh(g,new T.TorusGeometry(r,tube,12,44,arc),m,x,y,z);
+ const cone=(g,m,x,y,z,r,h,n=28)=>mesh(g,new T.ConeGeometry(r,h,seg(n,8)),m,x,y,z);
+ const ring=(g,m,x,y,z,r,tube,arc=TAU)=>mesh(g,new T.TorusGeometry(r,tube,seg(12,6),seg(44,14),arc),m,x,y,z);
  const box=(g,m,x,y,z,w,h,d,r=.03)=>{
   const a=w/2-r,b=h/2-r,s=new T.Shape();s.moveTo(-a,-h/2);s.lineTo(a,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-b);s.lineTo(w/2,b);s.quadraticCurveTo(w/2,h/2,a,h/2);s.lineTo(-a,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,b);s.lineTo(-w/2,-b);s.quadraticCurveTo(-w/2,-h/2,-a,-h/2);
   const bevel=Math.min(r*.6,d*.3);return plate(g,m,s,d-bevel*2,x,y,z,bevel);
  };
  function plate(g,m,shape,depth,x=0,y=0,z=0,bevel=depth*.5){
-  const geo=new T.ExtrudeGeometry(shape,{depth,curveSegments:14,bevelSegments:3,bevelSize:bevel,bevelThickness:bevel});geo.translate(0,0,-depth/2);return mesh(g,geo,m,x,y,z);
+  const geo=new T.ExtrudeGeometry(shape,{depth,curveSegments:seg(14,5),bevelSegments:seg(3,1),bevelSize:bevel,bevelThickness:bevel});geo.translate(0,0,-depth/2);return mesh(g,geo,m,x,y,z);
  }
  function starShape(r,inner=.55){const s=new T.Shape();for(let i=0;i<10;i++){const a=i*PI/5,d=i%2?r*inner:r;s[i?'lineTo':'moveTo'](d*sin(a),d*cos(a));}s.closePath();return s;}
  function star(g,m,x,y,z,r){return plate(g,m,starShape(r),r*.15,x,y,z,r*.11);}
@@ -120,5 +125,5 @@ const DressingKit=(()=>{
   if(DECO[it.deco]){g.save();g.translate(leg?0:256,0);g.scale(2,2);DECO[it.deco](g,colour(it,1,'#ffffff'));g.restore();}
   m.map=canvasTexture(c);m.map.repeat.set(leg?leg/2:1,to-from);m.map.offset.set(leg?.25:0,1-to);return m;
  }
- return {T,sin,cos,sqrt,PI,pow,exp,TAU,V,sides,mix,clamp,tint,mat,glass,record,release,own,group,mesh,oval,surface,sealNormals,profile,cord,strand,rod,cone,ring,box,plate,star,heart,flower,bow,many,cloth,plain,colour,DECO};
+ return {T,sin,cos,sqrt,PI,pow,exp,TAU,V,sides,mix,clamp,tint,mat,glass,shared,seg,detail,record,release,own,group,mesh,oval,surface,sealNormals,profile,cord,strand,rod,cone,ring,box,plate,star,heart,flower,bow,many,cloth,plain,colour,DECO};
 })();

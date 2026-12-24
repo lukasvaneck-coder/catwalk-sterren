@@ -162,7 +162,7 @@ const DressingDoll=(()=>{
    surface(b,light(),88,34,(u,v)=>{const a=TAU*u,t=v*PI,w=sin(t)*(.26+.009*cos(16*a+6*t)+.002*cos(48*a+18*t));return [w*sin(a),.233*cos(t)+.064,w*cos(a)];});
    if(gem&&!hat)star(b,gold,.078*Math.sign(x||1),-.052,.243,.069);return b;
   }
-  function coil(size){class Helix extends T.Curve{getPoint(t,o=new V()){const a=t*TAU*2.5,q=.35+.65*sin(PI*t)**.6;return o.set(sin(a)*size*.72*q,(t-.5)*size*2.7,cos(a)*size*.72*q);}}return new T.TubeGeometry(new Helix(),26,size*.5,6,false);}
+  function coil(size){class Helix extends T.Curve{getPoint(t,o=new V()){const a=t*TAU*2.5,q=.35+.65*sin(PI*t)**.6;return o.set(sin(a)*size*.72*q,(t-.5)*size*2.7,cos(a)*size*.72*q);}}return new T.TubeGeometry(new Helix(),K.seg(26,15),size*.5,K.seg(6,4),false);}
   // Coils spread evenly over an ellipsoid; the face stays free.
   function curls(cx,cy,cz,rx,ry,rz,count,size,{face=true,low=-2,tight=false}={}){
    const places=[],shade=new T.Color(),ceiling=covered&&face?{beret:.42,hennin:.58,spacehelmet:9}[hat.shape]??.24:9;
@@ -402,7 +402,7 @@ const DressingDoll=(()=>{
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const BODY=['top','bottom','dress','shoes'],FACE=['hair','hat','ears','glasses','mk_eyes','mk_lips','mk_blush','mk_face'],WORN=['waist','apron','neck','bag','back'];
  function create(){
-  const root=new T.Group(),body=new T.Group(),head=new T.Group();root.name='dressing-doll';root.add(body,head);head.position.y=HEAD_Y;
+  const root=new T.Group(),body=new T.Group(),head=new T.Group();root.name='dressing-doll';body.name='body';root.add(body,head);head.position.y=HEAD_Y;
   const r={root,body,head,arms:[],elbows:[],legs:[],holders:[],taken:{},rows:FIT.tight,skirt:null,at,skirtAt,HIPS,skinColor:'#ffd9b8'};
   for(const side of sides){
    const arm=new T.Group(),elbow=new T.Group(),holder=new T.Group(),leg=new T.Group();arm.position.set(side*.28,1.766,0);arm.name='shoulder-'+side;elbow.position.y=-.343;holder.position.set(0,-.4,.035);holder.name='hand-'+side;leg.position.x=.184*side;arm.add(elbow);elbow.add(holder);body.add(arm,leg);
@@ -452,7 +452,7 @@ const DressingDoll=(()=>{
    return size={top:b.max.y,bottom:b.min.y,side:Math.max(b.max.x,-b.min.x)};
   }
   function dispose(){for(const s of sections.values())K.release(s);sections.clear();keys.clear();root.removeFromParent();}
-  return {root,update,animate,play,bounds,dispose,debug:()=>({ready:sections.size>0,builds,rebuilt:[...rebuilt],pose,flutter,objects:[...sections.values()].reduce((n,s)=>n+s.objects.length,0),appearance:profileNow?[profileNow.look,profileNow.outfit]:null})};
+  return {root,rig:r,sections,update,animate,play,bounds,dispose,debug:()=>({ready:sections.size>0,builds,rebuilt:[...rebuilt],pose,flutter,objects:[...sections.values()].reduce((n,s)=>n+s.objects.length,0),appearance:profileNow?[profileNow.look,profileNow.outfit]:null})};
  }
  /* Items without their own 3D model; the mirror then shows the complete 2D outfit instead. */
  const missing=(outfit,items={})=>Object.entries(outfit||{}).filter(([slot,id])=>id&&slot!=='bg').map(([,id])=>items[id]||ITEM_BY_ID[id]).filter(it=>it&&!supports(it));

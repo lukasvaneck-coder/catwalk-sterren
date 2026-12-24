@@ -81,7 +81,7 @@ const World3D=(()=>{
     const glints=new Float32Array(72*3);for(let i=0;i<72;i++){glints[i*3]=(i*7.31)% (R.WIDTH/100);glints[i*3+1]=.4+(i%7)*.19;glints[i*3+2]=(i*4.73)%(R.HEIGHT/100);}
     const dustGeo=new T.BufferGeometry();dustGeo.setAttribute('position',new T.BufferAttribute(glints,3));const dust=new T.Points(dustGeo,new T.PointsMaterial({color:'#fff0b9',size:.055,transparent:true,opacity:.75,depthWrite:false}));dust.name='magic-dust';scene.add(dust);
 
-    R.NPCS.forEach(n=>{const g=new T.Group();g.position.copy(v(n.x,n.y));g.userData.target={kind:'npc',id:n.id};scene.add(g);cyl(g,.18,.45,n.color,0,.38,0);ball(g,.17,'#e4b391',0,.77,0);ball(g,.18,'#715348',0,.85,-.025);for(const x of [-.09,.09])box(g,.1,.22,.13,'#596f76',x,.11,0);const badge=icon(g,'!',0,1.2,0,.32);npcs[n.id]={g,badge};anchors.push({selector:`[data-npc="${n.id}"]`,point:v(n.x,n.y,.65)});});
+    R.NPCS.forEach(n=>{const g=new T.Group();g.position.copy(v(n.x,n.y));g.userData.target={kind:'npc',id:n.id};scene.add(g);const doll=Avatar3D.create();doll.root.scale.setScalar(.86);g.add(doll.root);const badge=icon(g,'!',0,1.72,0,.32);npcs[n.id]={g,badge,doll,angle:.46};anchors.push({selector:`[data-npc="${n.id}"]`,point:v(n.x,n.y,.65)});});
     R.NODES.forEach(n=>{const g=new T.Group();g.position.copy(v(n.x,n.y));g.userData.target={kind:'node',id:n.id};scene.add(g);if(n.kind==='garden'){box(g,.55,.25,.35,'#b58963',0,.14,0);for(const x of [-.17,0,.17]){box(g,.025,.3,.025,'#63905c',x,.4,0);ball(g,.09,'#dca8bc',x,.58,0);}}else{cyl(g,.15,.05,'#f5cb6a',0,.12,0);for(const x of [-.045,.045])for(const z of [-.045,.045])cyl(g,.02,.01,'#9b7955',x,.15,z);}nodes[n.id]=g;anchors.push({selector:`[data-node="${n.id}"]`,point:v(n.x,n.y,.3)});});
     avatar=Avatar3D.create();scene.add(avatar.root);
     ring=new T.Mesh(new T.CircleGeometry(.24,24),new T.MeshBasicMaterial({color:'#657d65',transparent:true,opacity:.28,depthWrite:false}));ring.rotation.x=-Math.PI/2;scene.add(ring);
@@ -91,13 +91,29 @@ const World3D=(()=>{
   function resize(){if(!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);const aspect=w/h,half=Math.max(4.1,3.8/aspect)*(1+.42*ruim);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();}
   function attach(el){host=el;if(!renderer)make();host.append(renderer.domElement);avatar.reset();observer=new ResizeObserver(resize);observer.observe(host);resize();anchors.forEach(a=>a.el=document.querySelector(a.selector));}
   function detach(){observer?.disconnect();host=null;anchors.forEach(a=>a.el=null);}
+  /* Fleur de tuinier, Noor de kunstenaar en Bo zijn net zulke poppen als de speler. */
+  const wear=(cat,shape,...c)=>({id:'npc_'+cat+'_'+shape,cat,shape,c}),VILLAGERS={
+    fleur:[{skin:'s2',eyes:'e2',hairColor:'rood',build:40},[wear('hair','vlechten'),wear('hat','sunhat','#f3d58c','#efa5a6'),wear('dress','overall','#6f9a72','#efa5a6'),wear('shoes','rainboot','#efa5a6','#fff1d4')]],
+    noor:[{skin:'s4',eyes:'e1',hairColor:'donker',build:35},[wear('hair','bob'),wear('hat','beret','#8f6cc0','#6f4fa0'),wear('top','blouse','#fff3ea','#bca1df'),wear('bottom','skirt','#bca1df','#fff3ea'),wear('shoes','ballet','#8f6cc0'),wear('neck','scarf','#efc05f','#bca1df')]],
+    bo:[{skin:'s5',eyes:'e3',hairColor:'zwart',build:50},[wear('hair','kort_krul'),wear('top','hoodie','#9ac5a9','#fff1d4'),wear('bottom','shorts','#55708c'),wear('shoes','sneaker','#f0a35e','#ffffff')]],
+  };
+  let frames=0;
+  function villagers(pos){
+    frames++;const now=performance.now();
+    R.NPCS.forEach((n,i)=>{const e=npcs[n.id],[look,items]=VILLAGERS[n.id];if(frames<12*(i+1))return;const dx=(pos.x-n.x)/100,dz=(pos.y-n.y)/100,near=Math.hypot(dx,dz);if(e.p&&near>14)return;
+      e.p||={look,outfit:Object.fromEntries(items.map(it=>[it.cat,it.id])),items:Object.fromEntries(items.map(it=>[it.id,it]))};
+      // Wie dichtbij komt, wordt aangekeken en begroet.
+      const wil=near<2.6?Math.atan2(dx,dz):.46,zwaai=near<2.6&&!e.dichtbij;e.dichtbij=near<2.6;if(zwaai)e.hallo=now+1900;e.angle+=Math.atan2(Math.sin(wil-e.angle),Math.cos(wil-e.angle))*.08;
+      e.doll.update(e.p,e.plek||=new T.Vector3(),{dance:now<(e.hallo||0)?3:-1,now});e.doll.root.rotation.y=e.angle;});
+  }
   function update(p,state){if(!host||lost)return;const {pos,moving,path}=state;
     // Bij de reuzenboom gaat de camera wat achteruit, zodat ook de ster in beeld komt.
     const naast=R.HOUSES.find(h=>h.top),wil=naast?Math.max(0,Math.min(1,(950-Math.hypot(pos.x-naast.x,pos.y-naast.y))/500)):0;if(Math.abs(wil-ruim)>.002){ruim+=(wil-ruim)*.07;resize();}
     const k=OwnHouse.kleuren(p.thuis);for(const q of ['gevel','dak','deur'])eigen[q].color.set(k[q]);
     const center=v(pos.x,pos.y,.35+2.2*ruim);camera.position.copy(center).add(new T.Vector3(7,12,14));camera.lookAt(center);camera.updateMatrixWorld();avatar.update(p,v(pos.x,pos.y,.04),{moving});ring.position.copy(v(pos.x,pos.y,.04));
     for(const n of R.NODES){nodes[n.id].visible=n.kind!=='buttons'||!p.town.collected.includes(n.id);if(n.kind==='garden')nodes[n.id].scale.y=p.town.collected.includes(n.id)?1.25:1;}
-    for(const n of R.NPCS){const entry=npcs[n.id],text=p.town.completed.includes(n.quest)?'♥':R.progress(p.town,n.quest).ready?'✓':p.town.accepted.includes(n.quest)?'…':'!';if(entry.text!==text){entry.badge.removeFromParent();entry.badge.material.map.dispose();entry.badge.material.dispose();entry.badge=icon(entry.g,text,0,1.2,0,.32);entry.text=text;}}
+    villagers(pos);
+    for(const n of R.NPCS){const entry=npcs[n.id],text=p.town.completed.includes(n.quest)?'♥':R.progress(p.town,n.quest).ready?'✓':p.town.accepted.includes(n.quest)?'…':'!';if(entry.text!==text){entry.badge.removeFromParent();entry.badge.material.map.dispose();entry.badge.material.dispose();entry.badge=icon(entry.g,text,0,1.72,0,.32);entry.text=text;}}
     marker.visible=!!path.length;if(path.length){const end=path[path.length-1];marker.position.copy(v(end.x,end.y,.04));}const points=[pos,...path],buffer=routeLine.geometry.attributes.position;points.slice(0,buffer.count).forEach((q,i)=>buffer.setXYZ(i,q.x/100,.06,q.y/100));buffer.needsUpdate=true;routeLine.geometry.setDrawRange(0,Math.min(points.length,buffer.count));routeLine.frustumCulled=false;routeLine.visible=!!path.length;
     const dust=scene.getObjectByName('magic-dust');if(dust) dust.position.y=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.sin(performance.now()/1800)*.13;
     revealPlayer(pos);
