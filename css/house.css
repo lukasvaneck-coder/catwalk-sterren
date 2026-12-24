@@ -1,0 +1,41 @@
+/* Eigen huis en Kerstboomhuis: beide vullen het hele scherm. */
+body[data-screen="screen-thuis"],body[data-screen="screen-boomhuis"]{overflow:hidden;overscroll-behavior:none}
+body[data-screen="screen-thuis"] #app,body[data-screen="screen-boomhuis"] #app{padding:0;max-width:none}
+.thuis{position:fixed;inset:0;z-index:30;background:#26305c;user-select:none;-webkit-user-select:none}
+.thuis [hidden]{display:none!important}
+.thuis .th-scene{position:fixed;inset:0;touch-action:none}
+.thuis .th-scene canvas{display:block;width:100%;height:100%;touch-action:none}
+.thuis .th-top{position:fixed;z-index:5;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));pointer-events:none}
+.thuis .th-top>*{pointer-events:auto}
+.thuis .th-titel{font:900 19px/1.1 var(--font);margin:0;color:#fff;text-shadow:0 2px 6px rgba(20,16,50,.6);flex:1;letter-spacing:-.3px;pointer-events:none}
+.thuis .kn{min-height:46px;min-width:46px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);font:800 14px/1.1 var(--font);padding:8px 13px;box-shadow:0 3px 0 rgba(70,50,110,.28);display:inline-flex;gap:6px;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+.thuis .kn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(70,50,110,.28)}
+.thuis .kn.aan,.thuis .kn[aria-pressed=true]{background:var(--primary);border-color:var(--primary-d);color:#fff}
+.thuis .kn.rood{background:#c2304a;border-color:#9d2239;color:#fff}
+.thuis .kn:disabled{opacity:.45}
+.thuis .kn i{font-style:normal;font-size:19px}
+.thuis .th-hint{position:fixed;z-index:4;left:0;right:0;margin:0 auto;width:fit-content;top:calc(66px + env(safe-area-inset-top));background:rgba(255,255,255,.95);color:var(--ink);font:700 14px/1.35 var(--font);border-radius:14px;padding:8px 14px;max-width:min(92vw,460px);text-align:center;box-shadow:0 3px 10px rgba(30,20,60,.25);pointer-events:none;transition:opacity .3s}
+.thuis .th-hint.weg{opacity:0}
+.thuis .th-onder{position:fixed;z-index:5;left:0;right:0;bottom:0;padding:0 max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.thuis .th-onder>*{pointer-events:auto}
+.thuis .th-balk{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.thuis .th-lade{background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:22px;padding:10px;width:min(100%,760px);box-shadow:0 6px 22px rgba(30,20,60,.3)}
+.thuis .th-lade h2{font:800 13px/1.2 var(--font);margin:2px 4px 8px;color:var(--ink2)}
+.thuis .th-rij{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+.thuis .th-rij .kn{flex:none}
+.thuis .th-rij>b{flex:none;align-self:center;min-width:44px;font:800 13px/1.2 var(--font);color:var(--ink2)}
+.thuis .th-tegel{flex:none;width:80px;min-height:78px;border-radius:16px;border:2px solid var(--line);background:var(--surface2);font:700 12px/1.15 var(--font);color:var(--ink);padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:pan-x}
+.thuis .th-tegel img,.thuis .th-tegel canvas{width:46px;height:46px;object-fit:contain}
+.thuis .th-tegel.aan{border-color:var(--primary);background:var(--lilac)}
+.thuis .th-staal{flex:none;width:46px;height:46px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line2)}
+.thuis .th-staal.aan{box-shadow:0 0 0 3px var(--primary)}
+.thuis .gezicht{padding:3px;width:50px;height:50px;border-radius:50%;overflow:hidden}
+.thuis .gezicht canvas{width:44px;height:44px}
+.thuis .th-weer{position:fixed;inset:0;z-index:3;pointer-events:none;width:100%;height:100%}
+.thuis .th-laden{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#26305c;color:#fff;font:800 18px var(--font);transition:opacity .4s;text-align:center;padding:20px}
+.thuis .th-laden.weg{opacity:0;pointer-events:none}
+@media(max-width:560px){.thuis .th-titel{font-size:16px}.thuis .kn{padding:8px 11px}.thuis .th-titel{max-height:36px;overflow:hidden}.thuis .th-nav{flex-wrap:nowrap;width:100%;gap:6px}.thuis .th-nav .kn{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;font-size:12px;padding:6px 4px}.thuis .th-nav .kn:only-child{flex-direction:row;font-size:16px;max-width:260px}.thuis .th-tegel{width:74px}}
+@media(max-height:480px){.thuis .th-hint{top:auto;bottom:calc(74px + env(safe-area-inset-bottom))}.thuis .th-lade{padding:6px 10px}.thuis .th-lade h2{display:none}.thuis .th-tegel{min-height:64px}.thuis .th-tegel img{width:36px;height:36px}}
+@media(prefers-reduced-motion:reduce){.thuis *{transition:none!important}}
+/* De deurknop in het dorp had op telefoons witte letters op crème. */
+.in-world .world-action #world-enter{background:var(--primary);color:#fff}

@@ -3,7 +3,7 @@ const VillageLandmarks=(()=>{
  const T=THREE,cone=new T.ConeGeometry(1,1,12),ring=new T.TorusGeometry(1,.12,6,24);
  const starShape=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.45:1;i?starShape.lineTo(Math.cos(a)*r,Math.sin(a)*r):starShape.moveTo(Math.cos(a)*r,Math.sin(a)*r);}starShape.closePath();
  const star=new T.ExtrudeGeometry(starShape,{depth:.16,bevelEnabled:false});
- const palettes={keuken:['#e7b380','#8baea0'],supermarkt:['#a3c8ad','#e8b967'],kleedkamer:['#e6accb','#a38ac9'],atelier:['#efceb1','#78aaa7'],winkel:['#e8cb80','#8d88bf'],leshuis:['#a8d5dc','#7f9cc6'],race:['#dba28d','#546d83'],salon:['#d1b9e4','#8cbab5'],puzzel:['#c1d6aa','#e8b280'],speeltuin:['#9cd4ce','#d78eae'],foto:['#c5c0d4','#707d98'],knuffel:['#e4c3a3','#9fb77c'],disco:['#a69aca','#6a608f'],balzaal:['#ebc1cc','#b989a9']};
+ const palettes={keuken:['#e7b380','#8baea0'],supermarkt:['#a3c8ad','#e8b967'],kleedkamer:['#e6accb','#a38ac9'],atelier:['#efceb1','#78aaa7'],winkel:['#e8cb80','#8d88bf'],leshuis:['#a8d5dc','#7f9cc6'],race:['#dba28d','#546d83'],salon:['#d1b9e4','#8cbab5'],puzzel:['#c1d6aa','#e8b280'],speeltuin:['#9cd4ce','#d78eae'],foto:['#c5c0d4','#707d98'],knuffel:['#e4c3a3','#9fb77c'],disco:['#a69aca','#6a608f'],balzaal:['#ebc1cc','#b989a9'],thuis:['#d98f7d','#9d4a55'],kerstboomhuis:['#387c5b','#2f6d50']};
  function build(g,h,y,{box,ball,cyl,shape}){
   const w=h.w/100,z=-(h.h-20)/200,cream='#fff0d5',gold='#e8c67b',ink='#596279',accent=palettes[h.id][1];
   const roof=new T.Group();roof.userData.landmark=true;g.add(roof);
@@ -39,10 +39,15 @@ const VillageLandmarks=(()=>{
    ball(roof,.53,'#aac8db',0,y+.55,z);for(let i=0;i<16;i++){const a=i*Math.PI/8;box(roof,.12,.12,.07,i%2?cream:'#e5bad9',Math.sin(a)*.52,y+.55+(i%3-1)*.22,z+Math.cos(a)*.52);}for(const x of [-.76,.76]){box(roof,.26,.8,.26,ink,x,y+.4,z);for(const dy of [.2,.55])ball(roof,.11,'#ba9cc9',x,y+dy,z+.13);}
   }else if(h.id==='balzaal'){
    turret(-w*.39,z,'#c693ab');turret(w*.39,z,'#c693ab');hoop(0,y+.55,z,.55,gold);for(let i=0;i<9;i++){const a=i*Math.PI/8;ball(roof,.13,'#dc9fb6',Math.cos(a)*.55,y+.55+Math.sin(a)*.55,z+.1);}badge(0,y+1.35,z,.22);
+  }else if(h.id==='thuis'){
+   box(g,.42,1.25,.42,'#b86a5a',-w*.3,y+.5,z-.35);box(g,.54,.1,.54,cream,-w*.3,y+1.14,z-.35);for(let i=0;i<3;i++)ball(roof,.1+i*.035,'#f3eee6',-w*.3+i*.1,y+1.35+i*.25,z-.35);
+   box(g,w*.62,.1,.6,cream,0,1.36,.12);for(const x of [-.55,.55])cyl(g,.045,1.25,cream,x,.72,.36);hoop(0,y+.62,-.02,.24,cream);ball(roof,.2,'#ffdf9e',0,y+.62,-.06);
+   for(let i=0;i<9;i++)ball(g,.06,i%2?gold:'#e4a4c3',-w*.44+i*w*.11,1.5,.14);
+   for(const s of [-1,1]){for(let i=0;i<4;i++)box(g,.07,.4,.05,cream,s*(w*.24+i*.24),.22,.3);box(g,.8,.05,.04,cream,s*(w*.24+.36),.3,.3);}
   }
   roof.traverse(o=>{if(o.isMesh)o.userData.roof=true;});
   // Warm entrance lamps and flower borders stay inside each blocked building plot.
   for(const x of [-w*.43,w*.43]){cyl(g,.025,.5,ink,x,.75,.1);ball(g,.105,'#ffdf9e',x,1.04,.1);box(g,.32,.16,.22,'#b8967c',x,.16,-.12);for(let j=0;j<3;j++)ball(g,.075,['#e6a6c6','#f2d28c','#b7d5b1'][j],x+(j-1)*.09,.3,-.12);}
  }
- return {build,palettes,star};
+ return {build,palettes,star,cone,ring};
 })();

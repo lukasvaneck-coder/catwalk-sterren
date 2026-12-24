@@ -53,7 +53,9 @@ De ontwerpregels staan in `js/clothing-designs.js`, het atelier in `js/designer.
 
 ## Een gezellig dorp om te ontdekken
 
-De grotere wereld is 3348 × 2376 wereldpixels. De camera volgt je model; huizen en de vijver blokkeren de doorgang, de brug is begaanbaar. Je kunt ook over het gras wandelen. Gebouwen, bewoners en zoekvoorwerpen hebben een eigen plek. Tikken op een verre plek laat je erheen lopen. Kaart, dorpsboek en menu pauzeren het wandelen; een nieuwe tik kiest een andere route. De wandelpositie wordt per speler bewaard. Posities van de vorige 3D-kaart worden meegeschaald; kleding, munten, stempels en opdrachten blijven behouden. Onveilige posities worden op het Modeplein hersteld.
+In de Thuisbuurt, onderin het dorp, staan twee huizen. **Mijn huis** is per speler zelf in te richten (meubels, behang, vloer, buitenkant) in vijf sferen: gewoon, kerst, lente, herfst en feest. Kerstspullen gaan buiten de kerstsfeer naar zolder en komen later terug. Het **Kerstboomhuis** heeft zes kamers die een voor een opengaan. De voortgang staat in `P.thuis` en `P.boomhuis`; tests: `tools/test-house.js`, `tools/test-own-house.js` en `tools/test-tree-house.js`.
+
+De grotere wereld is 3348 × 3350 wereldpixels. De camera volgt je model; huizen en de vijver blokkeren de doorgang, de brug is begaanbaar. Je kunt ook over het gras wandelen. Gebouwen, bewoners en zoekvoorwerpen hebben een eigen plek. Tikken op een verre plek laat je erheen lopen. Kaart, dorpsboek en menu pauzeren het wandelen; een nieuwe tik kiest een andere route. De wandelpositie wordt per speler bewaard. Posities van de vorige 3D-kaart worden meegeschaald; kleding, munten, stempels en opdrachten blijven behouden. Onveilige posities worden op het Modeplein hersteld.
 
 | Gebouw | Wat je er doet |
 | --- | --- |
@@ -313,6 +315,14 @@ In het naaiatelier hebben **Top** en **Jurk** elk drie extra vormen: linkerschou
 **Rond je heupen** bevat een heupriem, heuptasje en opgerolde hondenlijn aan de riem. Beide kleuren en stofpatronen zijn aanpasbaar; deze kleine accessoires hebben geen stickers. Ze gebruiken een eigen outfitplek, zodat ze kleding en handaccessoires niet vervangen, en staan in de kledingkast onder **Heupen**. De hondenlijn is een opgerold accessoire, geen nieuwe hond-uitlaatactiviteit.
 
 Controles: `tools/test-shoulder-waist-designs.js` bewaart en herlaadt alle negen varianten en controleert de 3D-geometrie en heupbevestiging tijdens lopen. `tools/review-shoulder-waist.js` maakt een overzicht van alle varianten van voren en opzij in een loopstand. Beide gebruiken de lokale testserver op poort 4175.
+
+### 3D-paskamer in het Modehuis
+
+De kledingkast in het Modehuis opent een verlichte 3D-paskamer. Je ster staat voor een spiegel met het decor van de opdracht en draagt je echte outfit, eigen ontwerpen, stickers en kapsel. Sleep over de ster of gebruik **Draai rond**, **Poseer** en het vergrootglas. Met **2D / 3D** wissel je direct naar de oorspronkelijke tekening; outfit, opdracht en voortgang blijven gelijk. De foto volgt de weergave die je op dat moment ziet.
+
+`js/dressing-room.js` beheert kamer, bediening, wisselen en opruimen; `js/dressing-doll.js` maakt lichaam, gezicht, haar en kleding; `js/dressing-props.js` de hoeden, tassen, sieraden, handspullen, rugspullen en huisdieren; `js/dressing-kit.js` de gedeelde vormen en stoffen. De opmaak staat in `css/dressing-room.css`. Werkt 3D niet, of heeft een kledingstuk nog geen 3D-vorm, dan toont de paskamer de volledige outfit in 2D met een melding. Voeg voor een nieuwe `shape` in `data.js` of `clothing-designs.js` ook een 3D-vorm toe; `tools/test-paskamer-3d.js` meldt welke ontbreekt en controleert ook schermformaten, draaien, houdingen, verkleden, profielen, foto, jury en herstel.
+
+De salon en het naaiatelier houden hun eigen 2D-weergave:
 
 ### Ontwerpen in de oorspronkelijke 2D-stijl, spelen in 3D
 Het poppetje aanpassen, kapsels maken, kleding ontwerpen en aankleden gebruiken weer de oorspronkelijke illustraties van `Avatar`. De schermvullende mobiele spiegel en inklapbare bediening blijven behouden. Het kapselvoorbeeld toont hoofd en bovenlijf; de kledingvoorbeelden tonen de volledige outfit en passen zich aan open panelen aan.

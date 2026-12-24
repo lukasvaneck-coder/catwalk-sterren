@@ -17,9 +17,9 @@ async page => {
     await p.goto(page.url().split('/').slice(0,3).join('/')+'/');
     await p.locator('#profiles .new').click();await p.locator('#name-input').fill('Dorpsspeeltest');await p.locator('#create-done').click();await world();
     await p.waitForFunction(()=>Avatar.isReady());
-    assert(await p.evaluate(()=>World3D.debug().buildings)===14,'There must be fourteen real buildings');
+    assert(await p.evaluate(()=>World3D.debug().buildings)===16,'There must be sixteen real buildings');
     await p.screenshot({path:'test-results/town/desktop.png'});
-    await p.locator('#village-overview').click();assert(await p.locator('[data-destination]').count()===14,'Map is missing destinations');
+    await p.locator('#village-overview').click();assert(await p.locator('[data-destination]').count()===16,'Map is missing destinations');
     await p.screenshot({path:'test-results/town/map.png'});
     await p.locator('[data-destination="kleedkamer"]').click();
     const before=await p.evaluate(()=>World._state().pos);
@@ -37,6 +37,7 @@ async page => {
     await at('winkel');assert(await p.locator('#shop-close').isVisible(),'Shop door failed');await p.locator('#shop-close').click();
     await at('puzzel');assert(await p.locator('[data-color-rule]').count()===3,'Color house failed');await p.locator('#colors-close').click();
     await at('leshuis');assert(await p.locator('[data-lesson]').count()===10,'Learning house failed');await p.locator('#learning-close').click();
+    for(const id of ['thuis','kerstboomhuis']){await at(id);await p.waitForSelector('.th-laden.weg',{state:'attached'});await p.locator('.th-terug').click();await world();}
     await at('salon');assert(await p.locator('#create-done').isVisible(),'Salon failed');await p.locator('#create-cancel').click();await world();
     checks.push('Doors for atelier, races, playground, shop, colors, weather/budget, salon');
 
@@ -69,7 +70,7 @@ async page => {
       for(const pad of sequence)await p.locator(`[data-pad="${pad}"]`).click();
     }
     assert((await profile()).town.records.balzaal.stars===3,'Ballroom completion failed');await p.locator('#activity-exit').click();await world();
-    assert((await profile()).town.visited.length===14,'Not all doors stamped the passport');
+    assert((await profile()).town.visited.length===16,'Not all doors stamped the passport');
     checks.push('Rhythm timing, pause/resume, complete disco and ballroom games, records and exactly one reward');
 
     await p.locator('#village-journal').click();await p.locator('[data-accept="garden"]').click();await p.locator('#town-dialog-close').click();

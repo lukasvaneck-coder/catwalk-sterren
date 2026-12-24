@@ -99,6 +99,8 @@
     if(document.body.dataset.screen==='screen-fashion-room'&&id!=='screen-fashion-room')FashionRoom.hide();
     if(!['screen-game','screen-designer','screen-create'].includes(id))FashionPreview.pause();
     if (document.body.dataset.screen === 'screen-kitchen' && id !== 'screen-kitchen') Kitchen.hide();
+    if (document.body.dataset.screen === 'screen-thuis' && id !== 'screen-thuis') OwnHouse.hide();
+    if (document.body.dataset.screen === 'screen-boomhuis' && id !== 'screen-boomhuis') TreeHouse.hide();
     if (document.body.dataset.screen === 'screen-parkour' && id !== 'screen-parkour') Parkour.hide();
     if (document.body.dataset.screen === 'screen-speeltuin' && id !== 'screen-speeltuin') Speeltuin.hide();
     if (document.body.dataset.screen === 'screen-town-activities' && id !== 'screen-town-activities') TownActivities.hide();
@@ -123,6 +125,7 @@
           closeOverlay();showScreen('screen-kitchen');
           Kitchen.show(P,id,{save,exit:()=>enterWorld(P)});
         }
+        else if (id === 'thuis' || id === 'kerstboomhuis') openHouse(id);
         else if (id === 'race') openParkour();
         else if (id === 'speeltuin') openSpeeltuin();
         else if (id === 'leshuis') openLearning();
@@ -130,6 +133,14 @@
         else if (['disco','balzaal','knuffel','foto'].includes(id)) openTownActivity(id);
       },
     });
+    if (!P.thuisNieuws) { P.thuisNieuws = true; save(); toast('🏡 Nieuw: je eigen huis en het Kerstboomhuis! Kijk op de kaart of in het menu.', 6000); }
+  }
+  // Het eigen huis en het Kerstboomhuis; de andere spelers op dit apparaat komen op bezoek.
+  function openHouse(id) {
+    if (!P) return;
+    const thuis = id === 'thuis';$('#toast').hidden = true;
+    closeOverlay();showScreen(thuis ? 'screen-thuis' : 'screen-boomhuis');
+    (thuis ? OwnHouse : TreeHouse).show(P,{save,toast,reward:townReward,exit:()=>enterWorld(P),gasten:()=>DB.profiles.filter(p=>p!==P)});
   }
   function openParkour(courseId) {
     if (!P) return;
@@ -167,7 +178,7 @@
       },
     },selectedGame);
   }
-  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 2400); }
+  function toast(msg, ms = 2400) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, ms); }
   function openFashionRoom(kind){
     ui.fashionRoom=kind;closeOverlay();showScreen('screen-fashion-room');
     FashionRoom.show(P,kind,{action:id=>{
@@ -894,6 +905,8 @@
   /* ---------- foto ---------- */
   function makePhoto(bg = currentBg(), renderedPhoto = null) {
     let data = renderedPhoto || '';
+    // In the 3D fitting room the photo shows the star exactly as she stands there.
+    if(!data&&document.body.dataset.screen==='screen-game')try { data = FashionPreview.snapshot({look:P.look,outfit:{...P.outfit,bg}},bg)?.toDataURL('image/png')||''; } catch (e) { data = ''; }
     if(!data)try { data = Avatar.stage(P.look, P.outfit, bg).toDataURL('image/png'); } catch (e) { data = ''; }
     if (!data) { toast('De foto kan alleen opgeslagen worden als het spel via een website draait (niet vanaf een los bestand).'); return; }
     const fname = `catwalk-${P.name.replace(/[^\w-]+/g, '_')}.png`;
@@ -961,6 +974,8 @@
     $('#btn-fashion-room').onclick=()=>{openFashionRoom(ui.fashionRoom==='winkel'?'winkel':P.learningMode?'leshuis':P.colorMode?'kleurenhuis':'modehuis');};
     $('#btn-world-designer').onclick = () => openDesigner();
     $('#btn-designer').onclick = () => openDesigner();
+    $('#btn-world-thuis').onclick = () => openHouse('thuis');
+    $('#btn-world-boomhuis').onclick = () => openHouse('kerstboomhuis');
     $('#btn-world-parkour').onclick = openParkour;
     $('#btn-world-speeltuin').onclick = openSpeeltuin;
     $('#btn-parkour').onclick = openParkour;
