@@ -94,7 +94,7 @@ async page => {
     await p.locator('[data-design-type="bottom"]').click(); await p.locator('#design-shape').selectOption('wideleg'); await p.locator('#design-save').click();
     profile = await saved(); assert(profile.outfit.bottom && !profile.outfit.dress, 'Bottom failed to remove dress');
     await p.locator('[data-design-type="shoes"]').click(); await p.locator('#design-shape').selectOption('boot'); await p.locator('#design-save').click();
-    profile = await saved(); assert(profile.outfit.shoes && !profile.outfit.bottom, 'Type edit left an item in the wrong old slot');
+    profile = await saved(); assert(profile.outfit.shoes && profile.outfit.bottom, 'A new type of clothing must not replace the saved one');
     await p.locator('[data-design-type="top"]').click(); await p.locator('#design-shape').selectOption('sweater');
     await p.locator('#design-name').fill('<b>Eigen label</b>'); await p.locator('#design-save').click();
     assert(await p.locator('#design-preview-name b').count() === 0, 'Custom name interpreted as HTML');

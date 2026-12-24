@@ -40,7 +40,7 @@ Bij **Extra → In je hand** vind je **Coco**, een beige knuffelkonijn met lange
 
 Open **✂️ Zelf maken** via het dorpsmenu, het kleedkamermenu of bovenaan een kledingcategorie. Het naaiatelier is gratis vanaf level 1:
 
-- Kies een top, broek of rok, jurk, schoenen of hakjes, iets op je hoofd of oorbellen, met in totaal 34 vormen. Op je hoofd: haarband, grote strik, tiara, kroon, muts, baret, katten- en konijnenoortjes. Oorbellen: knopjes, ringen, hartjes, sterretjes, bloemetjes, parels en hangers.
+- Kies een top, broek of rok, jas, jurk, schoenen of hakjes, iets op je hoofd of oorbellen. Op je hoofd: haarband, grote strik, tiara, kroon, muts, baret, katten- en konijnenoortjes. Oorbellen: knopjes, ringen, hartjes, sterretjes, bloemetjes, parels en hangers.
 - Kies een hoofdkleur en patroonkleur, uit de kleurvakjes of met de vrije kleurkiezer. Er zijn tien stofkeuzes, waaronder effen, strepen, bloemen, glitter en regenboog.
 - Bij hoofdjes en oorbellen kleurt de tweede kleur de steentjes en versiering. Oorbellen kunnen effen, glitter of regenboog zijn; stickers zijn er alleen voor kleding en schoenen. In de kast staan oorbellen bij **Sieraden → Oorbellen**; Parelknopjes heb je meteen, vier andere komen in de winkel vanaf level 2.
 - Voeg maximaal vijf stickers toe. Kies een geplakte sticker om de plaats, grootte en draaiing met schuifjes aan te passen. De stickers blijven op de stof; bij schoenen komen ze op beide schoenen.
@@ -48,6 +48,12 @@ Open **✂️ Zelf maken** via het dorpsmenu, het kleedkamermenu of bovenaan een
 - Bij **Mijn ontwerpen** kun je een ontwerp opnieuw openen en aanpassen, of **Bewaar als nieuw** kiezen voor een variant. Iedere speler heeft een eigen collectie van maximaal 200 ontwerpen. Is de kast vol, dan maakt een nieuw ontwerp automatisch plaats door het ontwerp op te ruimen dat het langst niet gedragen is (wat je nu aanhebt, of papa bij het racen, blijft altijd bewaard). Een onafgemaakt ontwerp blijft als werkversie bewaard bij teruggaan en herladen, zolang browseropslag beschikbaar is.
 
 Het ontwerpscherm heeft een schermvullende 3D-paspop. Onderaan open je één gereedschap tegelijk: kleding, kleur, stickers, naam of collectie. De camera houdt je hele poppetje boven het keuzepaneel zichtbaar (in landschap ernaast); veeg over het poppetje om te draaien. Na bewaren sluit het paneel zodat je het resultaat groot ziet. Ontwerpen veranderen je gedragen outfit pas na opslaan. Een mislukte opslag toont een melding en behoudt je eerdere ontwerp.
+
+### Jassen en lange jurken
+
+Een **Jas** draag je over je andere kleding. Er zijn dertien modellen: dikke winterjas, parka, wollen mantel, houtje-touwtjejas, teddyjas, regenjas, trenchcoat, spijkerjas, motorjas, bomberjack, zomerjasje, strandjas en koninklijke mantel. Elk model kan kort, middellang of lang zijn, en open of dicht. In de kast staan ze bij **Jassen**. Een **Jurk** kan kort zijn, op de knie, over de knie of extra lang tot de enkels. Ontwerp je iets dat onder een jas zit, dan gaat de jas in het atelier even uit. Kies je een ander soort kleding, dan begin je altijd een nieuw ontwerp.
+
+Winterjassen tellen als warme kleding bij de weeropdrachten, een regenjas bij regen. De modellen en lengtes staan in `js/clothing-designs.js` (`COATS`, `COAT_LENGTHS`, `DRESS_LENGTHS`), de 2D-tekening in `js/avatar.js` en het 3D-model in `js/dressing-coat.js`. `tools/test-jassen-jurken.js` controleert alle varianten in 2D, of er een 3D-model is, en ontwerpen, bewaren, samen dragen en herladen.
 
 ### Eigen tassen ontwerpen
 

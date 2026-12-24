@@ -3,19 +3,20 @@ const LearningChallenges = (() => {
   const warm=['sweater','turtleneck','hoodie','cardigan','puffer','leather','trackjacket','raincoat'];
   const closed=['sneaker','boot','rainboot','snowboot','pirateboot','spaceboot'];
   function checks(outfit,theme,catalog) {
-    const get=s=>catalog[outfit[s]], top=get('dress')||get('top'), bottom=get('bottom'), shoes=get('shoes'), hat=get('hat');
+    const get=s=>catalog[outfit[s]], top=get('dress')||get('top'), bottom=get('bottom'), coat=get('coat'), shoes=get('shoes'), hat=get('hat');
     const shape=(it,list)=>!!it&&list.includes(it.shape);
+    const coatIs=tag=>!!coat?.tags.includes(tag);
     const full=!!get('dress')||!!get('top')&&(!!bottom||get('top').full);
     const complete=!!(full&&shoes);
     if(!theme.weather){
-      const worn=['top','bottom','dress','shoes','hat','neck','bag','hand'].filter(s=>!get('dress')||!['top','bottom'].includes(s)).map(get).filter(Boolean);
+      const worn=['top','bottom','dress','coat','shoes','hat','neck','bag','hand'].filter(s=>!get('dress')||!['top','bottom'].includes(s)).map(get).filter(Boolean);
       return [{label:'Een bovenkant met broek of rok (of een jurk) en schoenen',ok:complete},
-        {label:'Iets dat past bij de opdracht',ok:worn.some(i=>['top','bottom','dress','shoes'].includes(i.cat)&&i.tags.some(t=>theme.wants.includes(t)))}];
+        {label:'Iets dat past bij de opdracht',ok:worn.some(i=>['top','bottom','dress','coat','shoes'].includes(i.cat)&&i.tags.some(t=>theme.wants.includes(t)))}];
     }
     const list=[{label:'Een bovenkant met broek of rok (of een jurk) en schoenen',ok:complete}];
-    if(theme.weather==='sun')return [...list,{label:'Een dun shirtje of een zomerjurk',ok:shape(top,['tshirt','tank','polo','sundress'])||!!top?.tags.includes('zomer')},
+    if(theme.weather==='sun')return [...list,{label:'Een dun shirtje of een zomerjurk',ok:(shape(top,['tshirt','tank','polo','sundress'])||!!top?.tags.includes('zomer'))&&!coatIs('warm')},
       {label:'Sandalen, slippers of sneakers',ok:shape(shoes,['sneaker','sandal','flipflop'])},{label:'Een pet of zonnehoed',ok:shape(hat,['cap','sunhat','bucket'])}];
-    list.push({label:theme.weather==='rain'?'Een regenjas of paraplu':'Een warme trui of jas',ok:theme.weather==='rain'?shape(top,['raincoat'])||shape(get('hand'),['umbrella']):shape(top,warm)},
+    list.push({label:theme.weather==='rain'?'Een regenjas of paraplu':'Een warme trui of jas',ok:theme.weather==='rain'?shape(top,['raincoat'])||coatIs('regen')||shape(get('hand'),['umbrella']):shape(top,warm)||coatIs('warm')||theme.weather==='wind'&&!!coat&&!coatIs('zomer')},
       {label:'Een lange broek',ok:!get('dress')&&shape(bottom,long)},
       {label:theme.weather==='rain'?'Regenlaarzen':theme.weather==='snow'?'Laarzen':'Dichte schoenen',ok:shape(shoes,theme.weather==='rain'?['rainboot']:theme.weather==='snow'?['snowboot','boot']:closed)});
     if(theme.weather==='snow')list.push({label:'Een warme muts',ok:shape(hat,['beanie','santa'])});

@@ -98,6 +98,7 @@ const Avatar3D=(()=>{
   function accessory(item,p,hair){
    if(item.cat==='hat'&&hatModel(item))return;
    if(item.cat==='apron'){apronModel(item);return;}
+   if(item.cat==='coat'){coatModel(item);return;}
    if(item.cat==='waist'){waistModel(item);return;}
    const source=Avatar.accessory(item,p.look,hair);
    if(item.cat==='ears'){
@@ -166,6 +167,14 @@ const Avatar3D=(()=>{
    }
    const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();const garment=mesh(body,geometry,fabric);garment.name='shoulder-garment';fabric.side=T.DoubleSide;
   }
+  // Simple coat: a tube from the shoulders to its length, wide enough for the skirt underneath, with sleeves on the arms.
+  function coatModel(item){
+   const m=cloth(item),low={short:.5,mid:.33,long:.14}[item.len]??.33,wide=y=>Math.max(.205+(.6-Math.min(.6,y))*.1,skirtFit&&y<.6?.18+Math.min(1,(.6-y)/skirtFit.h)*(skirtFit.bottom-.18)+.02:0);m.side=T.DoubleSide;
+   const rows=[];for(let i=0;i<=8;i++){const y=low+(.6-low)*i/8;rows.push([wide(y),y]);}for(const [r,y] of torsoProfile)if(y>.62)rows.push([r+.02,y]);
+   const gap=item.front==='open'?.5:.02,coat=mesh(body,new T.LatheGeometry(rows.map(([r,y])=>new T.Vector2(r,y)),32,gap/2,TAU-gap),m);coat.scale.z=.8;coat.name='coat:'+item.id;
+   const trim=material(item.c?.[1]||'#fff1c9');if(item.front!=='open')for(let i=0;i<4;i++){const y=.86-i*.1;sphere(body,trim,0,y,(y>.62?torsoRadius(y)+.02:wide(y))*.8+.004,.014,.014,.008);}
+   for(const side of [-1,1]){const arm=anchors['shoulder-'+side];sphere(arm,m,0,-.012,0,.084,.082,.082);cylinder(arm,m,0,-.14,0,.083,.078,.29);}
+  }
   function apronModel(item){
    const geometry=new T.BufferGeometry(),positions=[],uv=[],indices=[],rows=24,cols=16;
    for(let row=0;row<=rows;row++){const y=.95-row/rows*.57,w=y>.68?.095+(.95-y)*.1:.13+(.68-y)*.26;
@@ -208,7 +217,7 @@ const Avatar3D=(()=>{
    if(top?.c?.[1]&&!top.shape?.startsWith('bare_'))cylinder(body,material(top.c[1]),0,.96,0,.09,.11,.035,.85);
    if(['hoodie','puffer','coat','wintercoat','raincoat'].includes(top?.shape)){sphere(body,fabric,0,.95,-.12,.2,.12,.13);if(top.shape==='puffer')for(let i=0;i<3;i++)cylinder(body,fabric,0,.62+i*.1,0,.21,.21,.085,.73);}
    if(['blouse','trackjacket','hoodie','coat','puffer','raincoat'].includes(top?.shape))cord(body,material(top.c?.[1]||'#fff0db'),[[0,.62,.128],[0,.78,.137],[0,.91,.145],[0,.96,.115]],.006);
-   if(skirtItem){const long=['ballgown','mermaid'].includes(skirtItem.shape),wide=['ballgown','princess','tutu'].includes(skirtItem.shape),h=long?.58:.34;longSkirt=long;skirtFit={h,bottom:wide?.39:long?.36:.28};skirt=cylinder(body,dress?fabric:legFabric,0,.6-h/2,0,.18,wide?.39:long?.36:.28,h,.8);skirt.name='skirt';}
+   if(skirtItem){const long=['ballgown','mermaid'].includes(skirtItem.shape),wide=['ballgown','princess','tutu'].includes(skirtItem.shape),reach={knee:.36,midi:.46,maxi:.56}[dress?.len]||0,h=Math.max(long?.58:.34,reach);longSkirt=long||reach>.4;skirtFit={h,bottom:wide?.39:long?.36:.28};skirt=cylinder(body,dress?fabric:legFabric,0,.6-h/2,0,.18,wide?.39:long?.36:.28,h,.8);skirt.name='skirt';}
    for(const side of [-1,1]){
     const leg=anchor(body,'hip-'+side,side*.09,.50,0);limbs.push({group:leg,kind:'leg',side});
     cylinder(leg,skin,0,-.2,0,.072,.06,.4);const pants=trouserDress||!skirtItem&&bottom,short=bottom?.shape==='shorts'||dress?.shape==='swimsuit';sphere(leg,pants?(trouserDress?fabric:legFabric):skin,0,-.005,0,pants?.088:.073,.075,pants?.087:.067).name='hip-joint';if(pants)cylinder(leg,trouserDress?fabric:legFabric,0,short?-.07:-.2,0,.088,bottom?.shape==='wideleg'?.12:.078,short?.16:.39,1);

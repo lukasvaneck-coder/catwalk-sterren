@@ -42,7 +42,7 @@ const ParkourRules = (() => {
     }
     if (tags.includes('regen') && course === 'rain') return 10;
     if (tags.includes('sport') || ['sportshirt','trackjacket','shorts','sportshorts','joggers','legging'].includes(shape)) return 10;
-    if (['ballgown','princess','mermaid','puffer'].includes(shape)) return 2;
+    if (['ballgown','princess','mermaid','puffer'].includes(shape) || ['long','midi','maxi'].includes(item.len)) return 2;
     if (shape === 'wideleg') return 4;
     if (['casual','school','dans'].some(t => tags.includes(t))) return 7;
     return 5;
@@ -50,8 +50,10 @@ const ParkourRules = (() => {
   function outfitScore(outfit, course, catalog) {
     const get = slot => catalog[outfit[slot]];
     const accessories = ['hat','glasses','ears','neck','bag','hand','back','pet'].map(get).filter(Boolean);
+    // Een jas telt mee voor je bovenkant.
+    const upper = itemScore(get('dress') || get('top'), course, 'top');
     const scores = {
-      top: itemScore(get('dress') || get('top'), course, 'top'),
+      top: get('coat') ? (upper + itemScore(get('coat'), course, 'top')) / 2 : upper,
       bottom: itemScore(get('dress') || get('bottom'), course, 'bottom'),
       shoes: itemScore(get('shoes'), course, 'shoes'),
       accessories: accessories.length ? accessories.reduce((sum,it) => sum + itemScore(it,course,'accessories'),0) / accessories.length : 6,

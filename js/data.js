@@ -728,6 +728,7 @@ const CATEGORIES = [
   { id: 'makeup',  name: 'Make-up',     emoji: '💄', slots: ['mk_eyes', 'mk_lips', 'mk_blush', 'mk_face'] },
   { id: 'dress',   name: 'Jurken',      emoji: '👗' },
   { id: 'top',     name: 'Tops',        emoji: '👕' },
+  { id: 'coat',    name: 'Jassen',      emoji: '🧥' },
   { id: 'bottom',  name: 'Broeken',     emoji: '👖' },
   { id: 'shoes',   name: 'Schoenen',    emoji: '👟' },
   { id: 'apron',   name: 'Schorten', emoji: '🧑‍🍳' },
@@ -739,15 +740,15 @@ const CATEGORIES = [
   { id: 'bg',      name: 'Setting',     emoji: '🏝️', freeOnly: true },
 ];
 const SLOT_NAMES = {
-  waist:'Heupaccessoire', apron:'Schort', hair: 'Haar', top: 'Top', bottom: 'Broek of rok', dress: 'Jurk of pakje', shoes: 'Schoenen', hat: 'Hoedje',
+  waist:'Heupaccessoire', apron:'Schort', hair: 'Haar', top: 'Top', coat: 'Jas', bottom: 'Broek of rok', dress: 'Jurk of pakje', shoes: 'Schoenen', hat: 'Hoedje',
   glasses: 'Bril', ears: 'Oorbellen', neck: 'Om de nek', bag: 'Tas', hand: 'In je hand', back: 'Op je rug', pet: 'Huisdier',
   mk_eyes: 'Oogschaduw', mk_lips: 'Lippen', mk_blush: 'Blush', mk_face: 'Gezichtsversiering', bg: 'Setting',
 };
-const CAT_EMOJI = { waist:'👝', apron:'🧑‍🍳', hair: '💇', top: '👕', bottom: '👖', dress: '👗', shoes: '👟', hat: '👒', glasses: '🕶️', ears: '💎', neck: '📿', bag: '👜', hand: '🎈', back: '🦋', pet: '🐶', mk_eyes: '💄', mk_lips: '💄', mk_blush: '💄', mk_face: '💄' };
+const CAT_EMOJI = { waist:'👝', apron:'🧑‍🍳', hair: '💇', top: '👕', coat: '🧥', bottom: '👖', dress: '👗', shoes: '👟', hat: '👒', glasses: '🕶️', ears: '💎', neck: '📿', bag: '👜', hand: '🎈', back: '🦋', pet: '🐶', mk_eyes: '💄', mk_lips: '💄', mk_blush: '💄', mk_face: '💄' };
 // Slots die meetellen als 'kledingstuk' voor thema en kleur
-const OUTFIT_SLOTS = ['waist','top', 'bottom', 'dress', 'shoes', 'hat', 'glasses', 'ears', 'neck', 'bag', 'hand', 'back'];
+const OUTFIT_SLOTS = ['waist','top', 'coat', 'bottom', 'dress', 'shoes', 'hat', 'glasses', 'ears', 'neck', 'bag', 'hand', 'back'];
 const ACC_SLOTS = ['waist','hat', 'glasses', 'ears', 'neck', 'bag', 'hand', 'back', 'pet', 'mk_eyes', 'mk_lips', 'mk_face'];
-const ALL_SLOTS = ['hair', 'top', 'bottom', 'dress', 'shoes', 'hat', 'glasses', 'ears', 'neck', 'bag', 'hand', 'back', 'pet', 'mk_eyes', 'mk_lips', 'mk_blush', 'mk_face'];
+const ALL_SLOTS = ['hair', 'top', 'coat', 'bottom', 'dress', 'shoes', 'hat', 'glasses', 'ears', 'neck', 'bag', 'hand', 'back', 'pet', 'mk_eyes', 'mk_lips', 'mk_blush', 'mk_face'];
 
 /* ---------- Opdrachten (thema's) — elke opdracht heeft zijn eigen setting ---------- */
 const THEMES = [

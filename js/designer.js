@@ -28,6 +28,8 @@ const Designer = (() => {
   function preview() {
     const it = D.item(draft, 'design_preview', profile.id);
     const outfit = D.outfitWith(profile.outfit, it);
+    // Wat onder je jas zit, moet je kunnen zien terwijl je het ontwerpt. Je houdt de jas gewoon aan.
+    if (['top', 'bottom', 'dress', 'waist', 'apron'].includes(it.cat)) delete outfit.coat;
     FashionPreview.mount($('#design-model'),{look:profile.look,outfit},{items:{[it.id]:it},beside:it.bag?besideBag:null,focus:it.cat});
     if (it.bag) {
       let canvas = $('#design-fabric canvas.bag-big');
@@ -46,8 +48,11 @@ const Designer = (() => {
     const standard = D.normalize({ cat: draft.cat, shape: draft.shape }), next = D.normalize({ cat: draft.cat, shape });
     if (draft.name === standard.name) { draft.name = next.name; $('#design-name').value = draft.name; }
     if (draft.bag && draft.bag.handle === standard.bag.handle) draft.bag.handle = next.bag.handle;
-    draft.shape = shape; $('#design-shape').value = shape; remember(); preview();
+    // Een ander model jas begint in zijn eigen maat, tenzij je zelf al een lengte koos.
+    for (const key of ['len', 'front']) if (draft[key] === standard[key]) draft[key] = next[key];
+    draft.shape = shape; $('#design-shape').value = shape; pressCut(); remember(); preview();
   }
+  const pressCut = () => ['len', 'front'].forEach(key => document.querySelectorAll(`[data-design-${key}]`).forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-design-' + key) === draft[key])));
   /* De tassenbouwer: elk knopje toont de eigen tas mét die keuze. */
   function renderBag() {
     document.querySelectorAll('[data-bag-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.bagTab === bagTab));
@@ -95,6 +100,7 @@ const Designer = (() => {
           <section class="design-panel card" data-tool="type"><h2>1. Wat ga je maken?</h2><div class="design-themes" aria-label="Ontwerpthema">${[['free','✨ Vrij ontwerpen'],['cooking','🧑‍🍳 In de keuken']].map(([id,name])=>choice(id,name,theme===id,'data-design-theme')).join('')}</div>
             <div class="design-types">${availableTypes().map(t => choice(t.id, `${t.emoji} ${t.name}`, t.id === draft.cat, 'data-design-type')).join('')}</div>
             <label class="design-field" for="design-shape">Vorm<select id="design-shape">${availableShapes(type).map(s => `<option value="${s[0]}" ${s[0] === draft.shape ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label>
+            ${[['len', 'Lengte', type.lengths], ['front', 'Hoe draag je hem?', type.fronts]].filter(row => row[2]).map(([key, label, list]) => `<div class="design-field" role="group" aria-label="${label}"><span>${label}</span><div class="design-cut">${list.map(([id, name, hint]) => choice(id, name + (hint ? `<small>${hint}</small>` : ''), draft[key] === id, `data-design-${key}`)).join('')}</div></div>`).join('')}
           </section>
           ${draft.bag ? `<section class="design-panel card" data-tool="bag"><h2>Bouw je tas <button type="button" class="btn gold sm" id="bag-surprise">🎲 Verras me</button></h2>
             <div class="bag-tabs" aria-label="Onderdelen van je tas">${BAG_TABS.map(([id, icon, name]) => `<button type="button" class="design-choice" data-bag-tab="${id}" aria-pressed="${id === bagTab}"><span aria-hidden="true">${icon}</span>${name}</button>`).join('')}</div>
@@ -116,13 +122,15 @@ const Designer = (() => {
     document.querySelectorAll('[data-design-theme]').forEach(b=>b.onclick=()=>{if(editingId&&!dirty)editingId=null;theme=b.dataset.designTheme;if(theme==='cooking'&&!['apron','chefhat'].includes(draft.shape)){draft=D.normalize({...draft,cat:'apron',shape:'apron',name:''});}remember();render();});
     document.querySelectorAll('[data-design-type]').forEach(b => b.onclick = () => {
       if (draft.cat === b.dataset.designType) return;
-      if(theme==='cooking'&&editingId&&!dirty)editingId=null;
+      // Een ander soort kleding is een nieuw ontwerp: je bewaarde jas verandert niet in een jurk.
+      editingId = null;
       draft = D.normalize({ ...draft, cat: b.dataset.designType, shape: theme==='cooking'?(b.dataset.designType==='hat'?'chefhat':'apron'):null, name: '' });
       // Een tas bouw je in een eigen paneel; daar ga je meteen heen.
       if (draft.bag) { activePanel = 'bag'; bagTab = 'shape'; } remember(); render();
       $(draft.bag ? '[data-bag-tab="shape"]' : `[data-design-type="${draft.cat}"]`).focus();
     });
     $('#design-shape').onchange = e => { setShape(e.target.value); if (draft.bag) renderBag(); };
+    ['len', 'front'].forEach(key => document.querySelectorAll(`[data-design-${key}]`).forEach(b => b.onclick = () => { draft[key] = b.getAttribute('data-design-' + key); pressCut(); remember(); preview(); Sound.play('klik'); }));
     if (draft.bag) {
       document.querySelectorAll('[data-bag-tab]').forEach(b => b.onclick = () => { bagTab = b.dataset.bagTab; renderBag(); $('#design-workspace').scrollTop = 0; b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
       $('#bag-surprise').onclick = surpriseBag;

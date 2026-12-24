@@ -29,7 +29,7 @@ const DressingDoll=(()=>{
  const HAIR=['kort','bob','bob_pony','lang','lang_pony','staart','staartjes','kort_krul','krullen','zijstaart','vlechten','knot','afro_puffs','golvend','afro','spacebuns','zijvlecht','halfop','opgestoken','kroonvlecht'];
  const MAKEUP={mk_eyes:['eyeshadow'],mk_lips:['lips'],mk_blush:['blush'],mk_face:['freckles','facestars','whiskers','facehearts','faceflower','faceglitter','lightning','beard']};
  function supports(it){
-  const s=it.shape,map={top:TOPS,dress:DRESSES};if(it.cat==='bg')return true;if(map[it.cat])return !!map[it.cat][s];
+  const s=it.shape,map={top:TOPS,dress:DRESSES,coat:ClothingDesigns.COATS};if(it.cat==='bg')return true;if(map[it.cat])return !!map[it.cat][s];
   if(it.cat==='bottom')return !!(PANTS[s]||SKIRTS[s]);if(it.cat==='shoes')return !!BOOTS[s]||LOW.includes(s);if(it.cat==='hair')return HAIR.includes(s);
   return MAKEUP[it.cat]?MAKEUP[it.cat].includes(s):DressingProps.supports(it);
  }
@@ -40,6 +40,9 @@ const DressingDoll=(()=>{
   tight:[...NECKLINE,[1.47,.266,.19],[1.386,.261,.196],[1.345,.262,.196]],loose:[...NECKLINE,[1.47,.305,.222],[1.386,.318,.233],[1.32,.335,.245]],
   over:[...NECKLINE,[1.47,.319,.243],[1.386,.36,.257],[1.337,.36,.26]],coat:[...NECKLINE,[1.47,.325,.247],[1.386,.36,.264],[1.2,.392,.302],[1.02,.425,.336],[.92,.436,.345]],
  };
+ const LONGER={knee:.8,midi:1.0,maxi:1.22};
+ // A longer dress keeps its flare: the hem moves down and only opens up a little further.
+ const skirtFor=(kind,len)=>{const def=SKIRTS[kind];if(!LONGER[len])return def;const to=Math.max(LONGER[len],def.len+.09*(1+Object.keys(LONGER).indexOf(len)));return {...def,len:to,rad:def.rad+.17*(to-def.len),short:def.len};};
  const HIPS=[[1.4,.286,.214],[1.3,.34,.228],[1.174,.362,.215],[1,.366,.21],[.3,.35,.2]];
  function at(rows,y){for(let i=1;i<rows.length;i++){const [a,aw,ad]=rows[i-1],[b,bw,bd]=rows[i];if(y>=b)return [mix(aw,bw,clamp((a-y)/(a-b))),mix(ad,bd,clamp((a-y)/(a-b)))];}const l=rows[rows.length-1];return [l[1],l[2]];}
  function skirtAt(sk,y){
@@ -222,10 +225,10 @@ const DressingDoll=(()=>{
 
  /* ---------- clothes ---------- */
  function skirt(r,s,it,kind,fancyRibbon){
-  const def=SKIRTS[kind],{len,rad,folds,tiers=1,sharp,jagged,tail}=def,body=r.body,ball=kind==='ballgown',princess=kind==='princess',dress=it.cat==='dress',layered=ball||princess||kind==='tutu';
+  const def=r.skirt,cut=dressCut(it),{len,rad,folds,tiers=1,sharp,jagged,tail}=def,body=r.body,ball=kind==='ballgown',princess=kind==='princess',dress=it.cat==='dress',layered=ball||princess||kind==='tutu';
   const trimmed=it.deco==='trim',trim=mat(ball?'#ffe9a4':princess?'#fff5ee':trimmed||jagged||tail?colour(it,1,'#fff'):it.c?.[1]&&dress?tint(it.c[1],.1):tint(colour(it),.54),.42),custom=it.pattern||it.stickers?.length;
   for(let layer=0;layer<tiers;layer++){
-   const length=len*(1-layer*.225),radius=rad-layer*(kind==='tutu'?.05:.062),fabric=layered&&!custom?mat(tint(colour(it),layer*.13-.055),.49):cloth(it,2.2,.53,dress?{from:.42,to:1}:{to:.55});
+   const length=len*(1-layer*.225),radius=rad-layer*(kind==='tutu'?.05:.062),fabric=layered&&!custom?mat(tint(colour(it),layer*.13-.055),.49):cloth(it,2.2,.53*len/(def.short||len),dress?{from:cut,to:1}:{to:.55});
    const local={...def,rad:radius};
    const drape=(u,v)=>{
     const a=(u-.5)*TAU,q=folds*a+layer*.84+.28*v,wave=sharp?2*Math.abs(((q/PI)%2+2)%2-1)-1:sin(q),flute=wave+(sharp?0:.23*sin(28*a+.5)),rr=skirtRadius(local,v)+(tail?.004+.04*v**5:.009+.042*v)*flute;
@@ -322,7 +325,7 @@ const DressingDoll=(()=>{
   profile(elbow,trim,[[-.241,.097],[-.26,.102],[-.314,.091],[-.319,.072]]);
  }
  function torso(r,s,it,def,skirtDef,lower){
-  const body=r.body,fabricItem=def.bib?{cat:'top',c:[colour(it,1,'#ffd23f')]}:it,base=colour(fabricItem),dressTile=it.cat==='dress'?{to:.42}:{};
+  const body=r.body,fabricItem=def.bib?{cat:'top',c:[colour(it,1,'#ffd23f')]}:it,base=colour(fabricItem),dressTile=it.cat==='dress'?{to:dressCut(it)}:{};
   const upper=cloth(fabricItem,1.55,it.cat==='dress'?.42:.84,dressTile),trim=mat(tint(base,-.17)),accent=mat(colour(it,1,tint(base,.45)),.42),white=mat('#fff8eb'),gold=mat('#ffca55',.3,.22);
   let rows=FIT[def.fit||'tight'];
   if(skirtDef&&(def.fit==='coat'||def.fit==='over'))rows=rows.map(([y,w,d])=>{const k=y<1.45&&skirtAt(skirtDef,y);return k?[y,Math.max(w,k[0]+.03),Math.max(d,k[1]+.03)]:[y,w,d];});
@@ -370,20 +373,27 @@ const DressingDoll=(()=>{
   }
   return {upper,trim,gold,accent,base};
  }
+ // Under a coat only the parts that stay visible are made: no hood, no sleeves inside sleeves.
+ function under(def,coat){
+  if(!coat)return def;const {hood,quilt,...rest}=def,inner=coat.long?{...rest,sleeve:'none'}:rest;if(!coat.closed)return inner;
+  const {sleeve,fit,skirt,pants,full,straps,bare,collar,roll,bib}=inner;return {sleeve,fit,skirt,pants,full,straps,bare,collar,roll,bib};
+ }
+ // The share of the 2D dress tile that belongs to the bodice; stickers keep their place.
+ const dressCut=it=>it.cat==='dress'?.42*170/(170+Avatar.dressExtra(it)):.42;
  function bodyModel(r,s,p,get){
-  const body=r.body,dress=get('dress'),topItem=dress||get('top')||{cat:'top',shape:'tshirt',c:['#ffffff']},bottomItem=dress?null:get('bottom'),shoes=get('shoes'),def=dress?DRESSES[dress.shape]:TOPS[topItem.shape];
+  const body=r.body,dress=get('dress'),topItem=dress||get('top')||{cat:'top',shape:'tshirt',c:['#ffffff']},bottomItem=dress?null:get('bottom'),shoes=get('shoes'),coat=r.coat,def=under(dress?DRESSES[dress.shape]:TOPS[topItem.shape],coat);
   const skin=r.skinMat=mat(r.skinColor,.77),skirtKind=dress?dress.shape.startsWith('bare_')?'aline':def.skirt:SKIRTS[bottomItem?.shape]?bottomItem.shape:null;
-  r.skirt=skirtKind?SKIRTS[skirtKind]:null;const lowerItem=dress||bottomItem||{cat:'bottom',shape:'under',c:[def.full?colour(topItem):'#f4f4f8',colour(topItem,1)],pattern:def.full?topItem.pattern:null};
+  r.skirt=skirtKind?skirtFor(skirtKind,dress?.len):null;const lowerItem=dress||bottomItem||{cat:'bottom',shape:'under',c:[def.full?colour(topItem):'#f4f4f8',colour(topItem,1)],pattern:def.full?topItem.pattern:null};
   const pantsKind=skirtKind?null:dress?def.pants:PANTS[lowerItem.shape]?lowerItem.shape:'under',boots=BOOTS[shoes?.shape];
   profile(body,skin,[[2.04,.117],[1.874,.111],[1.802,.211,.152],[1.702,.249,.174]]);
   const t=torso(r,s,topItem,def,r.skirt,lowerItem);
   if(skirtKind)skirt(r,s,lowerItem,skirtKind);
   // The waistband disappears when an accessory or a longer top already sits there.
   const covered=def.fit||r.taken.waist;
-  if(!covered&&!def.bib&&dress?.shape!=='swimsuit'&&!(def.full&&!bottomItem)){
+  if(!covered&&!coat?.closed&&!def.bib&&dress?.shape!=='swimsuit'&&!(def.full&&!bottomItem)){
    const hero=lowerItem.deco==='belt'||dress?.shape==='jumpsuit',belt=mat(hero?colour(lowerItem,1):tint(colour(lowerItem),pantsKind?-.23:-.09),.44);
    profile(body,belt,[[1.445,.27,.198],[1.43,.284,.211],[1.363,.309,.235],[1.343,.304,.23]]);
-   if(skirtKind)bow(body,mat(dress?.shape==='witch'||dress?.shape==='mermaid'?colour(dress,1):tint(colour(lowerItem),dress?.38:.32),.44),t.gold,0,1.395,.238);else oval(body,t.gold,0,1.39,.232,hero?.042:.029,hero?.034:.029,.02);
+   if(skirtKind&&!coat)bow(body,mat(dress?.shape==='witch'||dress?.shape==='mermaid'?colour(dress,1):tint(colour(lowerItem),dress?.38:.32),.44),t.gold,0,1.395,.238);else oval(body,t.gold,0,1.39,.232,hero?.042:.029,hero?.034:.029,.02);
   }
   const sleeve=cloth(def.bib?{cat:'top',c:[colour(topItem,1,'#ffd23f')]}:plain(topItem),.75,.66),puff=dress&&def.fancy&&!dress.pattern?mat(tint(t.base,.38),.44):sleeve,cuff=def.stripes||def.shirt?mat(colour(topItem,1,'#fff'),.5):t.trim;
   sides.forEach((side,i)=>{
@@ -400,25 +410,25 @@ const DressingDoll=(()=>{
 
  /* ---------- one living doll ---------- */
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const BODY=['top','bottom','dress','shoes'],FACE=['hair','hat','ears','glasses','mk_eyes','mk_lips','mk_blush','mk_face'],WORN=['waist','apron','neck','bag','back'];
+ const BODY=['top','bottom','dress','coat','shoes'],FACE=['hair','hat','ears','glasses','mk_eyes','mk_lips','mk_blush','mk_face'],WORN=['waist','apron','neck','bag','back'];
  function create(){
   const root=new T.Group(),body=new T.Group(),head=new T.Group();root.name='dressing-doll';body.name='body';root.add(body,head);head.position.y=HEAD_Y;
-  const r={root,body,head,arms:[],elbows:[],legs:[],holders:[],taken:{},rows:FIT.tight,skirt:null,at,skirtAt,HIPS,skinColor:'#ffd9b8'};
+  const r={root,body,head,arms:[],elbows:[],legs:[],holders:[],taken:{},rows:FIT.tight,skirt:null,coat:null,at,skirtAt,HIPS,skinColor:'#ffd9b8'};
   for(const side of sides){
    const arm=new T.Group(),elbow=new T.Group(),holder=new T.Group(),leg=new T.Group();arm.position.set(side*.28,1.766,0);arm.name='shoulder-'+side;elbow.position.y=-.343;holder.position.set(0,-.4,.035);holder.name='hand-'+side;leg.position.x=.184*side;arm.add(elbow);elbow.add(holder);body.add(arm,leg);
    r.arms.push(arm);r.elbows.push(elbow);r.holders.push(holder);r.legs.push(leg);
   }
   // Surface of the clothes at a height, for straps, bags, belts and aprons.
-  r.outline=y=>{const low=r.rows[r.rows.length-1][0],a=y>=low?at(r.rows,y):at(HIPS,y),b=skirtAt(r.skirt,y)||[0,0];return [Math.max(a[0],b[0]),Math.max(a[1],b[1])];};
+  r.outline=y=>{const c=r.coat?.shell?.(y);if(c)return c;const low=r.rows[r.rows.length-1][0],a=y>=low?at(r.rows,y):at(HIPS,y),b=skirtAt(r.skirt,y)||[0,0];return [Math.max(a[0],b[0]),Math.max(a[1],b[1])];};
   const sections=new Map(),keys=new Map();let builds=0,rebuilt=[],pose=0,poseTime=0,flutter=0,size=null,profileNow=null;
   function part(name,key,fn){if(keys.get(name)===key)return;K.release(sections.get(name));sections.set(name,K.record(fn));keys.set(name,key);builds++;rebuilt.push(name);size=null;}
   const getter=(p,items)=>slot=>{const id=p.outfit?.[slot];return id?items?.[id]||ITEM_BY_ID[id]||null:null;};
   function update(p,items={}){
    const get=getter(p,items),all=slots=>slots.map(get),key=(...v)=>JSON.stringify(v);rebuilt=[];profileNow=p;
    r.skinColor=(SKINS.find(k=>k.id===p.look.skin)||SKINS[1]).c;r.taken={neck:!!get('neck')||!!get('apron'),waist:!!get('waist')||!!get('apron')};
-   part('body',key(r.skinColor,r.taken,all(BODY)),s=>bodyModel(r,s,p,get));
+   part('body',key(r.skinColor,r.taken,all(BODY)),s=>{r.coat=DressingCoat.plan(get('coat'));bodyModel(r,s,p,get);if(r.coat)DressingCoat.build(r,s,get('coat'));});
    part('head',key({...p.look,build:0},all(FACE)),s=>headModel(r,s,p,get));
-   part('worn',key(all(WORN),all(['top','bottom','dress'])),s=>{for(const slot of WORN)if(get(slot))DressingProps.build(r,s,slot==='back'&&(get('bag')?.shape==='backpack'||get('bag')?.bag?.handle==='back')?'behind':null,get(slot));});
+   part('worn',key(all(WORN),all(['top','bottom','dress','coat'])),s=>{for(const slot of WORN)if(get(slot))DressingProps.build(r,s,slot==='back'&&(get('bag')?.shape==='backpack'||get('bag')?.bag?.handle==='back')?'behind':null,get(slot));});
    part('hand',key(get('hand')),s=>{if(get('hand'))DressingProps.build(r,s,null,get('hand'));});
    part('pet',key(get('pet')),s=>{if(get('pet'))DressingProps.build(r,s,null,get('pet'));});
    body.scale.x=.88+Math.max(0,Math.min(100,typeof p.look.build==='number'?p.look.build:40))*.003;return rebuilt;
@@ -441,7 +451,7 @@ const DressingDoll=(()=>{
     for(const eye of s.eyes)eye.node.scale.y=eye.open*blink;for(const o of s.tails)o.rotation.z=flutter*.14+sway*.025;for(const tick of s.ticks)tick(still?0:t,flutter,sway);
     // Delay and flare increase from the fixed waistband to the free edge.
     for(const {mesh:o,rest} of s.hems){
-     const q=o.geometry.attributes.position;for(let k=0;k<q.count;k++){const j=k*3,x=rest[j],y=rest[j+1],z=rest[j+2],w=Math.min(.6,(1.395-y)**2),a2=w*(-flutter*.81+.047*sway),k2=1+Math.abs(flutter)*w*.21,c=cos(a2),n=sin(a2);q.setXYZ(k,(x*c+z*n)*k2,y+w*(.11*Math.abs(flutter)+x*.042*sway),(-x*n+z*c)*k2);}
+     const q=o.geometry.attributes.position;for(let k=0;k<q.count;k++){const j=k*3,x=rest[j],y=rest[j+1],z=rest[j+2],w=Math.min(.6,Math.max(0,1.395-y)**2),a2=w*(-flutter*.81+.047*sway),k2=1+Math.abs(flutter)*w*.21,c=cos(a2),n=sin(a2);q.setXYZ(k,(x*c+z*n)*k2,y+w*(.11*Math.abs(flutter)+x*.042*sway),(-x*n+z*c)*k2);}
      q.needsUpdate=true;o.geometry.computeVertexNormals();if(o.userData.grid)K.sealNormals(o.geometry,...o.userData.grid);
     }
    }

@@ -138,11 +138,16 @@ const Avatar = (() => {
   }
 
   /* ---------- verf: kleur of patroon dat over een grijze laag wordt vermenigvuldigd ---------- */
-  function designOf(it) { return { c: it.c && it.c.length ? it.c : ['#ffffff'], pattern: it.pattern || null, stickers: it.stickers, cat: it.cat, shape: it.shape }; }
+  // Hoe ver jassen en langere jurken doorlopen, in tekencoördinaten (knie rond 322, voeten op 390).
+  const DRESS_HEM = { knee: 326, midi: 348, maxi: 374 };
+  const dressHem = (it, base) => DRESS_HEM[it.len] ? Math.max(DRESS_HEM[it.len], base + 8 * (1 + Object.keys(DRESS_HEM).indexOf(it.len))) : base;
+  const dressExtra = it => it.cat === 'dress' ? dressHem(it, 317) - 317 : 0;
+  const coatHem = it => it.cat !== 'coat' ? 0 : it.len === 'long' ? 366 : it.len === 'mid' ? 313 : ClothingDesigns.COATS[it.shape].art === 'J3' ? 268 : 257;
+  function designOf(it) { return { c: it.c && it.c.length ? it.c : ['#ffffff'], pattern: it.pattern || null, stickers: it.stickers, cat: it.cat, shape: it.shape, len: it.len }; }
   // Stickers worden vóór het stofmasker getekend: ze blijven altijd op de kleding.
   function paintStickers(ctx, d) {
     if (!d.stickers?.length || typeof ClothingDesigns === 'undefined') return;
-    const boxes = { apron:[170,210,230,300], top: [165, 193, 235, 235], bottom: [160, 253, 240, 298], dress: [160, 194, 240, 278], shoes: [158, 368, 187, 383] };
+    const boxes = { coat:[163,190,237,coatHem(d)-14], apron:[170,210,230,300], top: [165, 193, 235, 235], bottom: [160, 253, 240, 298], dress: [160, 194, 240, 278 + dressExtra(d)], shoes: [158, 368, 187, 383] };
     const box = d.cat === 'bottom' && d.shape === 'shorts' ? [163, 250, 237, 264] : boxes[d.cat]; if (!box) return;
     d.stickers.forEach(s => {
       const sticker = ClothingDesigns.STICKERS.find(x => x.id === s.kind); if (!sticker) return;
@@ -168,7 +173,7 @@ const Avatar = (() => {
       case 'dots': for (let y = y0; y < y1; y += 15) for (let x = x0; x < x1; x += 15) { g.beginPath(); g.arc(x + (y / 15 % 2) * 7, y, 3, 0, 7); g.fill(); } break;
       case 'hearts': for (let y = y0; y < y1; y += 20) for (let x = x0; x < x1; x += 20) { heartPath(g, x + (y / 20 % 2) * 10, y, 4.5); g.fill(); } break;
       case 'stars': for (let y = y0; y < y1; y += 22) for (let x = x0; x < x1; x += 22) { starPath(g, x + (y / 22 % 2) * 11, y, 5.5); g.fill(); } break;
-      case 'checks': for (let y = y0; y < y1; y += 16) for (let x = x0; x < x1; x += 16) { if (((x + y) / 16) % 2 === 0) g.fillRect(x, y, 16, 16); } break;
+      case 'checks': for (let y = y0; y < y1; y += 16) for (let x = x0; x < x1; x += 16) { if (Math.round((x + y) / 16) % 2 === 0) g.fillRect(x, y, 16, 16); } break;
       case 'scales': g.lineWidth = 2; for (let y = y0; y < y1; y += 12) for (let x = x0; x < x1; x += 16) { g.beginPath(); g.arc(x + (y / 12 % 2) * 8, y, 8, 0, Math.PI); g.stroke(); } break;
       case 'flowers': for (let y = y0; y < y1; y += 26) for (let x = x0; x < x1; x += 26) { const fx = x + (y / 26 % 2) * 13; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; g.beginPath(); g.arc(fx + Math.cos(a) * 4, y + Math.sin(a) * 4, 3, 0, 7); g.fill(); } g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(fx, y, 2.2, 0, 7); g.fill(); g.fillStyle = c1; } break;
       // Kleine sieraden krijgen minder en fijnere glinsters, anders worden ze helemaal wit.
@@ -181,9 +186,23 @@ const Avatar = (() => {
     const L = M.layers[name]; if (!L) return;
     const [ax, ay, w, h, ox, oy] = L;
     if (!fill) { ctx.drawImage(atlas, ax, ay, w, h, ox, oy, w, h); return; }
+    dye(ctx, g => g.drawImage(atlas, ax, ay, w, h, 0, 0, w, h), [ox, oy, w, h], fill);
+  }
+  // Rekt een atlaslaag onder `from` uit tot aan de nieuwe zoom; plooien en schaduwen lopen gewoon door.
+  function stretch(g, name, from, to, hem) {
+    const [ax, ay, w, h, ox, oy] = M.layers[name];
+    g.drawImage(atlas, ax, ay, w, from - oy, ox, oy, w, from - oy);
+    g.drawImage(atlas, ax, ay + from - oy, w, to - from, ox, from, w, hem - from);
+  }
+  function drawLonger(ctx, name, fill, from, to, hem) {
+    const [, , w, , ox, oy] = M.layers[name], c = mk(F, F); stretch(c.getContext('2d'), name, from, to, hem);
+    const h = hem - oy; dye(ctx, g => g.drawImage(c, ox, oy, w, h, 0, 0, w, h), [ox, oy, w, h], fill);
+  }
+  // Kleurt een grijze tekening met een stofkleur, patroon en stickers.
+  function dye(ctx, stamp, [ox, oy, w, h], fill) {
     const g = scratch.getContext('2d');
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
-    g.drawImage(atlas, ax, ay, w, h, 0, 0, w, h);
+    stamp(g);
     g.globalCompositeOperation = 'multiply';
     if (typeof fill === 'string') { g.fillStyle = fill; g.fillRect(0, 0, w, h); }
     else {
@@ -197,7 +216,7 @@ const Avatar = (() => {
     if (typeof fill === 'object' && fill.stickers?.length) {
       g.globalCompositeOperation = 'source-over'; g.save(); g.translate(-ox, -oy); paintStickers(g, fill); g.restore();
     }
-    g.globalCompositeOperation = 'destination-in'; g.drawImage(atlas, ax, ay, w, h, 0, 0, w, h);
+    g.globalCompositeOperation = 'destination-in'; stamp(g);
     g.restore();
     ctx.drawImage(scratch, 0, 0, w, h, ox, oy, w, h);
   }
@@ -246,9 +265,13 @@ const Avatar = (() => {
     TOP_RECIPES[shape]=it=>[{k:'T0',d:designOf(it),custom:'shoulders'}];
     DRESS_RECIPES[shape]=it=>[{k:'D',d:designOf(it),custom:'shoulders'}];
   }
+  // Alleen de rok wordt langer; het lijfje en de strik blijven zoals ze zijn.
+  const STRETCH = { D: [250, 317], B5: [250, 304], B6: [250, 306] };
+  const dressSteps = it => (DRESS_RECIPES[it.shape] || DRESS_RECIPES.aline)(it).map(s => DRESS_HEM[it.len] && STRETCH[s.k] ? { ...s, hem: dressHem(it, s.custom ? 335 : STRETCH[s.k][1]) } : s);
   const SHOE_KEY = { sneaker: 'S0', boot: 'S1', rainboot: 'S1', snowboot: 'S1', monster: 'S1', bunny: 'S1', pirateboot: 'S2', spaceboot: 'S2', heels: 'S3', dress: 'S3', ballet: 'S3', flipflop: 'S3', clog: 'S3', sandal: 'S3', elf: 'S3', platform: 'S3' };
   const SHOE_BY_ID = { sh_rijlaarzen: 'S2', sh_cowboy: 'S2', sh_boots: 'S2', sh_hightops: 'S1' };
   const shoeRecipe = it => ['pumps', 'heels', 'strappy', 'bowheels'].includes(it.shape) ? [{ k: 'Spumps', d: designOf(it), custom: 'pumps' }] : [{ k: SHOE_BY_ID[it.id] || SHOE_KEY[it.shape] || 'S0', d: designOf(it) }];
+  const coatStep = it => ({ k: 'coat', d: designOf(it), it, custom: 'coat' });
   const SUBLAYERS = { T: ['skin', 'fab', 'keep'], B: ['skin', 'fab', 'keep'], D: ['skin', 'fab', 'keep'], J: ['fab', 'skin'], S: ['fab', 'keep'] };
 
   // Eigen silhouetten, gedeeld door de miniaturen en het aangeklede model.
@@ -259,13 +282,14 @@ const Avatar = (() => {
       if(!step.fab){drawLayer(ctx,dress?'D_skin':'T0_skin',skin);ctx.beginPath();ctx.moveTo(165,180);ctx.quadraticCurveTo(200,168,235,180);ctx.lineTo(237,243);ctx.lineTo(163,243);ctx.closePath();clayFill(ctx,skin,160,174,240,245);}
       const yLeft=right?205:180,yRight=left?205:180;
       ctx.beginPath();ctx.moveTo(157,yLeft);ctx.lineTo(243,yRight);ctx.lineTo(235,240);
-      if(dress){ctx.lineTo(264,335);ctx.quadraticCurveTo(200,350,136,335);ctx.lineTo(165,240);}else{ctx.lineTo(237,250);ctx.lineTo(163,250);}
-      ctx.closePath();ctx.save();ctx.clip();ctx.save();ctx.translate(136,175);paintDesign(ctx,step.d,128,dress?175:80,136,175);ctx.restore();paintStickers(ctx,step.d);ctx.restore();
+      const hem=step.hem||335;if(dress){ctx.lineTo(264,hem);ctx.quadraticCurveTo(200,hem+15,136,hem);ctx.lineTo(165,240);}else{ctx.lineTo(237,250);ctx.lineTo(163,250);}
+      ctx.closePath();ctx.save();ctx.clip();ctx.save();ctx.translate(136,175);paintDesign(ctx,step.d,128,dress?hem-160:80,136,175);ctx.restore();paintStickers(ctx,step.d);ctx.restore();
       // Covered shoulders have a short sleeve; bare shoulders keep the skin visible.
       for(const [x,bare] of [[150,right],[250,left]])if(!bare){ctx.beginPath();ctx.roundRect(x-12,182,24,31,9);fab(ctx,step.d,x-12,182,x+12,213);}
       return;
     }
 
+    if (step.custom === 'coat') { drawCoat(ctx, step.it, step.fab ? null : skin); return; }
     if (step.custom === 'wideleg') {
       if (!step.fab) drawLayer(ctx, 'B0_skin', skin);
       ctx.beginPath(); ctx.moveTo(157, 239); ctx.lineTo(240, 239);
@@ -317,15 +341,68 @@ const Avatar = (() => {
       if (shape === 'bowheels') { const bx = 33, by = 375; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - 7, by - 5); ctx.lineTo(bx - 7, by + 5); ctx.closePath(); ctx.moveTo(bx, by); ctx.lineTo(bx + 7, by - 5); ctx.lineTo(bx + 7, by + 5); ctx.closePath(); clayFill(ctx, accent, bx - 7, by - 5, bx + 7, by + 5); blob(ctx, bx, by, 2.2, 2.4, dark(accent, .15)); }
     }));
   }
+  /* Een jas: mouwen en kraag uit de atlas, daaronder panden die tot de gekozen lengte doorlopen. */
+  function drawCoat(ctx, it, skin) {
+    const def = ClothingDesigns.COATS[it.shape], hem = coatHem(it), open = it.front === 'open', short = def.sleeve === 'short', c1 = it.c[1] || '#fff1c9', cloth = isRainbow(it.c[0]) ? '#c47bff' : it.c[0];
+    const gray = mk(F, F), g = gray.getContext('2d'), side = draw => [-1, 1].forEach(s => { ctx.save(); ctx.translate(200, 0); ctx.scale(s, 1); draw(s); ctx.restore(); });
+    const half = y => y < 256 ? 48 + (y - 200) * .1 : 56 + Math.min(12, (y - 256) * .22) + Math.max(0, y - 313) * .06;
+    if (def.art === 'J3') stretch(g, 'J3_fab', 262, it.len === 'short' ? 268 : 312, hem);
+    else {
+      const [ax, ay, w, , ox, oy] = M.layers[def.art + '_fab'], cut = 257;
+      if (it.len !== 'short') { const [bx, by, bw, , px, py] = M.layers.J3_fab; g.drawImage(atlas, bx, by + 262 - py, bw, 50, px, cut - 4, bw, hem - cut + 4); }
+      g.drawImage(atlas, ax, ay, w, cut - oy, ox, oy, w, cut - oy);
+    }
+    g.clearRect(174, 236, 52, 30);
+    if (short) {
+      // Korte mouwtjes: alles onder de elleboog weg, de zijkant van het jasje blijft heel.
+      g.save(); g.globalCompositeOperation = 'destination-out'; [-1, 1].forEach(s => { g.save(); g.translate(200, 0); g.scale(s, 1); g.beginPath(); g.moveTo(50, 211); g.lineTo(78, 222); g.lineTo(110, 222); g.lineTo(110, 262); g.lineTo(52, 262); g.closePath(); g.fill(); g.restore(); }); g.restore();
+    }
+    g.save(); g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#c3c3c3';
+    if (short) [-1, 1].forEach(s => { g.beginPath(); g.moveTo(200 + s * 40, 205); g.lineTo(200 + s * 50, 211); g.lineTo(200 + s * 56, 262); g.lineTo(200 + s * 40, 262); g.closePath(); g.fill(); });
+    if (!open) {
+      const v = def.lapels ? 218 : 180;
+      g.beginPath(); g.moveTo(170, 178); g.lineTo(182, def.lapels ? 188 : 176); g.lineTo(200, v); g.lineTo(218, def.lapels ? 188 : 176); g.lineTo(230, 178); g.lineTo(242, 250); g.lineTo(200 + half(hem) - 4, hem - 2); g.quadraticCurveTo(200, hem + 7, 204 - half(hem), hem - 2); g.lineTo(158, 250); g.closePath();
+      const shade = g.createLinearGradient(158, 0, 242, 0); [[0, '#a4a4a4'], [.25, '#c9c9c9'], [.49, '#b9b9b9'], [.52, '#d2d2d2'], [.78, '#c4c4c4'], [1, '#a2a2a2']].forEach(([p, c]) => shade.addColorStop(p, c)); g.fillStyle = shade; g.fill();
+    }
+    g.globalCompositeOperation = 'source-atop';
+    if (def.quilt) for (let y = 192; y < hem; y += 15) { const q = g.createLinearGradient(0, y - 7, 0, y + 8); q.addColorStop(0, 'rgba(255,255,255,.34)'); q.addColorStop(.45, 'rgba(255,255,255,.05)'); q.addColorStop(.5, 'rgba(0,0,0,.34)'); q.addColorStop(1, 'rgba(255,255,255,.3)'); g.fillStyle = q; g.fillRect(100, y - 7, 200, 15); }
+    if (def.fluffy) { const r = seeded(11); for (let i = 0; i < 900; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.13)'; ellipse(g, 105 + r() * 190, 168 + r() * (hem - 165), 2.2 + r() * 2, 1.8 + r() * 1.6); g.fill(); } }
+    if (def.shine) { g.fillStyle = 'rgba(255,255,255,.3)'; [[158, 214, 4, 20], [246, 210, 3, 16], [153, 262, 3, 22]].forEach(([x, y, a, b]) => { ellipse(g, x, y, a, b, .12); g.fill(); }); }
+    g.restore();
+    if (skin) drawLayer(ctx, 'J3_skin', skin);
+    dye(ctx, s => s.drawImage(gray, 105, 160, 190, hem - 145, 0, 0, 190, hem - 145), [105, 160, 190, hem - 145], designOf(it));
+
+    // Sluiting, zakken en afwerking in de tweede kleur.
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const line = (c, w, pts) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y)); ctx.stroke(); }, first = def.lapels ? 226 : 190, last = Math.min(hem - 8, 300), edge = y => y < 240 ? 20 + (y - 180) * .05 : 25 + (y - 240) * .09;
+    if (!open) line(dark(cloth, .35), 1.4, [[200, first - 6], [200, hem + 2]]);
+    if (def.zip && !open) { line(c1, 3.2, [[200, first - 6], [200, hem]]); line(dark(c1, .35), 1, [[200, first - 6], [200, hem]]); blob(ctx, 200, first - 1, 2.6, 4.2, '#d9dce4'); }
+    if (def.buttons) for (let y = first; y <= last; y += 17) (open ? [edge(y) + 4] : def.buttons === 2 ? [-9, 9] : [4]).forEach(x => blob(ctx, 200 + x, y, 3, 3, c1));
+    if (def.toggles) for (let y = first + 4; y <= Math.min(last, 278); y += 23) {
+      if (open) { blob(ctx, 200 + edge(y) + 5, y, 2.4, 5.5, '#b98148'); continue; }
+      line(c1, 2, [[189, y - 2], [200, y], [211, y - 2]]); line(c1, 2, [[189, y + 2], [200, y], [211, y + 2]]); blob(ctx, 200, y, 6.5, 2.6, '#b98148');
+    }
+    if (def.pockets && def.art !== 'J3' && it.len !== 'short') side(() => { ctx.beginPath(); ctx.roundRect(33, 270, 19, 20, 4); ctx.fillStyle = 'rgba(0,0,0,.13)'; ctx.fill(); ctx.beginPath(); ctx.roundRect(32, 268, 21, 8, 3); clayFill(ctx, cloth, 32, 268, 53, 277); });
+    if (def.band) side(() => { line(c1, 5, [[24, 176], [21, 205], [25, 240], [edge(hem) + 3, hem - 1]]); line(c1, 5, [[62, 246], [78, 252]]); });
+    if (def.stitch) side(() => { ctx.setLineDash([2.5, 2.5]); line(light(cloth, .5), 1, [[33, 190], [35, 250]]); if (it.len !== 'short') line(light(cloth, .5), 1, [[34, hem - 5], [half(hem) - 6, hem - 8]]); ctx.setLineDash([]); });
+    if (def.belt) { ctx.beginPath(); ctx.moveTo(150, 240); ctx.quadraticCurveTo(200, 248, 250, 240); ctx.lineTo(251, 250); ctx.quadraticCurveTo(200, 258, 149, 250); ctx.closePath(); ctx.fillStyle = dark(cloth, .32); ctx.fill(); ctx.strokeStyle = c1; ctx.lineWidth = 2.4; ctx.strokeRect(193, 243, 14, 11); }
+    const puff = (x, y, r, i) => blob(ctx, x, y, r, r * .92, i % 2 ? c1 : light(c1, .25));
+    if (def.fur) side(s => { for (let i = 0; i < 9; i++) { const t = i / 8; puff(17 + 21 * Math.sin(t * 1.9), 172 + t * 24, 6.2, i); } });
+    if (def.fur === 'all') {
+      side(() => { for (let y = 200, i = 0; y < hem; y += 7, i++) puff(edge(y) + 3, y, 5.4, i); for (let i = 0; i < 6; i++) puff(66 + i * 3.2, 243 + i * 1.8, 5, i); for (let x = edge(hem) + 4, i = 0; x < half(hem) - 9; x += 6, i++) puff(x, hem - 2 - (x - 30) * .09, 5.6, i); });
+      if (!open) for (let y = 206, i = 0; y < hem; y += 7, i++) puff(200, y, 5.6, i);
+    }
+    if (def.clasp) { line('#e8b93f', 2.4, [[182, 203], [200, 209], [218, 203]]); blob(ctx, 182, 203, 4.5, 4.5, '#ffd257'); blob(ctx, 218, 203, 4.5, 4.5, '#ffd257'); }
+  }
   function drawStep(ctx, step, skin) {
     if (step.custom) { ctx.save(); drawTailored(ctx, step, skin); ctx.restore(); return; }
     const subs = step.fab ? ['fab'] : SUBLAYERS[step.k[0]];
     ctx.save();
     if (step.sx && step.sx !== 1) { ctx.translate(200, 0); ctx.scale(step.sx, 1); ctx.translate(-200, 0); }
-    subs.forEach(s => drawLayer(ctx, `${step.k}_${s}`, s === 'skin' ? skin : s === 'fab' ? step.d : null));
+    subs.forEach(s => { if (s === 'fab' && step.hem) drawLonger(ctx, `${step.k}_fab`, step.d, ...STRETCH[step.k], step.hem); else drawLayer(ctx, `${step.k}_${s}`, s === 'skin' ? skin : s === 'fab' ? step.d : null); });
     ctx.restore();
   }
-  const stepBox = step => step.custom==='shoulders' ? (step.k==='D'?[136,175,264,350]:[138,175,262,250]) : step.custom === 'wideleg' ? [138, 239, 260, 375] : step.custom === 'pumps' ? [152, 357, 247, 394] : union(SUBLAYERS[step.k[0]].map(s => layerBox(`${step.k}_${s}`)));
+  const stepBox = step => step.custom === 'coat' ? [112, 164, 288, coatHem(step.it) + 6] : step.hem && step.custom !== 'shoulders' ? [118, 168, 283, step.hem + 2] : step.custom==='shoulders' ? (step.k==='D'?[136,175,264,(step.hem||335)+15]:[138,175,262,250]) : step.custom === 'wideleg' ? [138, 239, 260, 375] : step.custom === 'pumps' ? [152, 357, 247, 394] : union(SUBLAYERS[step.k[0]].map(s => layerBox(`${step.k}_${s}`)));
 
   /* ---------- hoofd ---------- */
   const headIndex = hairItem => HAIR_SPRITE[(hairItem || {}).shape] ?? 5;
@@ -661,7 +738,7 @@ const Avatar = (() => {
     const sx = buildScale(look.build);
     ctx.save(); ctx.translate(200, 0); ctx.scale(sx, 1); ctx.translate(-200, 0);
     const steps = [];
-    if (dress) steps.push(...(DRESS_RECIPES[dress.shape] || DRESS_RECIPES.aline)(dress));
+    if (dress) steps.push(...dressSteps(dress));
     else {
       if (bottom) steps.push(...bottomRecipe(bottom));
       else if (top && top.full) steps.push({ k: 'B1', d: designOf(top) });
@@ -670,7 +747,10 @@ const Avatar = (() => {
     const shoeSteps = shoes ? shoeRecipe(shoes) : [];
     // schoenen vóór de top zodat lange jassen eroverheen vallen, maar ná broek/rok
     const bottomSteps = steps.filter(s => s.k[0] === 'B' || s.k === 'D'), rest = steps.filter(s => !(s.k[0] === 'B' || s.k === 'D'));
-    if (bottom && bottom.shape === 'wideleg' && !dress) {
+    if (dress && steps.some(s => s.hem)) {
+      // Een lange jurk valt over de schoenen: eerst de benen, dan de schoenen, dan de stof.
+      drawLayer(ctx, 'D_skin', skin); shoeSteps.forEach(s => drawStep(ctx, s, skin)); bottomSteps.forEach(s => drawStep(ctx, s, skin));
+    } else if (bottom && bottom.shape === 'wideleg' && !dress) {
       shoeSteps.forEach(s => drawStep(ctx, s, skin));
       bottomSteps.forEach(s => drawStep(ctx, s, skin));
     } else {
@@ -682,6 +762,7 @@ const Avatar = (() => {
       if (top) (TOP_RECIPES[top.shape] || TOP_RECIPES.tshirt)(top).forEach(s => drawStep(ctx, s, skin));
       else drawStep(ctx, { k: 'T0', d: { c: ['#ffffff'] } }, skin);
     }
+    if (get('coat')) drawStep(ctx, coatStep(get('coat')), dress ? null : skin);
     ctx.restore();
     drawAcc(ctx,get('apron'),geo);
     drawAcc(ctx,get('waist'),geo);
@@ -721,10 +802,10 @@ const Avatar = (() => {
       drawHead(ctx, geo, look);
       drawAcc(ctx, item, geo);
       box = geo.face;
-    } else if (item.cat === 'top' || item.cat === 'bottom' || item.cat === 'dress' || item.cat === 'shoes') {
+    } else if (item.cat === 'top' || item.cat === 'bottom' || item.cat === 'dress' || item.cat === 'coat' || item.cat === 'shoes') {
       const skin = (SKINS.find(s => s.id === look.skin) || SKINS[1]).c;
       const steps = item.cat === 'top' ? (TOP_RECIPES[item.shape] || TOP_RECIPES.tshirt)(item) : item.cat === 'bottom' ? bottomRecipe(item)
-        : item.cat === 'dress' ? (DRESS_RECIPES[item.shape] || DRESS_RECIPES.aline)(item) : shoeRecipe(item);
+        : item.cat === 'dress' ? dressSteps(item) : item.cat === 'coat' ? [coatStep(item)] : shoeRecipe(item);
       steps.forEach(s => drawStep(ctx, { ...s, fab: true }, skin));
       box = union(steps.map(stepBox));
       if (item.cat === 'top' && item.full) box = union([box, layerBox('B1_fab')]);
@@ -794,7 +875,7 @@ const Avatar = (() => {
   }
   const headThumb = () => '';
   // The 3D wardrobe shares the exact fabric painter and saved sticker coordinates.
-  function fabric(item){const c=mk(256,256),g=c.getContext('2d'),b=({apron:[145,195,110,145],top:[145,168,110,85],bottom:[140,239,120,140],dress:[130,168,140,170],shoes:[150,350,100,45]})[item.cat]||[0,0,128,128];g.scale(256/b[2],256/b[3]);paintDesign(g,designOf(item),b[2],b[3],b[0],b[1]);g.translate(-b[0],-b[1]);paintStickers(g,designOf(item));return c;}
+  function fabric(item){const c=mk(256,256),g=c.getContext('2d'),b=({apron:[145,195,110,145],top:[145,168,110,85],bottom:[140,239,120,140],coat:[145,175,110,coatHem(item)-175],dress:[130,168,140,170+dressExtra(item)],shoes:[150,350,100,45]})[item.cat]||[0,0,128,128];g.scale(256/b[2],256/b[3]);paintDesign(g,designOf(item),b[2],b[3],b[0],b[1]);g.translate(-b[0],-b[1]);paintStickers(g,designOf(item));return c;}
   function accessory(item,look,hair){const c=mk(F,CH),g=c.getContext('2d');g.translate(0,TOP);const geo=headGeo(headIndex(hair||ITEM_BY_ID.hair_lang));if(item.bag)BagArt.wear(g,{...item,bag:{...item.bag,handle:BagArt.carry(item)==='hand'?item.bag.handle:'short'}},'front');else if(item.cat==='bag'){BAGS[item.shape]?.back?.(g,item,geo);BAGS[item.shape]?.front?.(g,item,geo);}else{drawAcc(g,item,geo);if(item.cat==='back')BACK_FRONT[item.shape]?.(g,item,geo);}return c;}
-  return { render, thumb, headThumb, compose, stage, mountAll, light, dark, emoji, blob, paintDesign, fabric, accessory, isReady: () => ready, FRAME: F, TOP, HEIGHT: CH, STAGE };
+  return { render, thumb, headThumb, compose, stage, mountAll, light, dark, emoji, blob, paintDesign, fabric, accessory, dressExtra, isReady: () => ready, FRAME: F, TOP, HEIGHT: CH, STAGE };
 })();

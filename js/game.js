@@ -574,7 +574,7 @@
     const slots = cat.slots || [cat.id];
     const designLink = slot => {
       if (!ClothingDesigns.TYPES.some(t => t.id === slot)) return;
-      const create = h('button', { class: 'design-closet-link', type: 'button' }, '✂️ Maak je eigen ' + ({ waist:'heupaccessoire', top: 'top', bottom: 'broek of rok', dress: 'jurk', shoes: 'schoenen of hakjes', hat: 'haarband, kroon of muts', ears: 'oorbellen', bag: 'tas', apron: 'schort' }[slot]) + ' <span>＋</span>');
+      const create = h('button', { class: 'design-closet-link', type: 'button' }, '✂️ Maak je eigen ' + ({ waist:'heupaccessoire', top: 'top', coat: 'jas', bottom: 'broek of rok', dress: 'jurk', shoes: 'schoenen of hakjes', hat: 'haarband, kroon of muts', ears: 'oorbellen', bag: 'tas', apron: 'schort' }[slot]) + ' <span>＋</span>');
       create.onclick = () => openDesigner(slot); grid.appendChild(create);
     };
     slots.forEach(slot => {
@@ -626,7 +626,7 @@
     const pick = (slot, prob = 1) => { const opts = itemsOf(slot); if (opts.length && Math.random() < prob) P.outfit[slot] = rand(opts).id; else delete P.outfit[slot]; };
     if (Math.random() < 0.45 && itemsOf('dress').length) { pick('dress'); delete P.outfit.top; delete P.outfit.bottom; }
     else { delete P.outfit.dress; pick('top'); pick('bottom'); }
-    pick('shoes'); pick('hat', .5); pick('glasses', .3); pick('ears', .3); pick('neck', .45); pick('bag', .3); pick('hand', .35); pick('back', .25); pick('pet', .3);
+    pick('shoes'); pick('coat', .3); pick('hat', .5); pick('glasses', .3); pick('ears', .3); pick('neck', .45); pick('bag', .3); pick('hand', .35); pick('back', .25); pick('pet', .3);
     pick('mk_eyes', .4); pick('mk_lips', .4); pick('mk_blush', .5); pick('mk_face', .25); pick('hair'); P.look.hairParts=null;
     save(); renderStage(); renderGrid(); refreshLearningChecks();
   }

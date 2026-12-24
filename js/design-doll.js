@@ -3,7 +3,7 @@
 const DesignDoll=(()=>{
  const K=DressingKit,{T,PI,TAU,mix,clamp,mesh}=K,reduced=matchMedia('(prefers-reduced-motion: reduce)');
  // Which part of the star to show up close: [lowest, highest (null = top of the hat), half width].
- const CLOSE={head:[1.5,null,.95],hat:[1.7,null,.9],ears:[1.75,null,.85],top:[1,2.1,.8],dress:[.35,2.1,.95],apron:[.45,2.05,.85],bottom:[-.05,1.6,.75],waist:[.75,1.7,.65],shoes:[-.08,.75,.62]};
+ const CLOSE={head:[1.5,null,.95],hat:[1.7,null,.9],ears:[1.75,null,.85],top:[1,2.1,.8],dress:[.35,2.1,.95],coat:[.35,2.15,.95],apron:[.45,2.05,.85],bottom:[-.05,1.6,.75],waist:[.75,1.7,.65],shoes:[-.08,.75,.62]};
  let wanted='3d';
  const svg=d=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`;
  const ICON={spin:svg('M6 9C-2 11 -1 18 12 18C26 18 26 9 16 9H11M15 5L11 9L15 13'),in:svg('M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L22 22M7 10H13M10 7V13'),out:svg('M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L22 22M7 10H13')};
