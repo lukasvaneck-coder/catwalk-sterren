@@ -221,7 +221,8 @@ De daaropvolgende mobiele indeling staat beschreven in `test-results/mobile-ui/r
 | `css/style.css` | Stijl |
 | `js/data.js` | Alle items, thema's, jury en levelcurve. Hier voeg je nieuwe spullen toe |
 | `js/avatar.js` | Het model samenstellen uit de sprite-lagen; accessoires en make-up; gedeelde stoftexturen |
-| `js/avatar-3d.js` | Gedeeld 3D-personage, kleding, kapsels, loop- en draaganimatie |
+| `js/world-doll.js` | De paskamerpop als lichte, lopende figuur voor dorp, kamers, huizen, speeltuin, races en jury (`Avatar3D.create`). Test: `tools/test-wereld-poppen.js` |
+| `js/avatar-3d.js` | Eenvoudig 3D-personage; alleen nog reserve (`Avatar3D.simple`) als een kledingstuk geen 3D-model heeft |
 | `js/bg.js` | De decors (settings) |
 | `js/world.js` | Het dorp: lopen, deuren, bewoners, kaart en dorpsboek |
 | `js/town-rules.js`, `js/village-art.js` | Dorpskaart, botsingen, routes, opdrachten, dansregels en illustraties |
