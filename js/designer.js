@@ -28,7 +28,7 @@ const Designer = (() => {
   function preview() {
     const it = D.item(draft, 'design_preview', profile.id);
     const outfit = D.outfitWith(profile.outfit, it);
-    FashionPreview.mount($('#design-model'),{look:profile.look,outfit},{items:{[it.id]:it},beside:it.bag?besideBag:null});
+    FashionPreview.mount($('#design-model'),{look:profile.look,outfit},{items:{[it.id]:it},beside:it.bag?besideBag:null,focus:it.cat});
     if (it.bag) {
       let canvas = $('#design-fabric canvas.bag-big');
       if (!canvas) { canvas = document.createElement('canvas'); canvas.className = 'bag-big'; canvas.width = canvas.height = 720; $('#design-fabric').replaceChildren(canvas); }
@@ -40,7 +40,7 @@ const Designer = (() => {
   function besideBag(box) {
     const w = box.right - box.left, h = box.bottom - box.top, size = Math.max(90, Math.min(w * .6, h * .92, 440)), group = Math.min(w, size + h * .55), start = box.left + (w - group) / 2, el = $('#design-fabric');
     Object.assign(el.style, { left: `${start + group - size}px`, top: `${box.top + (h - size) / 2}px`, width: `${size}px`, height: `${size}px` });
-    return { ...box, left: start, right: start + group - size - 6 };
+    return { ...box, left: start, right: start + group - size - 6, bag: { left: start + group - size, top: box.top + (h - size) / 2, size } };
   }
   function setShape(shape) {
     const standard = D.normalize({ cat: draft.cat, shape: draft.shape }), next = D.normalize({ cat: draft.cat, shape });
