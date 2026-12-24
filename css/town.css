@@ -34,7 +34,7 @@ body.in-world { overflow:hidden; }
 .in-world .village-hud button { pointer-events:auto; min-height:44px; }
 .in-world .world-bottom { position:absolute; inset:auto max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); z-index:20; display:flex; flex-wrap:nowrap; gap:12px; padding:10px 14px; background:#fffaf0ed; border:1px solid #ded7bd; box-shadow:0 4px 15px #4b533222; }
 .in-world .world-action { min-width:0; }
-.in-world .world-action p { font-size:13px; color:#72765b; }
+.in-world .world-action p { width:fit-content; margin:0 auto; padding:5px 13px; border-radius:12px; background:#fffaf0e6; font-size:13px; color:#5c6048; }
 .in-world .world-action .btn { padding:9px 16px; min-height:48px; font-size:14px; gap:3px; flex-direction:column; }
 .in-world .world-action .btn small { display:block; font-size:10px; }
 .in-world .walk-key { width:46px; height:46px; }
@@ -77,7 +77,7 @@ body.in-world { overflow:hidden; }
   .in-world .world-action { width:100%; flex:0 0 auto; margin:0; }
   .in-world .world-action .btn { flex-direction:row; flex-wrap:wrap; min-height:40px; width:100%; padding:7px; }
   .in-world .world-action .btn small { padding-left:5px; }
-  .in-world .world-action p { display:block; margin:0; min-height:25px; font-size:12px; }
+  .in-world .world-action p { display:block; width:fit-content; margin:0 auto; font-size:12px; }
   .in-world .village-status { top:auto; bottom:143px; font-size:11px; }
   .town-dialog { padding:16px; width:calc(100vw - 20px); max-height:calc(100dvh - 24px); }
   .town-dialog .h { font-size:19px; }

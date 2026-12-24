@@ -1,6 +1,6 @@
 /* Het grote dorp: wandelen, echte deuren, bewoners, parkopdrachten en een volgcamera. */
 const World = (() => {
-  const R=TownRules, HOUSES=R.HOUSES, $=s=>document.querySelector(s);
+  const R=TownRules, S=Seasons.nu, HOUSES=R.HOUSES, $=s=>document.querySelector(s);
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   let P,cb={},pos={...R.START},path=[],goal=null,frame=0,last=0,lastSave=0,active=false,facing=1,els={},actionKey='';
   const keys=new Set();
@@ -25,7 +25,7 @@ const World = (() => {
     $('#world-menu-toggle').onclick=()=>setMenu(!menu.classList.contains('is-open'));
     menu.onclick=e=>{if(e.target.closest('.world-top button'))setMenu(false);};
     $('#world').innerHTML=`<div class="village-viewport" id="village-viewport">
-      <div class="village-hud"><div><small>CATWALK STERREN</small><strong id="village-region">Modeplein</strong></div><div class="town-hud-buttons"><button class="btn ghost sm" id="village-journal" type="button">📖 Dorpsboek</button><button class="btn ghost sm" id="village-overview" type="button">🗺️ Kaart</button></div></div>
+      <div class="village-hud"><div><small>${S.icoon} ${S.naam.toUpperCase()} IN HET DORP</small><strong id="village-region">Modeplein</strong></div><div class="town-hud-buttons"><button class="btn ghost sm" id="village-journal" type="button">📖 Dorpsboek</button><button class="btn ghost sm" id="village-overview" type="button">🗺️ Kaart</button></div></div>
       <div id="village-3d" class="village-3d"></div>
       <div class="village-plane village-targets" id="village-plane">
         ${HOUSES.map(h=>`<button class="village-door" data-house="${h.id}" type="button" aria-label="Loop naar ${h.name}"></button>`).join('')}
@@ -81,7 +81,7 @@ const World = (() => {
   }
   function updateHud(){
     const t=nearby(),key=t?`${t.kind}_${t.id}_${P.town.collected.includes(t.id)}`:'none';
-    if(key!==actionKey){actionKey=key;const label=t&&(t.kind==='house'?`${t.icon} Naar binnen`:t.kind==='npc'?`💬 Praat met ${t.name}`:t.id.startsWith('garden')?'💧 Bloemen water geven':'🧵 Knoop oprapen');els.action.innerHTML=t?`<button class="btn" id="world-enter" type="button">${label}<small>${t.kind==='house'?t.name:''}</small></button>`:'<p>Wandel, ontdek en ontmoet je buren 🌿</p>';if(t)$('#world-enter').onclick=()=>activate(t);document.querySelectorAll('.village-door').forEach(b=>b.classList.toggle('nearby',t?.id===b.dataset.house));}
+    if(key!==actionKey){actionKey=key;const label=t&&(t.kind==='house'?`${t.icon} Naar binnen`:t.kind==='npc'?`💬 Praat met ${t.name}`:t.id.startsWith('garden')?'💧 Bloemen water geven':'🧵 Knoop oprapen');els.action.innerHTML=t?`<button class="btn" id="world-enter" type="button">${label}<small>${t.kind==='house'?t.name:''}</small></button>`:`<p>${S.groet}</p>`;if(t)$('#world-enter').onclick=()=>activate(t);document.querySelectorAll('.village-door').forEach(b=>b.classList.toggle('nearby',t?.id===b.dataset.house));}
     const destination=goal&&target(goal.kind,goal.id);
     const status=destination?`👣 Onderweg naar ${destination.name}`:t?t.name:'Tik op een pad · of kies een plek op de kaart';
     const region=pos.y>2330?'Thuisbuurt':pos.y>1190*R.SCALE?(pos.x>1330*R.SCALE?'Feestbuurt':'Wandelpark'):pos.x>1370*R.SCALE?'Speelbuurt':'Modeplein';
@@ -89,7 +89,7 @@ const World = (() => {
   }
   function layout(){if(active)World3D.resize();}
   function dialog(title,html){keys.clear();const d=$('#town-dialog');d.innerHTML=`<header><h2 class="h" id="town-dialog-title">${title}</h2><button class="btn ghost sm" id="town-dialog-close" type="button" aria-label="Sluiten">✕</button></header>${html}`;$('#town-dialog-close').onclick=()=>d.close();if(!d.open)d.showModal();return d;}
-  function miniMap(){return `<svg viewBox="0 0 ${R.WIDTH} ${R.HEIGHT}" class="town-minimap" aria-label="Plattegrond van het dorp"><rect width="${R.WIDTH}" height="${R.HEIGHT}" rx="80" fill="#b6cd98"/><g fill="none" stroke="#efe0b9" stroke-width="70" stroke-linecap="round">${R.PATHS.map(p=>`<polyline points="${p.map(v=>v.join(',')).join(' ')}"/>`).join('')}</g><ellipse cx="${R.POND.x}" cy="${R.POND.y}" rx="${R.POND.rx}" ry="${R.POND.ry}" fill="#8abdc5"/>${HOUSES.map((h,i)=>`<g><rect x="${h.x-h.w/2}" y="${h.y-h.h}" width="${h.w}" height="${h.h}" rx="30" fill="${h.color}" stroke="#fff2d1" stroke-width="8"/><text x="${h.x}" y="${h.y-h.h/2+22}" text-anchor="middle" fill="white" font-family="sans-serif" font-size="70" font-weight="bold">${i+1}</text></g>`).join('')}<circle cx="${pos.x}" cy="${pos.y}" r="38" fill="#6744bb" stroke="white" stroke-width="13"/></svg>`;}
+  function miniMap(){return `<svg viewBox="0 0 ${R.WIDTH} ${R.HEIGHT}" class="town-minimap" aria-label="Plattegrond van het dorp"><rect width="${R.WIDTH}" height="${R.HEIGHT}" rx="80" fill="${S.kaart.gras}"/><g fill="none" stroke="${S.kaart.pad}" stroke-width="70" stroke-linecap="round">${R.PATHS.map(p=>`<polyline points="${p.map(v=>v.join(',')).join(' ')}"/>`).join('')}</g><ellipse cx="${R.POND.x}" cy="${R.POND.y}" rx="${R.POND.rx}" ry="${R.POND.ry}" fill="${S.kaart.water}"/>${HOUSES.map((h,i)=>`<g><rect x="${h.x-h.w/2}" y="${h.y-h.h}" width="${h.w}" height="${h.h}" rx="30" fill="${h.color}" stroke="#fff2d1" stroke-width="8"/><text x="${h.x}" y="${h.y-h.h/2+22}" text-anchor="middle" fill="white" font-family="sans-serif" font-size="70" font-weight="bold">${i+1}</text></g>`).join('')}<circle cx="${pos.x}" cy="${pos.y}" r="38" fill="#6744bb" stroke="white" stroke-width="13"/></svg>`;}
   function openMap(){dialog('🗺️ Welkom in het grote dorp',`<p class="town-dialog-intro">Vijf buurten, ${HOUSES.length} deuren. Kies een plek en je wandelt er vanzelf heen. Het paarse stipje ben jij.</p><div class="town-map-layout">${miniMap()}<nav class="village-destinations" aria-label="Kies een huisje">${HOUSES.map((h,i)=>`<button class="destination-button" data-destination="${h.id}" type="button"><span class="town-map-number">${i+1}</span><span>${h.icon} ${h.name}<small>${h.zone} · ${h.sub}${P.town.visited.includes(h.id)?' · ✓ bezocht':''}</small></span></button>`).join('')}</nav></div>`);
     document.querySelectorAll('[data-destination]').forEach(b=>b.onclick=()=>{$('#town-dialog').close();goTo('house',b.dataset.destination);});}
   function openJournal(only){
