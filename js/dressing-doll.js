@@ -67,7 +67,7 @@ const DressingDoll=(()=>{
    const c=base.clone().lerp(rose,f*(strength*blush(dx-.325,y+.226,.122,.072)+.1*blush(x,y+.21,.09,.06))).multiplyScalar(1-.31*f*blush(dx-.235,y+.055,.16,.135)-.22*clamp((y-.14)*4)-.09*clamp((-y-.25)*3));
    return [x,y,z,c];
   }).name='skull';
-  const dark=mat('#2a111e',.72),brows=mat(tint(FaceFeatures.browColor(v),-.28)),white=mat('#fff9f9',.25),glint=new T.MeshBasicMaterial({color:0xffffff}),iris=new T.Color((EYES.find(e=>e.id===look.eyes)||EYES[0]).c);
+  const dark=mat('#2a111e',.72),brows=mat(tint(FaceFeatures.browColor({...v,hairColor:look.hairColor}),-.28)),white=mat('#fff9f9',.25),glint=new T.MeshBasicMaterial({color:0xffffff}),iris=new T.Color((EYES.find(e=>e.id===look.eyes)||EYES[0]).c);
   const shape={round:[1,1],almond:[1.1,.74],wide:[1.1,1.12],soft:[.96,.86]}[v.eyeShape],shadow=get('mk_eyes'),earSkin=mat(tint(skinColor,-.17)),glow=new T.Color();
   for(const side of sides){
    oval(head,skin,side*.544,-.148,.005,.089,.129,.072);oval(head,earSkin,side*.563,-.146,.053,.046,.078,.023);

@@ -36,6 +36,11 @@ body[data-screen="screen-thuis"] #app,body[data-screen="screen-boomhuis"] #app{p
 .thuis .th-laden.weg{opacity:0;pointer-events:none}
 @media(max-width:560px){.thuis .th-titel{font-size:16px}.thuis .kn{padding:8px 11px}.thuis .th-titel{max-height:36px;overflow:hidden}.thuis .th-nav{flex-wrap:nowrap;width:100%;gap:6px}.thuis .th-nav .kn{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;font-size:12px;padding:6px 4px}.thuis .th-nav .kn:only-child{flex-direction:row;font-size:16px;max-width:260px}.thuis .th-tegel{width:74px}}
 @media(max-height:480px){.thuis .th-hint{top:auto;bottom:calc(74px + env(safe-area-inset-bottom))}.thuis .th-lade{padding:6px 10px}.thuis .th-lade h2{display:none}.thuis .th-tegel{min-height:64px}.thuis .th-tegel img{width:36px;height:36px}}
+/* Met een heel gezin krijgen de gezichtjes op smalle schermen een eigen rij onder de knoppen. */
+.thuis .th-wie{flex-wrap:nowrap}
+.thuis .kn.gezicht{padding:3px}
+@media(max-width:350px){.thuis .th-nav .kn{font-size:11px;padding:6px 2px}}
+@media(max-width:760px){.thuis.veel .th-wie{position:absolute;left:0;right:0;top:calc(64px + env(safe-area-inset-top));overflow-x:auto;justify-content:safe center;padding:3px 12px 6px;gap:6px;scrollbar-width:none}.thuis.veel .th-wie .gezicht{flex:none;min-width:0;min-height:0}.thuis.veel .th-hint{top:calc(126px + env(safe-area-inset-top))}}
 @media(prefers-reduced-motion:reduce){.thuis *{transition:none!important}}
 /* De deurknop in het dorp had op telefoons witte letters op crème. */
 .in-world .world-action #world-enter{background:var(--primary);color:#fff}

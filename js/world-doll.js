@@ -86,12 +86,15 @@ const WorldDoll=(()=>{
  /* ---------- one walking doll ---------- */
  function create(){
   const root=new T.Group(),scaler=new T.Group();root.name='avatar-3d';scaler.scale.setScalar(SCALE);root.add(scaler);
-  let doll=null,kit=null,plan=null,signature='',revision=0,angle=0,phase=0,last=performance.now(),previous=null,flutter=0,speed=0,blinkAt=Math.random()*3000;
+  let doll=null,kit=null,plan=null,maat={schaal:1,lengte:1,hoofd:2.548},signature='',revision=0,angle=0,phase=0,last=performance.now(),previous=null,flutter=0,speed=0,blinkAt=Math.random()*3000;
   const J={};
   function clear(){if(kit){for(const m of kit.meshes){m.geometry.dispose();m.material.dispose();m.removeFromParent();}kit.skeleton.dispose();}doll?.dispose();doll=kit=null;if(plan){plan.dispose();plan=null;}}
   function build(p){
-   clear();revision++;
+   clear();revision++;maat={schaal:1,lengte:1,hoofd:2.548};
    try{
+    // A family member has its own body: age, height, short hair and beard come from Familie.
+    if(p.gezin){doll=Familie.maak(DETAIL);doll.update({...p.gezin,look:p.look,outfit:p.outfit});maat=doll.bakklaar();scaler.scale.setScalar(SCALE*maat.schaal);kit=bake(doll);scaler.add(doll.root);return;}
+    scaler.scale.setScalar(SCALE);
     const known=Object.fromEntries(Object.values(p.outfit||{}).filter(id=>p.items?.[id]).map(id=>[id,p.items[id]]));
     if(DressingDoll.missing(p.outfit,known).length)throw Error('no 3D part');
     DressingKit.detail(DETAIL,()=>{doll=DressingDoll.create();doll.update({look:p.look,outfit:p.outfit},known);});kit=bake(doll);scaler.add(doll.root);
@@ -100,7 +103,7 @@ const WorldDoll=(()=>{
   const ease=(name,to,k)=>J[name]=(J[name]??to)+(to-(J[name]??to))*k;
   function update(p,position,options={}){
    const {moving=false,working=false,carrying=false,sitting=false,dance=-1,now=performance.now()}=options;
-   const key=JSON.stringify([p.look,p.outfit,Object.values(p.outfit||{}).map(id=>p.items?.[id]||ITEM_BY_ID[id])]);if(key!==signature&&Avatar.isReady()){build(p);signature=key;}
+   const key=JSON.stringify([p.look,p.outfit,Object.values(p.outfit||{}).map(id=>p.items?.[id]||ITEM_BY_ID[id]),p.gezin]);if(key!==signature&&Avatar.isReady()){build(p);signature=key;}
    const dt=min(.05,max(0,(now-last)/1000));last=now;let turn=0;
    if(previous){
     const dx=position.x-previous.x,dz=position.z-previous.z,step=Math.hypot(dx,dz);
@@ -117,7 +120,7 @@ const WorldDoll=(()=>{
    flutter+=(max(-1,min(1,turn*.12))-flutter)*(1-exp(-6*dt));if(calm)flutter=0;
    sides.forEach((side,i)=>{
     const wave=phase+(side>0?0:PI),swing=sin(wave),h=hold[side],busy=!!h;let hip=0,knee=0,ankle=0,arm=0,elbow=h?.elbow||0,out=h?.armZ??(wide||over?.5:coat?.42:.36),lift=0;
-    if(sitting){const bend=sliding?.12:min(1.5,max(.25,ground/(KNEE*SCALE)*1.5));hip=-PI/2+.03;knee=bend;ankle=sliding?-.1:.05;if(!busy){arm=-.55;elbow=-.75;out=.16;}}
+    if(sitting){const bend=sliding?.12:min(1.5,max(.25,ground/(KNEE*SCALE*maat.schaal*maat.lengte)*1.5));hip=-PI/2+.03;knee=bend;ankle=sliding?-.1:.05;if(!busy){arm=-.55;elbow=-.75;out=.16;}}
     else if(moving){hip=-A*swing;knee=.1+max(0,cos(wave))*A*1.75;ankle=-(hip+knee)*.55;arm=A*swing*(busy?.18:.95);if(!busy)elbow=-.38-.3*max(0,-swing);}
     if(carrying){arm=-1;elbow=-.38;out=.05;}else if(working&&!sitting){arm=-.88+sin(now*.014+i)*.2;elbow=-.75+sin(now*.014+i+1)*.2;out=.12;}
     if(dance===0){arm=-1.25+beat*.25;elbow=-1.2;out=.3;hip=0;knee=.12+.12*beat;}
@@ -136,9 +139,9 @@ const WorldDoll=(()=>{
    });
    // The lowest sole always rests on the floor.
    const sole=sides.map((_,i)=>{const a=J['hip'+i],b=a+J['knee'+i],c=b+J['ankle'+i],y=HIP-(HIP-KNEE)*cos(a)-(KNEE-ANKLE)*cos(b);return y-ANKLE*cos(c)+min(.14*sin(c),-.24*sin(c));});
-   const low=ease('low',sitting?1:0,k),bounce=dance>=0&&!calm?abs(beat)*.05:0;body.position.y=-min(...sole)*(1-low)-(HIP-.15)*low+bounce;
-   body.rotation.x=ease('lean',sitting?0:moving?.05:0,slow);body.rotation.z=ease('roll',dance>=0?beat*.05:moving?sin(phase)*.022:0,slow);body.scale.y=1+.003*breath;
-   const neck=body.position.y+1.9*(cos(body.rotation.x)-1);head.position.set(-sin(body.rotation.z)*2.5,2.548+neck+.008*breath,sin(body.rotation.x)*2.5);
+   const low=ease('low',sitting?1:0,k),bounce=dance>=0&&!calm?abs(beat)*.05:0;body.position.y=(-min(...sole)*(1-low)-(HIP-.15)*low)*maat.lengte+bounce;
+   body.rotation.x=ease('lean',sitting?0:moving?.05:0,slow);body.rotation.z=ease('roll',dance>=0?beat*.05:moving?sin(phase)*.022:0,slow);body.scale.y=(1+.003*breath)*maat.lengte;
+   const neck=body.position.y+1.9*maat.lengte*(cos(body.rotation.x)-1),tall=maat.hoofd-.048;head.position.set(-sin(body.rotation.z)*tall,maat.hoofd+neck+.008*breath,sin(body.rotation.x)*tall);
    head.rotation.set(ease('nod',dance===0?.12+.22*max(0,beat):working?.2:0,slow)+.013*breath,.04*sway-.1*flutter,.03*sway-body.rotation.z*.5);
    const asleep=root.parent&&root.parent.matrixWorld.elements[5]<.2,blink=asleep?.05:calm?1:1-.96*max(0,1-abs((t+blinkAt)%3740-3230)/110);for(const e of kit.eyes)e.node.scale.y=e.open*blink;
    for(const o of kit.tails){o.rotation.z=flutter*.2+sway*.025+(moving&&!calm?sin(phase)*.07:0);o.rotation.x=ease('tail',moving?.12:0,slow);}
@@ -152,7 +155,7 @@ const WorldDoll=(()=>{
    return {ready:!!kit,meshes:kit?.count||0,drawCalls:kit?.meshes.length||0,triangles:kit?.triangles||0,bones:kit?.skeleton.bones.length||0,angle,phase,revision,textures:kit?.textures||0,appearance:signature?JSON.parse(signature).slice(0,2):null,limbs:[...v('hip'),...v('arm')],simple:false};
   }
   function dispose(){clear();root.removeFromParent();}
-  return {root,update,handPoint,reset,debug,dispose};
+  return {root,update,handPoint,reset,debug,dispose,/* height compared with a player */get tall(){return maat.schaal*(maat.hoofd+.62)/3.168;}};
  }
  Avatar3D.simple={create:simple};Avatar3D.create=create;
  return {create,SCALE};
