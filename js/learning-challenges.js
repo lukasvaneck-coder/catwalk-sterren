@@ -15,11 +15,11 @@ const LearningChallenges = (() => {
     }
     const list=[{label:'Een bovenkant met broek of rok (of een jurk) en schoenen',ok:complete}];
     if(theme.weather==='sun')return [...list,{label:'Een dun shirtje of een zomerjurk',ok:(shape(top,['tshirt','tank','polo','sundress'])||!!top?.tags.includes('zomer'))&&!coatIs('warm')},
-      {label:'Sandalen, slippers of sneakers',ok:shape(shoes,['sneaker','sandal','flipflop'])},{label:'Een pet of zonnehoed',ok:shape(hat,['cap','sunhat','bucket'])}];
+      {label:'Sandalen, slippers of sneakers',ok:shape(shoes,['sneaker','sandal','flipflop'])},{label:'Een pet of zonnehoed',ok:shape(hat,['cap','sunhat','bucket','crochet'])}];
     list.push({label:theme.weather==='rain'?'Een regenjas of paraplu':'Een warme trui of jas',ok:theme.weather==='rain'?shape(top,['raincoat'])||coatIs('regen')||shape(get('hand'),['umbrella']):shape(top,warm)||coatIs('warm')||theme.weather==='wind'&&!!coat&&!coatIs('zomer')},
       {label:'Een lange broek',ok:!get('dress')&&shape(bottom,long)},
       {label:theme.weather==='rain'?'Regenlaarzen':theme.weather==='snow'?'Laarzen':'Dichte schoenen',ok:shape(shoes,theme.weather==='rain'?['rainboot']:theme.weather==='snow'?['snowboot','boot']:closed)});
-    if(theme.weather==='snow')list.push({label:'Een warme muts',ok:shape(hat,['beanie','santa'])});
+    if(theme.weather==='snow')list.push({label:'Een warme muts',ok:shape(hat,['beanie','santa'])||!!hat?.knit&&hat.shape!=='crochet'});
     if(theme.weather==='wind')list.push({label:'Geen zonnehoed of paraplu: die waaien weg!',ok:!shape(hat,['sunhat','bucket','partyhat','beret'])&&!shape(get('hand'),['umbrella'])});
     return list;
   }

@@ -1,12 +1,12 @@
 /* The original illustration is the design source; the world reads the same look/outfit data. */
 const DesignMirror=(()=>{
  const views=new Map();
- function mount(host,profile,{items={},head=false,area:custom=null,beside=null,focus=''}={}){
-  let v=views.get(host.id);if(v&&v.host!==host){v.dispose();v=null;}if(v){if((v.solid?v.solid.controls:v.canvas).parentElement!==host)host.replaceChildren(v.canvas,...(v.solid?[v.solid.controls]:[]));v.profile=profile;v.items=items;v.head=head;v.custom=custom;v.beside=beside;v.solid?.setFocus(focus);v.signature='';v.start();v.layout();return v;}
+ function mount(host,profile,{items={},head=false,area:custom=null,beside=null,focus='',close=false}={}){
+  let v=views.get(host.id);if(v&&v.host!==host){v.dispose();v=null;}if(v){if((v.solid?v.solid.controls:v.canvas).parentElement!==host)host.replaceChildren(v.canvas,...(v.solid?[v.solid.controls]:[]));v.profile=profile;v.items=items;v.head=head;v.custom=custom;v.beside=beside;v.solid?.setFocus(focus,head||close);v.signature='';v.start();v.layout();return v;}
   const canvas=document.createElement('canvas');canvas.dataset.preview='2d';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',head?'Je kapsel in de oorspronkelijke tekenstijl':'Je poppetje in de oorspronkelijke tekenstijl');host.replaceChildren(canvas);host.classList.add('design-mirror');
   v={host,canvas,profile,items,head,custom,beside,signature:'',frame:0,ready:false,bounds:null};views.set(host.id,v);
   // The wardrobe has its own fitting room; every other design screen shows the star in 3D here.
-  if(host.id!=='stage'){v.solid=DesignDoll.attach(host,{changed:()=>{v.signature='';v.solid.labels();draw();}});host.append(v.solid.controls);v.solid.setFocus(focus,head);}
+  if(host.id!=='stage'){v.solid=DesignDoll.attach(host,{changed:()=>{v.signature='';v.solid.labels();draw();}});host.append(v.solid.controls);v.solid.setFocus(focus,head||close);}
   // A new player gets an ordinary card in the page instead of a full-screen mirror.
   const card=()=>host.id==='create-preview'&&!host.closest('.salon-editor');
   const area=(strip=0)=>{if(v.custom)return v.custom();const w=host.clientWidth,h=host.clientHeight;if(card())return {w,h,left:12+strip,right:w-12-strip,top:strip?60:64,bottom:h-10};const r=host.getBoundingClientRect(),salon=host.id==='create-preview',hair=host.id==='hair-3d',wardrobe=host.id==='stage';const panel=document.querySelector(hair?'.hair-studio .salon-tray':wardrobe?'#wardrobe-panel':salon?'#screen-create .options':'#design-workspace'),dock=document.querySelector(hair?'.hair-studio .salon-dock':wardrobe?'#wardrobe-dock':salon?'#screen-create .salon-dock':'.design-dock');let left=12+strip,right=w-12,top=64,bottom=dock?dock.getBoundingClientRect().top-r.top-10:h-12;

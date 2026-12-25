@@ -89,7 +89,7 @@ const DressingDoll=(()=>{
   const hairItem=get('hair')||ITEM_BY_ID.hair_lang;hairModel(r,s,head,p,hairItem,get('hat'));
   // Bands, clips and crowns rest on top of voluminous hair instead of inside it.
   r.volume=look.hairParts?HairParts.normalize(look.hairParts).top==='curls'?1.06:1:{kort:1.07,kort_krul:1.1,krullen:1.14,afro:1.27}[hairItem.shape]||1;
-  for(const slot of ['hat','ears','glasses'])if(get(slot))DressingProps.build(r,s,head,get(slot));
+  for(const slot of ['hat','ears','glasses'])if(get(slot)&&(slot!=='ears'||get('hat')?.shape!=='hood'))DressingProps.build(r,s,head,get(slot));
  }
  function mouth(head,v,item,fz){
   const m=mat(item?colour(item):'#9f4141',item?.3:.6),thick=item?1.75:1;
@@ -125,7 +125,7 @@ const DressingDoll=(()=>{
 
  /* ---------- hair ---------- */
  const RAINBOW=['#ef6f9b','#f5a34f','#f2d14c','#6cc58c','#5ba7e0','#9a78d8'];
- const HAT_COVERS=['cap','beanie','sunhat','bucket','swimcap','rainhat','bandana','witchhat','helmet','spacehelmet','santa','beret','piratehat','chefhat','hennin'];
+ const HAT_COVERS=['cap','beanie','sunhat','bucket','swimcap','rainhat','bandana','witchhat','helmet','spacehelmet','santa','beret','piratehat','chefhat','hennin','classic','slouch','fisher','flaps','fur','gnome','hood','crochet'];
  function hairModel(r,s,head,p,item,hat){
   const look=p.look,color=(HAIR_COLORS.find(h=>h.id===look.hairColor)||HAIR_COLORS[2]).c,rainbow=color==='rainbow',covered=HAT_COVERS.includes(hat?.shape),bald=hat?.shape==='swimcap';let nr=0;
   const tone=(a,rough=.45)=>mat(tint(rainbow?RAINBOW[nr++%6]:color,a),rough),fixed={hair:tone(-.18),light:tone(-.055)},hair=()=>rainbow?tone(-.1):fixed.hair,light=()=>rainbow?tone(-.03):fixed.light,ties=mat('#f595be',.42),gold=mat('#ffca55',.3,.22);
@@ -179,7 +179,7 @@ const DressingDoll=(()=>{
   }
   function filler(cx,cy,cz,rx,ry,rz,face=true){const tuck=covered&&face&&hat.shape!=='spacehelmet';surface(head,mat(rainbow?RAINBOW[5]:tint(color,-.32),.7),48,20,(u,v)=>{const phi=u*TAU,front=Math.max(0,cos(phi)),open=Math.abs(phi>PI?phi-TAU:phi),e=clamp((open-Math.asin(Math.min(1,.64/rx))+.04)/.25),limit=face?mix(Math.acos(clamp((.38-cy)/ry)),2.5,e*e*(3-2*e)):PI,t=v*limit,q=tuck?clamp((cy+ry*cos(t)+.1)/.3):0;return [mix(cx+rx*sin(t)*sin(phi),.59*sin(t)*sin(phi),q),mix(cy+ry*cos(t),.02+.66*cos(t),q),mix(cz+rz*sin(t)*cos(phi),-.04+.56*sin(t)*cos(phi),q)];});}
   function fringe(kind){
-   if(kind==='curls'){const places=[];for(let row=0;row<2;row++)for(let i=0;i<9;i++){const f=(i/8-.5)*1.75,t=.92+row*.24;places.push({at:[.62*sin(t)*sin(f),.71*cos(t),.61*sin(t)*cos(f)-.02],turn:[i*1.7,i*2.1+row,i],size:1+.2*(i%2),color:new T.Color(rainbow?RAINBOW[i%6]:tint(color,-.17+.06*(i%3)))});}many(head,mat('#fff',.5),coil(.068),places);return;}
+   if(kind==='curls'){const places=[],hood=hat?.shape==='hood',low=covered&&!['beret','hennin','spacehelmet'].includes(hat.shape);/* under a brim the curls start lower */for(let row=0;row<2;row++)for(let i=0;i<9;i++){const f=(i/8-.5)*(hood?1.45:1.75),t=hood?1.1+row*.15:low?1.2+row*.1:.92+row*.24;places.push({at:[.62*sin(t)*sin(f),.71*cos(t),.61*sin(t)*cos(f)-.02],turn:[i*1.7,i*2.1+row,i],size:1+.2*(i%2),color:new T.Color(rainbow?RAINBOW[i%6]:tint(color,-.17+.06*(i%3)))});}many(head,mat('#fff',.5),coil(.068),places);return;}
    const swept=kind==='swept',end=u=>swept?1.0+.42*u**.8-.2*exp(-((u-1)**2)/.004):1.262+.018*sin(u*38)+.03*cos((u-.5)*3);
    surface(head,mat('#fff',.47),96,20,(u,v)=>{const lean=swept?.5*(1-v):0,phi=(u-.5)*(swept?1.95:1.86)-lean,t=mix(swept?.35:.42,end(u),v),ridge=sin(u*78+(swept?v*7:0)),k=1.012+.012*ridge+.032*sin(PI*v*.62);return [.622*sin(t)*sin(phi)*k,.018+.7*cos(t)*k,.6*sin(t)*cos(phi)*k-.022,hue(u).multiplyScalar(.95+.1*ridge+.05*sin(u*31))];},false).name='hair-fringe';
   }
@@ -189,6 +189,11 @@ const DressingDoll=(()=>{
   }
   const topBuns=(kind)=>{for(const side of sides){const x=side*(covered?.63:.484),y=covered?.12:.523,z=covered?-.2:-.119;if(kind==='puffs'){filler(x*1.15,y+.03,z,.25,.25,.25,false);curls(x*1.15,y+.03,z,.29,.29,.29,58,.062,{face:false,tight:true});oval(head,ties,x*.93,y-.13,z,.15,.07,.15);}else bun(x,y,z,side*(covered?-1.5:-.81),covered?.86:1,true);}};
   if(bald)return;
+  // A knitted hood goes around the whole head: long hair, tails and buns are tucked inside, only the fringe shows.
+  if(hat?.shape==='hood'){
+   const own=look.hairParts&&HairParts.normalize(look.hairParts),front=own?own.front==='open'?null:own.front:['kort_krul','krullen','afro'].includes(item.shape)?'curls':/_pony$/.test(item.shape)?'fringe':null;
+   cap({wisps:!front&&(own?own.left!=='none'||own.right!=='none':item.shape!=='kort')});if(front)fringe(front);return;
+  }
   if(look.hairParts){
    const h=HairParts.normalize(look.hairParts);cap({wisps:h.left==='none'&&h.right==='none'?false:h.front==='open'});if(h.front!=='open')fringe(h.front);
    for(const [key,side] of [['left',-1],['right',1]]){const id=h[key];
@@ -428,7 +433,8 @@ const DressingDoll=(()=>{
    r.skinColor=(SKINS.find(k=>k.id===p.look.skin)||SKINS[1]).c;r.taken={neck:!!get('neck')||!!get('apron'),waist:!!get('waist')||!!get('apron')};
    part('body',key(r.skinColor,r.taken,all(BODY)),s=>{r.coat=DressingCoat.plan(get('coat'));bodyModel(r,s,p,get);if(r.coat)DressingCoat.build(r,s,get('coat'));});
    part('head',key({...p.look,build:0},all(FACE)),s=>headModel(r,s,p,get));
-   part('worn',key(all(WORN),all(['top','bottom','dress','coat'])),s=>{for(const slot of WORN)if(get(slot))DressingProps.build(r,s,slot==='back'&&(get('bag')?.shape==='backpack'||get('bag')?.bag?.handle==='back')?'behind':null,get(slot));});
+   r.hood=get('hat')?.shape==='hood';
+   part('worn',key(all(WORN),r.hood&&!!get('neck'),all(['top','bottom','dress','coat'])),s=>{for(const slot of WORN)if(get(slot))DressingProps.build(r,s,slot==='back'&&(get('bag')?.shape==='backpack'||get('bag')?.bag?.handle==='back')?'behind':null,get(slot));});
    part('hand',key(get('hand')),s=>{if(get('hand'))DressingProps.build(r,s,null,get('hand'));});
    part('pet',key(get('pet')),s=>{if(get('pet'))DressingProps.build(r,s,null,get('pet'));});
    body.scale.x=.88+Math.max(0,Math.min(100,typeof p.look.build==='number'?p.look.build:40))*.003;return rebuilt;

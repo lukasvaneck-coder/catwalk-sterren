@@ -170,6 +170,8 @@ const Avatar = (() => {
     const x0 = Math.floor(ox / 24) * 24 - 24, y0 = Math.floor(oy / 24) * 24 - 24, x1 = ox + w + 24, y1 = oy + h + 24;
     switch (d.pattern) {
       case 'stripes': for (let y = y0; y < y1; y += 18) g.fillRect(x0, y, x1 - x0, 8); break;
+      case 'pinstripe': for (let y = y0; y < y1; y += 9) g.fillRect(x0, y, x1 - x0, 2.6); break;
+      case 'snow': g.lineWidth = 1.5; g.lineCap = 'round'; for (let y = y0; y < y1; y += 22) for (let x = x0; x < x1; x += 22) { const X = x + (y / 22 % 2) * 11; for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI, u = Math.cos(a), v = Math.sin(a); g.beginPath(); g.moveTo(X - u * 6, y - v * 6); g.lineTo(X + u * 6, y + v * 6); g.stroke(); for (const s of [-1, 1]) { g.beginPath(); g.arc(X + s * u * 6, y + s * v * 6, 1.5, 0, 7); g.fill(); } } } break;
       case 'dots': for (let y = y0; y < y1; y += 15) for (let x = x0; x < x1; x += 15) { g.beginPath(); g.arc(x + (y / 15 % 2) * 7, y, 3, 0, 7); g.fill(); } break;
       case 'hearts': for (let y = y0; y < y1; y += 20) for (let x = x0; x < x1; x += 20) { heartPath(g, x + (y / 20 % 2) * 10, y, 4.5); g.fill(); } break;
       case 'stars': for (let y = y0; y < y1; y += 22) for (let x = x0; x < x1; x += 22) { starPath(g, x + (y / 22 % 2) * 11, y, 5.5); g.fill(); } break;
@@ -435,7 +437,7 @@ const Avatar = (() => {
       ctx.beginPath();for(let i=0;i<=64;i++){const a=i/64*Math.PI*2,y=Math.sin(a)*ry,x=Math.cos(a)*rx*FaceFeatures.jaw(look.face,-y/ry*.27);i?ctx.lineTo(cx+x,cy+y):ctx.moveTo(cx+x,cy+y);}ctx.closePath();clayFill(ctx,skin,x0,y0,x1,y1);
       const ux=rx/.25,uy=ry/.27;FaceFeatures.paint(ctx,look,eye,x=>cx+x*ux,y=>cy-y*uy,ux,uy,{nose:true});ctx.restore();
     }
-    if (!o.noHair) { if(look.hairParts)HairParts.paint(ctx,look,'cap');else drawLayer(ctx, h + 'hair', hairDesign(look)); }
+    if (!o.noHair) { ctx.save(); if (o.hat) ctx.clip(o.hat); if(look.hairParts)HairParts.paint(ctx,look,'cap');else drawLayer(ctx, h + 'hair', hairDesign(look)); ctx.restore(); }
   }
 
   /* ---------- accessoires ---------- */
@@ -709,6 +711,7 @@ const Avatar = (() => {
   const ACC = { waist:WAIST, apron:APRONS, back: BACK, hat: HATS, glasses: GLASSES, ears: EARS, neck: NECKS, hand: HAND, pet: PETS, mk_eyes: MAKEUP, mk_lips: MAKEUP, mk_blush: MAKEUP, mk_face: MAKEUP };
   function drawAcc(ctx, it, geo) {
     if (!it) return null;
+    if (it.knit) return KnitArt[it.cat === 'hat' ? 'hat' : 'scarf'](ctx, it, geo);
     const fn = ACC[it.cat] && ACC[it.cat][it.shape];
     if (!fn) return null;
     ctx.save(); const b = fn(ctx, it, geo); ctx.restore(); return b;
@@ -732,8 +735,10 @@ const Avatar = (() => {
     if (back && BACK[back.shape]) drawAcc(ctx, back, geo) || null;
     if (bagOf(bag)?.back) { ctx.save(); bagOf(bag).back(ctx, bag, geo); ctx.restore(); }
     // 2. hoofd (boven de nek), daarna kleding eroverheen zodat kragen de hals bedekken
-    if(look.hairParts)HairParts.paint(ctx,look,'back');
-    drawHead(ctx, geo, look);
+    // Een eigen muts houdt het haar binnen; in de knuffelkap past zelfs je lange haar helemaal.
+    const tucked = KnitArt.hairClip(get('hat'), geo), hood = !!tucked && get('hat').shape === 'hood';
+    if(look.hairParts&&!hood)HairParts.paint(ctx,look,'back');
+    drawHead(ctx, geo, look, { hat: tucked });
     // 3. het lijf: schaal voor het postuur
     const sx = buildScale(look.build);
     ctx.save(); ctx.translate(200, 0); ctx.scale(sx, 1); ctx.translate(-200, 0);
@@ -767,18 +772,21 @@ const Avatar = (() => {
     drawAcc(ctx,get('apron'),geo);
     drawAcc(ctx,get('waist'),geo);
     // 4. haar dat over de schouders valt
-    if(look.hairParts)HairParts.paint(ctx,look,'sides');else drawLayer(ctx, `H${hi}_low`, hairDesign(look));
+    if (!hood) { if(look.hairParts)HairParts.paint(ctx,look,'sides');else drawLayer(ctx, `H${hi}_low`, hairDesign(look)); }
 
     // 5. voor het lijf
     if (back && BACK_FRONT[back.shape]) { ctx.save(); BACK_FRONT[back.shape](ctx, back, geo); ctx.restore(); }
-    drawAcc(ctx, get('neck'), geo);
+    // Over een knuffelkap komt je sjaal als laatste.
+    const wrapped = hood && get('neck')?.knit;
+    if (!wrapped) drawAcc(ctx, get('neck'), geo);
     if (bagOf(bag)?.front) { ctx.save(); bagOf(bag).front(ctx, bag, geo); ctx.restore(); }
     drawAcc(ctx, get('hand'), geo);
     // 6. make-up, bril, hoedje, huisdier
     ['mk_blush', 'mk_eyes', 'mk_lips', 'mk_face'].forEach(s => drawAcc(ctx, get(s), geo));
-    drawAcc(ctx, get('ears'), geo);
+    if (!hood) drawAcc(ctx, get('ears'), geo);
     drawAcc(ctx, get('glasses'), geo);
     drawAcc(ctx, get('hat'), geo);
+    if (wrapped) { ctx.save(); ctx.translate(0, 6); drawAcc(ctx, get('neck'), geo); ctx.restore(); }
     drawAcc(ctx, get('pet'), geo);
     if (cache.size > 80) cache.delete(cache.keys().next().value);
     cache.set(key, c);
@@ -788,6 +796,7 @@ const Avatar = (() => {
   /* ---------- miniatuur van één item ---------- */
   function drawThumbInto(target, item, look) {
     if(item.bag){BagArt.icon(target,item);return;}
+    if(item.knit){KnitArt.icon(target,item);return;}
     if(item.cat==='hair')look={...look,hairParts:null};
     const c = mk(F, CH), ctx = c.getContext('2d');
     ctx.translate(0, TOP);
