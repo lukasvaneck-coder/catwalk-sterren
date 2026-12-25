@@ -65,11 +65,14 @@ body.in-world { overflow:hidden; }
 .town-quest-progress { display:flex; gap:12px; align-items:center; }
 .town-quest-progress progress { width:100%; accent-color:var(--mint-d); }
 .town-earned { border-radius:15px; padding:15px; background:var(--gold); color:var(--ink2); font-weight:bold; }
+#village-weather[hidden] { display:none!important; }
 @media(max-width:760px) {
   .in-world .village-hud { left:auto; gap:0; }
   .in-world .village-hud > div:not(.town-hud-buttons) { display:none; }
   .in-world .village-hud .town-hud-buttons { display:flex; gap:6px; }
   .in-world .village-hud .btn { font-size:12px; padding:8px 10px; }
+  .in-world #village-weather { min-width:44px; font-size:19px; }
+  .in-world #village-weather span { display:none; }
   .in-world .world-menu>.world-menu-toggle { padding:8px 12px; font-size:12px; }
   .in-world .world-bottom { display:flex; flex-direction:column-reverse; padding:8px; gap:7px; border-radius:19px; }
   .in-world .world-controls { display:flex; justify-content:center; gap:10px; }
@@ -85,6 +88,7 @@ body.in-world { overflow:hidden; }
   .town-minimap { position:static; max-height:220px; }
   .town-dialog .village-destinations { display:grid; }
 }
+@media(max-width:350px){.in-world .village-hud .town-hud-buttons{gap:4px}.in-world .village-hud .btn{padding:8px 5px}}
 @media(max-height:470px) and (orientation:landscape){
   .in-world .world-bottom { flex-direction:row; padding:7px; }
   .in-world .world-controls { gap:5px; }.in-world .walk-key { width:42px; height:42px; }

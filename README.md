@@ -115,6 +115,8 @@ Het dorp volgt de datum van het apparaat: winter vanaf 1 december, lente vanaf 1
 
 Een ander seizoen bekijken kan met `?seizoen=winter`, `lente`, `zomer` of `herfst` achter het adres. Bij verminderde beweging blijft de aankleding staan, maar valt er niets uit de lucht.
 
+In de winter en de lente staat er bovenin het dorp een weerknop (op de telefoon alleen het wolkje) die vallende sneeuw of regen uit- en aanzet. Het pak sneeuw en de plassen blijven liggen. De keuze wordt per apparaat onthouden.
+
 Kleuren en datumregels staan in `js/seasons.js`, het sneeuwdek, de aankleding en het weer in `js/village-seasons.js`. Controle: `node tools/test-seasons.js` en in de browser `tools/test-seizoenen-3d.js`.
 
 ## Thuis koken en boodschappen doen

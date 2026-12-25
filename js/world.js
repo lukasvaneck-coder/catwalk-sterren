@@ -25,7 +25,7 @@ const World = (() => {
     $('#world-menu-toggle').onclick=()=>setMenu(!menu.classList.contains('is-open'));
     menu.onclick=e=>{if(e.target.closest('.world-top button'))setMenu(false);};
     $('#world').innerHTML=`<div class="village-viewport" id="village-viewport">
-      <div class="village-hud"><div><small>${S.icoon} ${S.naam.toUpperCase()} IN HET DORP</small><strong id="village-region">Modeplein</strong></div><div class="town-hud-buttons"><button class="btn ghost sm" id="village-journal" type="button">📖 Dorpsboek</button><button class="btn ghost sm" id="village-overview" type="button">🗺️ Kaart</button></div></div>
+      <div class="village-hud"><div><small>${S.icoon} ${S.naam.toUpperCase()} IN HET DORP</small><strong id="village-region">Modeplein</strong></div><div class="town-hud-buttons"><button class="btn ghost sm" id="village-weather" type="button" hidden></button><button class="btn ghost sm" id="village-journal" type="button">📖 Dorpsboek</button><button class="btn ghost sm" id="village-overview" type="button">🗺️ Kaart</button></div></div>
       <div id="village-3d" class="village-3d"></div>
       <div class="village-plane village-targets" id="village-plane">
         ${HOUSES.map(h=>`<button class="village-door" data-house="${h.id}" type="button" aria-label="Loop naar ${h.name}"></button>`).join('')}
@@ -38,10 +38,14 @@ const World = (() => {
     document.querySelectorAll('[data-house]').forEach(b=>b.onclick=()=>goTo('house',b.dataset.house));
     document.querySelectorAll('[data-npc]').forEach(b=>b.onclick=()=>goTo('npc',b.dataset.npc));
     document.querySelectorAll('[data-node]').forEach(b=>b.onclick=()=>goTo('node',b.dataset.node));
-    $('#village-overview').onclick=openMap;$('#village-journal').onclick=()=>openJournal();
+    weatherButton();$('#village-overview').onclick=openMap;$('#village-journal').onclick=()=>openJournal();
     $('#village-3d').onclick=e=>{if(blocked())return;const hit=World3D.hitTest(e.clientX,e.clientY);if(hit){goTo(hit.kind,hit.id);return;}const point=World3D.floorPoint(e.clientX,e.clientY);if(point&&R.walkable(point.x,point.y))go(point);};
     document.querySelectorAll('.walk-key').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);cancelRoute();keys.add(b.dataset.key);};['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys.delete(b.dataset.key)));});
     $('#town-dialog').addEventListener('close',()=>keys.clear());refreshNodes();World3D.attach($('#village-3d'));
+  }
+  function weatherButton(){
+    const b=$('#village-weather'),toon=n=>{b.hidden=!n;if(!n)return;b.innerHTML=`${n.aan?n.icoon:'⛅'}<span> ${n.naam} ${n.aan?'aan':'uit'}</span>`;b.setAttribute('aria-label',`${n.naam} ${n.aan?'uitzetten':'aanzetten'}`);b.title=b.getAttribute('aria-label');};
+    toon(VillageSeasons.neerslag());b.onclick=()=>{const n=VillageSeasons.wisselNeerslag();toon(n);Sound.play('klik');if(n)cb.toast?.(n.aan?n.begint:n.stopt);};
   }
   function refreshNodes(){
     R.NODES.forEach(n=>{const b=$(`[data-node="${n.id}"]`),done=P.town.collected.includes(n.id);b.classList.toggle('done',done);b.hidden=done&&n.kind==='buttons';b.querySelector('span').textContent=done?'🌸':n.icon;});
@@ -80,8 +84,8 @@ const World = (() => {
     World3D.update(P,{pos,moving,facing,path});updateHud();if(arrived)activate(arrived);if(active)frame=requestAnimationFrame(tick);
   }
   function updateHud(){
-    const t=nearby(),key=t?`${t.kind}_${t.id}_${P.town.collected.includes(t.id)}`:'none';
-    if(key!==actionKey){actionKey=key;const label=t&&(t.kind==='house'?`${t.icon} Naar binnen`:t.kind==='npc'?`💬 Praat met ${t.name}`:t.id.startsWith('garden')?'💧 Bloemen water geven':'🧵 Knoop oprapen');els.action.innerHTML=t?`<button class="btn" id="world-enter" type="button">${label}<small>${t.kind==='house'?t.name:''}</small></button>`:`<p>${S.groet}</p>`;if(t)$('#world-enter').onclick=()=>activate(t);document.querySelectorAll('.village-door').forEach(b=>b.classList.toggle('nearby',t?.id===b.dataset.house));}
+    const t=nearby(),weer=VillageSeasons.neerslag(),key=t?`${t.kind}_${t.id}_${P.town.collected.includes(t.id)}`:`none_${weer?.aan}`;
+    if(key!==actionKey){actionKey=key;const label=t&&(t.kind==='house'?`${t.icon} Naar binnen`:t.kind==='npc'?`💬 Praat met ${t.name}`:t.id.startsWith('garden')?'💧 Bloemen water geven':'🧵 Knoop oprapen');els.action.innerHTML=t?`<button class="btn" id="world-enter" type="button">${label}<small>${t.kind==='house'?t.name:''}</small></button>`:`<p>${weer&&!weer.aan?weer.droog:S.groet}</p>`;if(t)$('#world-enter').onclick=()=>activate(t);document.querySelectorAll('.village-door').forEach(b=>b.classList.toggle('nearby',t?.id===b.dataset.house));}
     const destination=goal&&target(goal.kind,goal.id);
     const status=destination?`👣 Onderweg naar ${destination.name}`:t?t.name:'Tik op een pad · of kies een plek op de kaart';
     const region=pos.y>2330?'Thuisbuurt':pos.y>1190*R.SCALE?(pos.x>1330*R.SCALE?'Feestbuurt':'Wandelpark'):pos.x>1370*R.SCALE?'Speelbuurt':'Modeplein';

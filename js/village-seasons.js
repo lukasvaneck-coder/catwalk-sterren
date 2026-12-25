@@ -148,11 +148,22 @@ void main(){
   wolk=new T.Points(geo,stof);wolk.name='weer';wolk.frustumCulled=false;wolk.renderOrder=5;wolk.raycast=()=>{};wolk.userData.zon=licht.intensity;scene.add(wolk);
  }
  // Lentebuien komen en gaan; de andere seizoenen hebben altijd iets in de lucht.
- const bui=t=>SOORT===1?Math.max(0,Math.min(1,Math.sin(t*TAU/52+.6)*2.2+.35)):1;
+ let fase=.6;const bui=t=>SOORT===1?Math.max(0,Math.min(1,Math.sin(t*TAU/52+fase)*2.2+.35)):1;
+ // Sneeuw en regen kan de speler zelf stilzetten; de keuze blijft op dit apparaat bewaard.
+ const SLEUTEL='catwalk-sterren-neerslag',NEERSLAG=[{naam:'Sneeuw',icoon:'🌨️',begint:'Het begint te sneeuwen! ❄️',stopt:'Het stopt met sneeuwen. ⛅',droog:'Wat een pak sneeuw! Lekker wandelen ⛄'},{naam:'Regen',icoon:'🌧️',begint:'Daar komt een buitje aan! ☔',stopt:'Het blijft lekker droog. ⛅',droog:'Lekker droog! Alles staat in bloei 🌷'}][SOORT]||null;
+ let aan=true;try{aan=localStorage.getItem(SLEUTEL)!=='uit';}catch(e){/* geen opslag */}
+ let sterkte=!NEERSLAG||aan?1:0,vorige=0;
+ const neerslag=()=>NEERSLAG&&!rustig.matches?{...NEERSLAG,aan}:null;
+ function wisselNeerslag(){
+  aan=!aan;try{localStorage.setItem(SLEUTEL,aan?'aan':'uit');}catch(e){/* geen opslag */}
+  if(aan)fase=-.16-performance.now()/1000*TAU/52; // een nieuwe bui begint meteen
+  return neerslag();
+ }
  function tik(midden,pixelsPerEenheid){
-  if(!wolk)return;const u=wolk.material.uniforms,t=performance.now()/1000,k=rustig.matches?0:bui(t);
+  if(!wolk)return;const u=wolk.material.uniforms,t=performance.now()/1000,stap=Math.min(t-vorige,.1)/1.5;vorige=t;
+  if(NEERSLAG)sterkte=Math.max(0,Math.min(1,sterkte+(aan?stap:-stap)));const k=rustig.matches?0:bui(t)*sterkte;
   wolk.visible=k>0;u.tijd.value=t;u.midden.value.copy(midden);u.px.value=pixelsPerEenheid;u.kracht.value=k;
   if(SOORT===1)zon.intensity=wolk.userData.zon*(1-.3*k);
  }
- return {S,winter,kaal,sneeuwmateriaal,boom,dak,ijspegels,perk,aankleding,weer,tik,debug:()=>({seizoen:S.id,deeltjes:wolk?.visible?AANTAL:0,kracht:wolk?.material.uniforms.kracht.value})};
+ return {S,winter,kaal,sneeuwmateriaal,boom,dak,ijspegels,perk,aankleding,weer,tik,neerslag,wisselNeerslag,debug:()=>({seizoen:S.id,deeltjes:wolk?.visible?AANTAL:0,kracht:wolk?.material.uniforms.kracht.value})};
 })();
