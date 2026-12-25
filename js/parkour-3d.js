@@ -64,9 +64,9 @@ const Parkour3D=(()=>{
    const a=new Float32Array(240*3);for(let i=0;i<240;i++){a[i*3]=(i*1.37)%10-5;a[i*3+1]=(i*.23)%5;a[i*3+2]=(i*.79)%8-4;}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(a,3));geometry.add(geo);const m=new T.PointsMaterial({color:'#e4f3fa',size:.035,transparent:true,opacity:.65});materials.set('rain',m);rain=new T.Points(geo,m);scene.add(rain);
   }
  }
- function mount(el,s,profiles,onLost){dispose();canvas=el;lost=false;previous=[];
-  try{renderer=new T.WebGLRenderer({canvas:el,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;camera=new T.OrthographicCamera(-5,5,4,-4,.1,80);build(s,profiles);observer=new ResizeObserver(resize);observer.observe(el);resize();const mounted=renderer;
-   el.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer!==mounted)return;lost=true;onLost();});el.addEventListener('webglcontextrestored',()=>{if(renderer!==mounted)return;lost=false;resize();});return true;
+ function mount(el,s,profiles,onLost){dispose();lost=false;previous=[];
+  try{renderer=Render3D.open({vervang:el});el=canvas=renderer.domElement;renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));camera=new T.OrthographicCamera(-5,5,4,-4,.1,80);build(s,profiles);observer=new ResizeObserver(resize);observer.observe(el);resize();const mounted=renderer;
+   el.addEventListener('webglcontextlost',()=>{if(renderer!==mounted)return;lost=true;onLost();});el.addEventListener('webglcontextrestored',()=>{if(renderer!==mounted)return;lost=false;resize();});return true;
   }catch(e){dispose();return false;}
  }
  function resize(){if(!renderer||!canvas)return;const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);const aspect=w/h,half=Math.max(3,2.6/aspect);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();}
@@ -81,7 +81,7 @@ const Parkour3D=(()=>{
   if(rain){rain.position.set(x,0,z);const a=rain.geometry.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,5-((s.time*3+i*.23)%5));a.needsUpdate=true;}
   renderer.render(scene,camera);
  }
- function dispose(){observer?.disconnect();actors.forEach(a=>a.doll.dispose());actors=[];geometry.forEach(g=>g.dispose());geometry.clear();materials.forEach(m=>m.dispose());materials.clear();const old=renderer;renderer=null;old?.dispose();old?.forceContextLoss();scene=null;rain=null;state=null;}
+ function dispose(){observer?.disconnect();actors.forEach(a=>a.doll.dispose());actors=[];geometry.forEach(g=>g.dispose());geometry.clear();materials.forEach(m=>m.dispose());materials.clear();const old=renderer;renderer=null;if(old)Render3D.sluit(old);scene=null;rain=null;state=null;}
  function debug(){return {ready:!!renderer&&!lost,lost,course:state?.course.id,actors:actors.map(a=>a.doll.debug()),cars:cars.map(c=>c.mesh.position.toArray()),flagsVisible:flags.filter(f=>f.g.visible).length,camera:camera?.position.toArray(),drawCalls:renderer?.info.render.calls};}
  return {mount,draw,resize,dispose,debug};
 })();

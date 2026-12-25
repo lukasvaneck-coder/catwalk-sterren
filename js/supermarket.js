@@ -12,9 +12,11 @@ const Supermarket=(()=>{
   let position={x:0,z:2.5},path=[],destination=null;
   const materials=new Map();
   function box(parent,w,h,d,color,x=0,y=0,z=0){if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.85}));const m=new T.Mesh(new T.BoxGeometry(w,h,d),materials.get(color));m.position.set(x,y,z);parent.add(m);return m;}
+  function leen(){
+    lost=false;renderer=Render3D.open();renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    renderer.domElement.addEventListener('webglcontextlost',()=>{lost=true;});renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;last=performance.now();});
+  }
   function makeScene(){
-    renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;
-    renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;});renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;last=performance.now();});
     scene=new T.Scene();scene.background=new T.Color('#cfe2d7');scene.add(new T.HemisphereLight('#fff6dd','#88a397',2.5));const sun=new T.DirectionalLight('#fff5df',2.5);sun.position.set(-4,10,6);scene.add(sun);
     camera=new T.OrthographicCamera(-6,6,5,-5,.1,60);camera.position.set(9,13,16);camera.lookAt(0,.2,0);
     box(scene,10,.25,7.6,'#91b5a2',0,-.16,0);
@@ -75,8 +77,8 @@ const Supermarket=(()=>{
     avatar.update(profile,new T.Vector3(position.x,.04,position.z),{moving:!!path.length&&!dialog&&!document.hidden&&!lost,carrying:basket.visible,now});basket.position.copy(avatar.handPoint()).add(new T.Vector3(0,-.23,0));basket.rotation.y=avatar.root.rotation.y;marker.visible=!!path.length;if(path.length){const p=path[path.length-1];marker.position.set(p.x,.05,p.z);}if(!lost){if(typeof MobilePlayfield!=='undefined')MobilePlayfield.frame(camera,avatar.root.position,host);renderer.render(scene,camera);}frame=requestAnimationFrame(tick);
   }
   function html(){return `<section class="market-play"><p id="market-list"></p><div id="market-3d" role="group" aria-label="Supermarkt: tik op een schap of op de vloer"></div><div class="market-actions"><button class="btn mint" id="market-cart">🧺 Naar de kassa</button><details><summary aria-label="Kies een schap">🛍️</summary><div>${shelves.map(s=>`<button class="btn ghost" data-shelf="${s.id}">${s.name}</button>`).join('')}</div></details></div></section>`;}
-  function mount(p,callbacks){unmount();profile=p;cb=callbacks;host=document.querySelector('#market-3d');if(!renderer)makeScene();avatar.reset();position={x:0,z:2.5};path=[];destination=null;host.append(renderer.domElement);host.addEventListener('click',tap);observer=new ResizeObserver(resize);observer.observe(host);resize();document.querySelector('#market-cart').onclick=()=>go('checkout');document.querySelectorAll('[data-shelf]').forEach(b=>b.onclick=()=>{b.closest('details').open=false;go(b.dataset.shelf);});refresh();last=performance.now();frame=requestAnimationFrame(tick);}
-  function unmount(){cancelAnimationFrame(frame);observer?.disconnect();host?.removeEventListener('click',tap);closeDialog();host=null;path=[];destination=null;}
+  function mount(p,callbacks){unmount();profile=p;cb=callbacks;host=document.querySelector('#market-3d');if(!scene)makeScene();try{leen();}catch(e){console.warn('3D-supermarkt',e);lost=true;Render3D.melding(host);return;}avatar.reset();position={x:0,z:2.5};path=[];destination=null;host.append(renderer.domElement);host.addEventListener('click',tap);observer=new ResizeObserver(resize);observer.observe(host);resize();document.querySelector('#market-cart').onclick=()=>go('checkout');document.querySelectorAll('[data-shelf]').forEach(b=>b.onclick=()=>{b.closest('details').open=false;go(b.dataset.shelf);});refresh();last=performance.now();frame=requestAnimationFrame(tick);}
+  function unmount(){cancelAnimationFrame(frame);observer?.disconnect();host?.removeEventListener('click',tap);closeDialog();if(renderer)Render3D.sluit(renderer);renderer=null;host=null;path=[];destination=null;}
   function debug(){return {webgl:!!renderer,avatarReady:avatar?.debug().ready,avatar:avatar?.debug(),contextLost:lost,position:{...position},moving:!!path.length,camera:camera?.type};}
   function screenPoint(id){const s=shelves.find(s=>s.id===id),v=new T.Vector3(s.x,.9,s.z).project(camera),b=host.getBoundingClientRect();return {x:b.left+(v.x+1)*b.width/2,y:b.top+(1-v.y)*b.height/2};}
   return {html,mount,unmount,debug,screenPoint};

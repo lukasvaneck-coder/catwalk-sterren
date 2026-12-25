@@ -54,7 +54,7 @@ const Speeltuin3D=(()=>{
   }
   resize();
  }
- function mount(el,s,p,onLost){dispose();canvas=el;profile=p;state=s;lost=false;aim={x:0,d:.52};try{renderer=new T.WebGLRenderer({canvas:el,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;camera=new T.OrthographicCamera(-4,4,4,-4,.1,150);build(s);observer=new ResizeObserver(resize);observer.observe(el);resize();const current=renderer;el.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer!==current)return;lost=true;onLost();});el.addEventListener('webglcontextrestored',()=>{if(renderer!==current)return;lost=false;resize();});return true;}catch(e){dispose();return false;}}
+ function mount(el,s,p,onLost){dispose();profile=p;state=s;lost=false;aim={x:0,d:.52};try{renderer=Render3D.open({vervang:el});el=canvas=renderer.domElement;renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));camera=new T.OrthographicCamera(-4,4,4,-4,.1,150);build(s);observer=new ResizeObserver(resize);observer.observe(el);resize();const current=renderer;el.addEventListener('webglcontextlost',()=>{if(renderer!==current)return;lost=true;onLost();});el.addEventListener('webglcontextrestored',()=>{if(renderer!==current)return;lost=false;resize();});return true;}catch(e){dispose();return false;}}
  function resize(){if(!renderer||!canvas)return;const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);const aspect=w/h,minWidth=phase==='maze'?state.cols+1.3:phase==='ballenbak'?8:5.4,half=Math.max(3.1,minWidth/2/aspect);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();}
  function setCamera(x,y,z,dx=0,dy=6,dz=10){camera.position.set(x+dx,y+dy,z+dz);camera.lookAt(x,y,z);}
  function syncStars(list,height){while(stars.length<list.length)stars.push(makeStar());stars.forEach((node,i)=>{const st=list[i];node.visible=!!st&&!st.got;if(st){node.position.set(st.x/100,height(st),0);node.rotation.y=Math.sin(state.time*2)*.3;}});}
@@ -87,7 +87,7 @@ const Speeltuin3D=(()=>{
     const dx=e.clientX-start.x,dy=e.clientY-start.y;let vx=dx,vy=dy;if(Math.hypot(dx,dy)<18){const hit=ray(e).intersectObjects(pickables)[0];if(!hit){start=null;return;}vx=hit.object.userData.cell.c-s.player.c;vy=hit.object.userData.cell.r-s.player.r;}if(vx||vy)KlimrekRules.queue(s,Math.abs(vx)>Math.abs(vy)?vx>0?'right':'left':vy>0?'down':'up');
    }start=null;},{signal});el.addEventListener('pointercancel',()=>start=null,{signal});
  }
- function dispose(){observer?.disconnect();clear();const old=renderer;renderer=null;old?.dispose();old?.forceContextLoss();scene=null;}
+ function dispose(){observer?.disconnect();clear();const old=renderer;renderer=null;if(old)Render3D.sluit(old);scene=null;}
  function project(x,y,z){const v=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return {x:r.x+(v.x+1)*r.width/2,y:r.y+(1-v.y)*r.height/2};}
  return {mount,draw,resize,dispose,bind,press,project,debug:()=>({ready:!!renderer&&!lost,lost,phase,avatar:avatar?.d.debug(),people:people.map(p=>p.d.debug()),drawCalls:renderer?.info.render.calls,aim:{...aim}})};
 })();

@@ -101,6 +101,8 @@ const Speeltuin = (() => {
       </div>
       <div id="st-result" role="status"></div>`;
     $('#st-back').onclick = lobby; $('#st-pause').onclick = () => setPaused(!paused); $('#st-resume').onclick = () => setPaused(false);
+    // Eerst het 3D-beeld: dat neemt de plek van #st-canvas in, en daar horen de luisteraars op.
+    if(!Speeltuin3D.mount($('#st-canvas'),state,profile,()=>setPaused(true))){lobby();const message=document.createElement('p');message.setAttribute('role','alert');message.textContent='Het 3D-speelveld kon niet starten. Probeer het spel opnieuw.';$('#speeltuin').prepend(message);return;}
     listeners = new AbortController(); const signal = listeners.signal;
     const press = e => { e?.preventDefault(); if (paused) return; if(game==='ballenbak')Speeltuin3D.press(state);else if (A) A.press(state); else if (R.press(state) && game === 'springbaan') Sound.play('klik'); };
     // pointerdown (niet click): een tweede vinger werkt terwijl de andere een pijl vasthoudt
@@ -115,7 +117,6 @@ const Speeltuin = (() => {
     if(game==='trampoline'||game==='klimrek'){
       const pad=$('.st-controls .pk-arrows');if(pad){pad.outerHTML='<div id="st-stick" class="touch-stick" role="group" aria-label="Stuurknop: sleep om te bewegen"><span></span></div>';TouchControls.stick($('#st-stick'),keys,signal,()=>!paused);}
     }
-    if(!Speeltuin3D.mount($('#st-canvas'),state,profile,()=>setPaused(true))){lobby();const message=document.createElement('p');message.setAttribute('role','alert');message.textContent='Het 3D-speelveld kon niet starten. Probeer het spel opnieuw.';$('#speeltuin').prepend(message);return;}
     observer?.disconnect();
     observer = new ResizeObserver(() => { if (state && $('#st-canvas')) { resize(); draw(); } });
     observer.observe($('#st-canvas'));

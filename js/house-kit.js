@@ -107,8 +107,8 @@ const HouseKit=(()=>{
  const ruimOp=g=>{g.removeFromParent();const weg=new Set();g.traverse(o=>{weg.add(o);if(o.userData.eigen)o.geometry.dispose();});for(let i=snoeren.length;i--;)if(weg.has(snoeren[i].groep)){snoeren[i].lampen.forEach(l=>l.dispose());snoeren.splice(i,1);}};
  function maak(id,kleur){const g=new T.Group();M[id].maak(g,kleur||M[id].kleur);const u=g.userData,b=u.boom;[b?.snoer.groep,b?.versier,u.trein,u.plaat,u.wieg,u.deken,u.prog].filter(Boolean).forEach(o=>bundel(o));return bundel(g,[u.vuur,u.trein,u.plaat,u.wieg,u.deken,u.prog,u.vissen,b?.snoer.groep,b?.versier,b?.top]);}
  // Kleine renders voor de keuzelade.
- function plaatjes(ids){const r=new T.WebGLRenderer({antialias:true,alpha:true});r.setSize(128,128);const s=new T.Scene();s.add(new T.HemisphereLight('#fff','#b9a6c9',2.6));const l=new T.DirectionalLight('#fff',2.2);l.position.set(-2,4,4);s.add(l);const cam=new T.OrthographicCamera(-1,1,1,-1,.1,50),uit={};
+ function plaatjes(ids){const r=Render3D.open({alpha:true});r.setSize(128,128);const s=new T.Scene();s.add(new T.HemisphereLight('#fff','#b9a6c9',2.6));const l=new T.DirectionalLight('#fff',2.2);l.position.set(-2,4,4);s.add(l);const cam=new T.OrthographicCamera(-1,1,1,-1,.1,50),uit={};
   for(const id of ids){const g=maak(id);s.add(g);const b=new T.Box3().setFromObject(g),c=b.getCenter(new T.Vector3()),q=b.getSize(new T.Vector3()).length()*.46;cam.left=cam.bottom=-q;cam.right=cam.top=q;cam.position.set(c.x+4,c.y+4,c.z+6);cam.lookAt(c);cam.updateProjectionMatrix();r.render(s,cam);uit[id]=r.domElement.toDataURL();ruimOp(g);}
-  r.dispose();r.forceContextLoss?.();return uit;}
+  Render3D.sluit(r);return uit;}
  return {T,get sfeer(){return sfeer;},zetSfeer:v=>{sfeer=v;},mat,gloei,box,ball,cyl,kegel,ring,ster,strik,krans,raam,slinger,snoer,snoeren,knipper,pakje,boom,vuur,flakker,sok,dier,M,maak,bundel,ruimOp,plaatjes,kleuren:{goud,hout,licht,rood,groen,creme},lampkleur};
 })();

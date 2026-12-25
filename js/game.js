@@ -137,6 +137,16 @@
     if (!P.thuisNieuws) { P.thuisNieuws = true; save(); toast('🏡 Nieuw: je eigen huis en het Kerstboomhuis! Kijk op de kaart of in het menu.', 6000); }
     else if (!P.gezinNieuws) { P.gezinNieuws = true; save(); if (!P.gezin?.leden?.length) toast('👨‍👩‍👧 Nieuw: maak je eigen gezin! Je vindt het in het menu en in je huis.', 6000); }
   }
+  // De iPhone kan een 3D-beeld weggooien, bijvoorbeeld als de app lang op de achtergrond stond. Komt het
+  // niet vanzelf terug, dan gaat de kamer opnieuw open. De paskamer en ontwerpschermen tekenen dan in 2D.
+  if (typeof Render3D !== 'undefined') Render3D.bijVerlies(() => {
+    const scherm = document.body.dataset.screen;
+    if (!P || ['screen-game','screen-designer','screen-create'].includes(scherm)) return;
+    if (scherm === 'screen-thuis') openHouse('thuis');
+    else if (scherm === 'screen-boomhuis') openHouse('kerstboomhuis');
+    else if (scherm === 'screen-world') enterWorld(P);
+    else { enterWorld(P); toast('Het beeld was even weg. Je bent terug in het dorp.', 4500); }
+  });
   // Het eigen huis en het Kerstboomhuis; de andere spelers op dit apparaat komen op bezoek.
   function openHouse(id,stand) {
     if (!P) return;

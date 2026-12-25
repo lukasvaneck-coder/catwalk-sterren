@@ -23,13 +23,14 @@ const HouseUI=(()=>{
  const speelt=()=>!!klok;
 
  /* --- één gedeelde renderer, zodat heen en weer lopen geen grafisch geheugen kost --- */
- let re=null;
- function renderer(){if(!re){re=new THREE.WebGLRenderer({antialias:true});re.shadowMap.enabled=true;re.shadowMap.type=THREE.PCFSoftShadowMap;re.domElement.addEventListener('webglcontextlost',e=>e.preventDefault());}re.setPixelRatio(Math.min(devicePixelRatio,1.75));return re;}
+ function renderer(){const re=Render3D.open();re.shadowMap.enabled=true;re.shadowMap.type=THREE.PCFSoftShadowMap;re.setPixelRatio(Math.min(devicePixelRatio,1.75));return re;}
 
  /* --- een scherm openen; alles wat hier begint stopt weer bij sluit() --- */
  function open(root,{label,terug,laden}){
   root.className='thuis';root.innerHTML=`<div class="th-scene" aria-label="${label}"></div><canvas class="th-weer" aria-hidden="true"></canvas><header class="th-top"><button class="kn th-terug" type="button" aria-label="Terug naar het dorp">←<span>Dorp</span></button><h1 class="th-titel"></h1><span class="th-balk th-wie"></span><button class="kn th-extra" type="button" hidden></button><button class="kn th-geluid" type="button"></button></header><p class="th-hint weg" role="status"></p><footer class="th-onder"><div class="th-lade" hidden></div><nav class="th-balk th-nav" aria-label="Kies wat je wilt doen"></nav></footer><div class="th-laden">${laden}</div>`;
-  const $=s=>root.querySelector(s),stop=new AbortController(),sig=stop.signal,luister=(el,soort,f)=>el.addEventListener(soort,f,{signal:sig}),host=$('.th-scene'),r=renderer();host.append(r.domElement);
+  const $=s=>root.querySelector(s),stop=new AbortController(),sig=stop.signal,luister=(el,soort,f)=>el.addEventListener(soort,f,{signal:sig}),host=$('.th-scene');let r;
+  try{r=renderer();}catch(e){console.warn('3D-huis',e);Render3D.melding(host);$('.th-laden').classList.add('weg');$('.th-terug').onclick=terug;return null;}
+  host.append(r.domElement);
   let raf=0,ht,leeft=true,weer=null,vlokken=[];const vonken=[],laag=$('.th-weer'),lg=laag.getContext('2d');
   const hint=(t,ms=3800)=>{if(!leeft)return;const h=$('.th-hint');h.textContent=t;h.classList.remove('weg');clearTimeout(ht);if(ms)ht=setTimeout(()=>h.classList.add('weg'),ms);};
   const knop=(t,f,k='')=>{const b=document.createElement('button');b.type='button';b.className='kn '+k;b.innerHTML=t;b.onclick=f;return b;};
@@ -47,7 +48,7 @@ const HouseUI=(()=>{
   $('.th-terug').onclick=()=>{Sound.play('klik');terug();};
   const g=$('.th-geluid'),zet=()=>{g.textContent=Sound.isOn()?'🔊':'🔇';g.setAttribute('aria-label',Sound.isOn()?'Geluid uit':'Geluid aan');};zet();g.onclick=()=>{Sound.toggle();zet();};
   function sluit(scene){leeft=false;cancelAnimationFrame(raf);clearTimeout(ht);stop.abort();speel(false);
-   scene?.traverse(o=>{if(o.userData.eigen)o.geometry.dispose();if(o.isLight)o.shadow?.dispose?.();});HouseKit.snoeren.forEach(s=>s.lampen.forEach(l=>l.dispose()));HouseKit.snoeren.length=0;r.renderLists.dispose();r.domElement.remove();root.innerHTML='';}
+   scene?.traverse(o=>{if(o.userData.eigen)o.geometry.dispose();if(o.isLight)o.shadow?.dispose?.();});HouseKit.snoeren.forEach(s=>s.lampen.forEach(l=>l.dispose()));HouseKit.snoeren.length=0;Render3D.sluit(r);root.innerHTML='';}
   return {$,host,re:r,luister,hint,knop,staal,gezicht,feest,zetWeer,lus,klaar,sluit,rustig:rustig(),leeft:()=>leeft};
  }
  return {renderer,open,bewoner,lid,omkleden,noot,N,speel,speelt};

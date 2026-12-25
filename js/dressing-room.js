@@ -46,18 +46,18 @@ const DressingRoom=(()=>{
   function start3d(){
    if(renderer||v.failed)return !!renderer;
    try{
-    renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.outputColorSpace=T.SRGBColorSpace;ratio=Math.min(devicePixelRatio||1,2);
+    renderer=Render3D.open({alpha:true});ratio=Math.min(devicePixelRatio||1,2);
     scene=new T.Scene();camera=new T.OrthographicCamera(-1,1,1,-1,.1,80);scene.add(new T.HemisphereLight('#fff8fa','#ffe3e8',1.44));
     for(const [color,power,x,y,z] of [['#fff1da',1.79,-4,5,6],['#fff2eb',2.43,2,4,-4],['#dfedff',.65,4,0,3],['#ffe9e8',.44,0,-2,4]]){const light=new T.DirectionalLight(color,power);light.position.set(x,y,z);scene.add(light);}
     stage3=K.record(()=>{standing=pedestalModel(scene);});doll=DressingDoll.create();scene.add(doll.root);const c=renderer.domElement;
     c.dataset.preview='3d';c.tabIndex=0;c.setAttribute('role','img');c.setAttribute('aria-label','Je ster in 3D. Sleep of gebruik de pijltjestoetsen om te draaien.');
     c.addEventListener('pointerdown',down);c.addEventListener('pointermove',move);for(const n of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(n,up);c.addEventListener('keydown',key);
-    c.addEventListener('webglcontextlost',e=>{e.preventDefault();if(v.dead)return;v.lost=true;show();});c.addEventListener('webglcontextrestored',()=>{if(v.dead)return;v.lost=false;show();});
+    c.addEventListener('webglcontextlost',()=>{if(v.dead)return;v.lost=true;show();});c.addEventListener('webglcontextrestored',()=>{if(v.dead)return;v.lost=false;show();});
     return true;
    }catch(e){console.warn('3D-paskamer',e);v.failed=true;error=String(e.message||e);stop3d();return false;}
   }
   function stop3d(){
-   doll?.dispose();doll=null;K.release(stage3);stage3=null;if(renderer){renderer.domElement.remove();renderer.renderLists.dispose();renderer.dispose();try{renderer.forceContextLoss();}catch(e){/* already gone */}renderer=null;}
+   doll?.dispose();doll=null;K.release(stage3);stage3=null;if(renderer)Render3D.sluit(renderer);renderer=null;
   }
 
   /* ---------- turning ---------- */

@@ -4,7 +4,7 @@ const TreeHouse=(()=>{
  function show(profile,callbacks){hide();HouseRules.migrate(profile);spel=maak(profile,callbacks);}
  function hide(){if(!spel)return;const s=spel;spel=null;s.stop();}
  function maak(P,cb){
-  let api=null,scene=null,vuurwerk=0;const U=HouseUI.open(document.querySelector('#boomhuis'),{label:'Een reuzenkerstboom om in te wonen. Veeg om te draaien, tik op een kerstbal om naar binnen te gaan.',terug:()=>cb.exit(),laden:'🌲 De kerstboom groeit…'}),{$,hint,knop,feest,re}=U;
+  let api=null,scene=null,vuurwerk=0;const U=HouseUI.open(document.querySelector('#boomhuis'),{label:'Een reuzenkerstboom om in te wonen. Veeg om te draaien, tik op een kerstbal om naar binnen te gaan.',terug:()=>cb.exit(),laden:'🌲 De kerstboom groeit…'});if(!U)return {stop(){},debug:()=>({ready:false})};const {$,hint,knop,feest,re}=U;
   U.klaar(()=>{
  const T=B.T,{box,ball,cyl,mat,gloei}=B,TAU=Math.PI*2,R=1.7,VL=-.62*R,H=18.5,stil=U.rustig;
  const info=[['🔥','Haardkamer','#c2304a'],['🛏️','Slaapnest','#7d62c4'],['🍪','Koekjesbakkerij','#e0943f'],['👗','Kleedkamer','#d9729c'],['🔔','Muziekkamer','#3f8f7a'],['⭐','Sterrenkamer','#4470bd']];
