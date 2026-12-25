@@ -53,7 +53,6 @@ const World3D=(()=>{
   // Batch repeated static meshes by shared geometry/material, retaining raycast targets.
   function batch(root){root.updateMatrixWorld(true);const groups=new Map(),remove=[];root.traverse(m=>{if(!m.isMesh)return;const key=m.geometry.uuid+m.material.uuid+!!m.userData.kaal;if(!groups.has(key))groups.set(key,[]);let owner=m;while(owner&&!owner.userData.target)owner=owner.parent;groups.get(key).push({m,target:owner?.userData.target});remove.push(m);});for(const entries of groups.values()){const first=entries[0].m,stof=first.userData.kaal||Object.values(eigen).includes(first.material)?first.material:V.sneeuwmateriaal(first.material),mesh=new T.InstancedMesh(first.geometry,stof,entries.length);mesh.userData.targets=entries.map(e=>e.target);entries.forEach((e,i)=>{mesh.setMatrixAt(i,e.m.matrixWorld);if(e.target?.kind==='house')houseInstances.push({mesh,index:i,id:e.target.id,roof:!!e.m.userData.roof,matrix:e.m.matrixWorld.clone()});});scene.add(mesh);}remove.forEach(m=>m.removeFromParent());}
   function make(){
-    renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;});renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;resize();});
     scene=new T.Scene();scene.background=new T.Color(S.lucht);scene.add(new T.HemisphereLight(...S.hemel));const sun=new T.DirectionalLight(...S.zon);sun.position.set(-8,18,10);scene.add(sun);
     camera=new T.OrthographicCamera(-6,6,5,-5,.1,100);
     const root=new T.Group(),kit={box,ball,cyl,shape};scene.add(root);
@@ -92,9 +91,16 @@ const World3D=(()=>{
     marker=new T.Mesh(new T.RingGeometry(.18,.25,24),new T.MeshBasicMaterial({color:'#a77ec8',side:T.DoubleSide}));marker.rotation.x=-Math.PI/2;scene.add(marker);
     const routeGeometry=new T.BufferGeometry();routeGeometry.setAttribute('position',new T.BufferAttribute(new Float32Array(12288),3));routeLine=new T.Line(routeGeometry,new T.LineBasicMaterial({color:'#a383bc',transparent:true,opacity:.75}));scene.add(routeLine);
   }
-  function resize(){if(!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);const aspect=w/h,half=Math.max(4.1,3.8/aspect)*(1+.42*ruim);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();}
-  function attach(el){host=el;if(!renderer)make();host.append(renderer.domElement);avatar.reset();observer=new ResizeObserver(resize);observer.observe(host);resize();anchors.forEach(a=>a.el=document.querySelector(a.selector));}
-  function detach(){observer?.disconnect();host=null;anchors.forEach(a=>a.el=null);}
+  function resize(){if(!host||!renderer)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);const aspect=w/h,half=Math.max(4.1,3.8/aspect)*(1+.42*ruim);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();}
+  // De scène blijft bestaan; het 3D-beeld is geleend en gaat bij het weggaan terug.
+  function attach(el){
+    detach();host=el;lost=false;if(!scene)make();
+    try{renderer=Render3D.open();}catch(e){console.warn('3D-dorp',e);lost=true;Render3D.melding(host);return;}
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+    renderer.domElement.addEventListener('webglcontextlost',()=>{lost=true;});renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;resize();});
+    host.append(renderer.domElement);avatar.reset();observer=new ResizeObserver(resize);observer.observe(host);resize();anchors.forEach(a=>a.el=document.querySelector(a.selector));
+  }
+  function detach(){observer?.disconnect();if(renderer)Render3D.sluit(renderer);renderer=null;host=null;anchors.forEach(a=>a.el=null);}
   /* Fleur de tuinier, Noor de kunstenaar en Bo zijn net zulke poppen als de speler. */
   const wear=(cat,shape,...c)=>({id:'npc_'+cat+'_'+shape+c.join('').replaceAll('#','_'),cat,shape,c}),VILLAGERS={
     fleur:[{skin:'s2',eyes:'e2',hairColor:'rood',build:40},[wear('hair','vlechten'),wear('hat','sunhat','#f3d58c','#efa5a6'),wear('dress','overall','#6f9a72','#efa5a6'),wear('shoes','rainboot','#efa5a6','#fff1d4')]],

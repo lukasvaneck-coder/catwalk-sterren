@@ -20,7 +20,7 @@ const DesignDoll=(()=>{
   function start(){
    if(renderer)return true;if(failed)return false;
    try{
-    renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.outputColorSpace=T.SRGBColorSpace;ratio=Math.min(devicePixelRatio||1,2);
+    renderer=Render3D.open({alpha:true});ratio=Math.min(devicePixelRatio||1,2);
     scene=new T.Scene();camera=new T.OrthographicCamera(-1,1,1,-1,.1,80);scene.add(new T.HemisphereLight('#fff8fa','#ffe3e8',1.44));
     for(const [color,power,x,y,z] of [['#fff1da',1.79,-4,5,6],['#fff2eb',2.43,2,4,-4],['#dfedff',.65,4,0,3],['#ffe9e8',.44,0,-2,4]]){const light=new T.DirectionalLight(color,power);light.position.set(x,y,z);scene.add(light);}
     shade=K.record(()=>{
@@ -31,14 +31,13 @@ const DesignDoll=(()=>{
     c.addEventListener('pointermove',e=>{if(e.pointerId!==drag?.id)return;const dx=(e.clientX-drag.x)*6/Math.max(260,Math.min(W,H));velocity=Math.max(-7,Math.min(7,dx/Math.max(.013,(e.timeStamp-drag.time)/1000)));angle+=dx;drag.x=e.clientX;drag.time=e.timeStamp;dirty=true;});
     for(const n of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(n,e=>{if(drag?.id===e.pointerId){if(reduced.matches||e.timeStamp-drag.time>90)velocity=0;drag=null;}});
     c.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;e.preventDefault();spin=goal=null;velocity=0;angle=e.key==='Home'?base:angle+(e.key==='ArrowRight'?.2:-.2);dirty=true;});
-    c.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer?.domElement!==c)return;lost=true;changed();});c.addEventListener('webglcontextrestored',()=>{if(renderer?.domElement!==c)return;lost=false;changed();});
+    c.addEventListener('webglcontextlost',()=>{if(renderer?.domElement!==c)return;lost=true;changed();});c.addEventListener('webglcontextrestored',()=>{if(renderer?.domElement!==c)return;lost=false;changed();});
     key=bagKey='';dirty=true;return true;
    }catch(e){console.warn('3D-ontwerp',e);failed=true;stop();return false;}
   }
-  // Leaving the screen frees the 3D context, geometry and textures.
+  // Leaving the screen returns the 3D canvas and frees geometry and textures.
   function stop(){
-   if(!renderer)return;const old=renderer;renderer=null;doll?.dispose();doll=null;K.release(bag?.part);bag=null;K.release(shade);shade=null;key=bagKey='';drag=spin=null;velocity=0;old.domElement.remove();
-   old.renderLists.dispose();old.dispose();try{old.forceContextLoss();}catch(e){/* already gone */}
+   if(!renderer)return;const old=renderer;renderer=null;lost=false;doll?.dispose();doll=null;K.release(bag?.part);bag=null;K.release(shade);shade=null;key=bagKey='';drag=spin=null;velocity=0;Render3D.sluit(old);
   }
   controls.addEventListener('click',e=>{
    const b=e.target.closest('button');if(!b||b.disabled)return;

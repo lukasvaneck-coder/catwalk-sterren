@@ -252,6 +252,7 @@ De daaropvolgende mobiele indeling staat beschreven in `test-results/mobile-ui/r
 | `js/avatar.js` | Het model samenstellen uit de sprite-lagen; accessoires en make-up; gedeelde stoftexturen |
 | `js/world-doll.js` | De paskamerpop als lichte, lopende figuur voor dorp, kamers, huizen, speeltuin, races en jury (`Avatar3D.create`). Test: `tools/test-wereld-poppen.js` |
 | `js/avatar-3d.js` | Eenvoudig 3D-personage; alleen nog reserve (`Avatar3D.simple`) als een kledingstuk geen 3D-model heeft |
+| `js/render-3d.js` | Leent 3D-beelden (WebGL) uit aan dorp, huizen en kamers. Maak nooit zelf een `WebGLRenderer`: een iPhone staat er maar een beperkt aantal toe en laat daarna een wit scherm zien. Test: `tools/test-render-3d.js` |
 | `js/bg.js` | De decors (settings) |
 | `js/world.js` | Het dorp: lopen, deuren, bewoners, kaart en dorpsboek |
 | `js/town-rules.js`, `js/village-art.js` | Dorpskaart, botsingen, routes, opdrachten, dansregels en illustraties |

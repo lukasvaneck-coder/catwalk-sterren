@@ -118,17 +118,17 @@ const ActivityRoom3D=(()=>{
  }
  let lastAnimation=0;
  function show(p,room,element,cb){hide();profile=p;kind=room;callbacks=cb;host=element;status=document.querySelector('#activity-walk-status');pos={x:room==='foto'?1:0,z:2.5};decorGroups={};photoBackdrop=null;photoPose=-1;active=true;lost=false;locked=false;paused=false;path=[];pending=null;obstacles=[];stations=[];targets=[];petId=null;action=null;actionTime=0;danceTime=0;tiles.length=0;
-  try{renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;host.prepend(renderer.domElement);camera=new T.OrthographicCamera(-6,6,6,-6,.1,100);camera.position.set(9,11,14);camera.lookAt(0,.4,0);build();host.addEventListener('pointerup',pointer);renderer.domElement.addEventListener('webglcontextlost',contextLost);renderer.domElement.addEventListener('webglcontextrestored',contextRestored);observer=new ResizeObserver(resize);observer.observe(host);resize();last=performance.now();frame=requestAnimationFrame(tick);return true;
+  try{renderer=Render3D.open();renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.prepend(renderer.domElement);camera=new T.OrthographicCamera(-6,6,6,-6,.1,100);camera.position.set(9,11,14);camera.lookAt(0,.4,0);build();host.addEventListener('pointerup',pointer);renderer.domElement.addEventListener('webglcontextlost',contextLost);renderer.domElement.addEventListener('webglcontextrestored',contextRestored);observer=new ResizeObserver(resize);observer.observe(host);resize();last=performance.now();frame=requestAnimationFrame(tick);return true;
   }catch(e){status.textContent='Het 3D-beeld kan niet starten. Ga terug naar het dorp en probeer opnieuw.';hide();return false;}
  }
- function contextLost(e){e.preventDefault();lost=true;paused=true;callbacks.pause();status.textContent='Het 3D-beeld herstelt…';}
+ function contextLost(){lost=true;paused=true;callbacks.pause();status.textContent='Het 3D-beeld herstelt…';}
  function contextRestored(){lost=false;paused=dancingRoom()&&locked;resize();status.textContent='Het beeld is terug. Je kunt weer verder.';}
  function visit(id){const s=stations.find(s=>s.id===id);if(s)go(s,id);}
  function care(id){if(locked||lost)return;action=id;status.textContent=id==='aaien'?'Even lekker aaien…':id==='water'?'Je vriendje drinkt wat water…':'Samen met de bal spelen!';actionTime=2;locked=true;path=[];pending=null;}
  function lock(value){locked=value;if(value){path=[];pending=null;}}
  function setPaused(value){if(lost&&!value)return false;paused=value;return true;}
  function pose(id){if(!paused){dance=id;danceTime=.8;}}
- function hide(){active=false;decorGroups={};photoBackdrop=null;cancelAnimationFrame(frame);observer?.disconnect();host?.removeEventListener('pointerup',pointer);avatar?.dispose();avatar=null;geometries.splice(0).forEach(g=>g.dispose());materials.splice(0).forEach(m=>m.dispose());if(renderer){renderer.domElement.removeEventListener('webglcontextlost',contextLost);renderer.domElement.removeEventListener('webglcontextrestored',contextRestored);renderer.domElement.remove();renderer.dispose();renderer.forceContextLoss();}renderer=null;scene=null;pet=null;}
+ function hide(){active=false;decorGroups={};photoBackdrop=null;cancelAnimationFrame(frame);observer?.disconnect();host?.removeEventListener('pointerup',pointer);avatar?.dispose();avatar=null;geometries.splice(0).forEach(g=>g.dispose());materials.splice(0).forEach(m=>m.dispose());if(renderer)Render3D.sluit(renderer);renderer=null;scene=null;pet=null;}
  function debug(){return {ready:active&&!lost,lost,kind,locked,action,position:{...pos},path:[...path],stations:stations.map(s=>({...s})),avatar:avatar?.debug(),pet:petId,decor,photoPose,drawCalls:renderer?.info.render.calls,project:(x,y,z)=>{const q=new T.Vector3(x,y,z).project(camera),r=host.getBoundingClientRect();return {x:r.x+(q.x+1)*r.width/2,y:r.y+(1-q.y)*r.height/2};}};}
  function cancelCare(){action=null;actionTime=0;locked=false;path=[];pending=null;}
  return {show,hide,visit,care,setDecor,setPhotoPose,shoot,cancelCare,lock,setPaused,pose,debug};

@@ -12,7 +12,7 @@ const OwnHouse=(()=>{
  function hide(){if(!spel)return;const s=spel;spel=null;s.stop();}
 
  function maak(P,cb){
-  const root=document.querySelector('#thuis'),U=HouseUI.open(root,{label:'Je eigen huis. Tik op de vloer om te lopen of op een meubel om het te gebruiken.',terug:()=>cb.exit(),laden:'🏡 Je huis wordt klaargemaakt…'}),{$,hint,knop,staal,feest,re}=U;
+  const root=document.querySelector('#thuis'),U=HouseUI.open(root,{label:'Je eigen huis. Tik op de vloer om te lopen of op een meubel om het te gebruiken.',terug:()=>cb.exit(),laden:'🏡 Je huis wordt klaargemaakt…'});if(!U)return {stop(){},debug:()=>({ready:false})};const {$,hint,knop,staal,feest,re}=U;
   let st=P.thuis,scene=null,api=null;const bewaar=()=>{P.thuis=st;return cb.save();};
   U.klaar(()=>{
   const host=U.host,sc=scene=new T.Scene();sc.background=new T.Color();sc.fog=new T.Fog('#fff',34,60);
