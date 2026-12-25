@@ -20,6 +20,14 @@ async page=>{
   await erin('race');await p.evaluate(()=>FashionRoom.visit('race_school'));await op('screen-parkour');await klik('#pk-start');await p.waitForFunction(()=>Parkour3D.debug().ready);check((await p.locator('#pk-canvas').getAttribute('aria-label')).startsWith('Raceveld'),'Raceveld zonder kenmerken');await weg();await op('screen-world');check((await beeld()).levend,'Race gaat niet terug naar het dorp');
   // Weggegooid terwijl niemand keek: het volgende bezoek krijgt een nieuw beeld.
   await p.evaluate(()=>{const r=Render3D.open({alpha:true});r.getContext().getExtension('WEBGL_lose_context').loseContext();Render3D.sluit(r);window.dood=r;});check(await p.evaluate(()=>{const r=Render3D.open({alpha:true}),ok=r!==window.dood&&!r.getContext().isContextLost();Render3D.sluit(r);return ok;}),'Verloren beeld opnieuw uitgeleend');
+  // Ook de gezinsportretjes lenen hun beeld: na verlies (tussendoor of tijdens het tekenen) staat er weer een gezicht op.
+  const portret=await p.evaluate(()=>{
+   const lid=GezinsRegels.nieuw({id:'test',look:{skin:'s2',eyes:'e1',hairColor:'bruin'},outfit:{},gezin:{leden:[]}},'papa'),vol=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>200)n++;return n;},teken=(lengte)=>vol(Familie.portret({...lid,lengte}));
+   const teller=()=>Render3D.debug().gemaakt,ext=c=>c.getExtension('WEBGL_lose_context'),eerst=teken(10),basis=teller();for(let i=11;i<31;i++)teken(i);const na20=teller()-basis;
+   const r=Render3D.open({alpha:true});ext(r.getContext()).loseContext();Render3D.sluit(r);const tussendoor=teken(40);
+   const open=Render3D.open;let keer=0;Render3D.open=o=>{const r=open(o);if(!keer++)ext(r.getContext()).loseContext();return r;};const tijdens=teken(41);Render3D.open=open;
+   return {eerst,na20,tussendoor,tijdens,keer,gebruikt:Render3D.debug().gebruikt};});
+  check(portret.eerst>2000&&portret.tussendoor>2000&&portret.tijdens>2000&&portret.keer===2,'Gezinsportret leeg na verlies '+JSON.stringify(portret));check(portret.na20===0&&portret.gebruikt===1,'Portretjes maken te veel beelden '+JSON.stringify(portret));
   // Helemaal geen 3D: uitleg met een knop, en je kunt weer weg.
   await p.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...x){return /webgl/.test(k)?null:get.call(this,k,...x);};});
   await p.reload();await p.locator('#profiles .profile').first().tap();await p.locator('#village-3d .geen-3d button').waitFor();await erin('thuis');await p.locator('#thuis .geen-3d button').waitFor();await p.locator('#thuis .th-terug').tap();await op('screen-world');
