@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="css/playfield.css">
 <link rel="stylesheet" href="css/dressing-room.css">
 <link rel="stylesheet" href="css/house.css">
+<link rel="stylesheet" href="css/family.css">
 </head>
 <body>
 <div id="app">
@@ -62,6 +63,7 @@
       <button class="btn ghost sm" id="btn-world-players" type="button">👤 Andere speler</button>
       <button class="btn ghost sm" data-settings type="button">⚙️ Instellingen</button>
       <button class="btn gold" id="btn-world-thuis" type="button">🏡 Mijn huis</button>
+      <button class="btn gold" id="btn-world-gezin" type="button">👨‍👩‍👧 Mijn gezin</button>
       <button class="btn gold" id="btn-world-boomhuis" type="button">🎄 Kerstboomhuis</button>
       <button class="btn mint" id="btn-world-parkour" type="button">🏁 Raceparkours</button>
       <button class="btn mint" id="btn-world-speeltuin" type="button">🛝 Binnenspeeltuin</button>
@@ -137,6 +139,7 @@
   <section id="screen-town-activities" class="screen" hidden><div id="town-activities"></div></section>
   <section id="screen-kitchen" class="screen" hidden><main id="kitchen"></main></section>
   <section id="screen-thuis" class="screen" hidden><main id="thuis"></main></section>
+  <section id="screen-gezin" class="screen" hidden><main id="gezin"></main></section>
   <section id="screen-boomhuis" class="screen" hidden><main id="boomhuis"></main></section>
 </div>
 <div id="overlay" class="overlay" hidden></div>
@@ -197,7 +200,12 @@
 <script src="js/house-kit.js"></script>
 <script src="js/house-rules.js"></script>
 <script src="js/house-ui.js"></script>
+<script src="js/family-wardrobe.js"></script>
+<script src="js/family-room.js"></script>
+<script src="js/family-figure.js"></script>
+<script src="js/family-rules.js"></script>
 <script src="js/own-house.js"></script>
+<script src="js/family.js"></script>
 <script src="js/christmas-tree-house.js"></script>
 <script src="js/hair-studio.js"></script>
 <script src="js/game.js"></script>

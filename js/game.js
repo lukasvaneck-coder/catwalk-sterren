@@ -100,6 +100,7 @@
     if(!['screen-game','screen-designer','screen-create'].includes(id))FashionPreview.pause();
     if (document.body.dataset.screen === 'screen-kitchen' && id !== 'screen-kitchen') Kitchen.hide();
     if (document.body.dataset.screen === 'screen-thuis' && id !== 'screen-thuis') OwnHouse.hide();
+    if (document.body.dataset.screen === 'screen-gezin' && id !== 'screen-gezin') Gezin.hide();
     if (document.body.dataset.screen === 'screen-boomhuis' && id !== 'screen-boomhuis') TreeHouse.hide();
     if (document.body.dataset.screen === 'screen-parkour' && id !== 'screen-parkour') Parkour.hide();
     if (document.body.dataset.screen === 'screen-speeltuin' && id !== 'screen-speeltuin') Speeltuin.hide();
@@ -134,13 +135,20 @@
       },
     });
     if (!P.thuisNieuws) { P.thuisNieuws = true; save(); toast('🏡 Nieuw: je eigen huis en het Kerstboomhuis! Kijk op de kaart of in het menu.', 6000); }
+    else if (!P.gezinNieuws) { P.gezinNieuws = true; save(); if (!P.gezin?.leden?.length) toast('👨‍👩‍👧 Nieuw: maak je eigen gezin! Je vindt het in het menu en in je huis.', 6000); }
   }
   // Het eigen huis en het Kerstboomhuis; de andere spelers op dit apparaat komen op bezoek.
-  function openHouse(id) {
+  function openHouse(id,stand) {
     if (!P) return;
     const thuis = id === 'thuis';$('#toast').hidden = true;
     closeOverlay();showScreen(thuis ? 'screen-thuis' : 'screen-boomhuis');
-    (thuis ? OwnHouse : TreeHouse).show(P,{save,toast,reward:townReward,exit:()=>enterWorld(P),gasten:()=>DB.profiles.filter(p=>p!==P)});
+    (thuis ? OwnHouse : TreeHouse).show(P,{save,toast,stand,reward:townReward,gezin:openFamily,exit:()=>enterWorld(P),gasten:()=>DB.profiles.filter(p=>p!==P)});
+  }
+  // Het gezin woont in het eigen huis; terug gaat dus naar de woonkamer.
+  function openFamily() {
+    if (!P) return;
+    $('#toast').hidden = true;closeOverlay();showScreen('screen-gezin');
+    Gezin.show(P,{save,exit:()=>openHouse('thuis','wonen'),spelers:()=>DB.profiles.filter(p=>p!==P)});
   }
   function openParkour(courseId) {
     if (!P) return;
@@ -975,6 +983,7 @@
     $('#btn-world-designer').onclick = () => openDesigner();
     $('#btn-designer').onclick = () => openDesigner();
     $('#btn-world-thuis').onclick = () => openHouse('thuis');
+    $('#btn-world-gezin').onclick = openFamily;
     $('#btn-world-boomhuis').onclick = () => openHouse('kerstboomhuis');
     $('#btn-world-parkour').onclick = openParkour;
     $('#btn-world-speeltuin').onclick = openSpeeltuin;

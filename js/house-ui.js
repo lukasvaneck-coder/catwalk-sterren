@@ -6,7 +6,10 @@ const HouseUI=(()=>{
  const HUISKLEREN={kerst:[{dress:'dr_kerst',shoes:'sh_elf',hat:'hat_kerstmuts'},{top:'top_kersttrui',bottom:'bot_jeans',shoes:'sh_elf',hat:'hat_kerstmuts'},{top:'top_kersttrui',bottom:'bot_kerstrok',shoes:'sh_sneakers',neck:'nk_kerstsjaal'},{dress:'dr_onesie_eenhoorn',shoes:'sh_sneakers'}],
   gewoon:[{top:'top_pyjama_maan',bottom:'bot_pyjama',shoes:'sh_konijn'},{dress:'dr_onesie_konijn',shoes:'sh_konijn'},{dress:'dr_onesie_eenhoorn',shoes:'sh_sneakers'},{dress:'dr_onesie_dino',shoes:'sh_sneakers'},{top:'top_trainings_roze',bottom:'bot_jogging_grijs',shoes:'sh_sneakers_roze'}]};
  function bewoner(p){const q={id:p.id,name:p.name,look:kopie(p.look),outfit:kopie(p.outfit),customDesigns:p.customDesigns||[]};q.eigen=kopie(q.outfit);q.kl=0;return q;}
- function omkleden(q,sfeer){const l=HUISKLEREN[sfeer==='kerst'?'kerst':'gewoon'];q.kl=(q.kl+1)%(l.length+1);
+ /* Een gezinslid loopt mee met een eigen lijf, kapsel en kledingkast (zie Familie). */
+ function lid(l){const {id,rol,name,look,outfit,...gezin}=kopie(l);return {id,name,look,outfit,gezin,eigen:kopie(outfit),kl:0,customDesigns:[]};}
+ function omkleden(q,sfeer){if(q.gezin){const l=GezinsKast.huiskleren(q.gezin,sfeer==='kerst');q.kl=(q.kl+1)%(l.length+1);q.outfit=kopie(q.kl?l[q.kl-1]:q.eigen);return q.kl;}
+  const l=HUISKLEREN[sfeer==='kerst'?'kerst':'gewoon'];q.kl=(q.kl+1)%(l.length+1);
   if(!q.kl)q.outfit=kopie(q.eigen);else{q.outfit={hair:q.eigen.hair,...(q.eigen.pet?{pet:q.eigen.pet}:{}),...l[q.kl-1]};for(const [k,id] of Object.entries(q.outfit))if(!ITEM_BY_ID[id])delete q.outfit[k];}return q.kl;}
 
  /* --- speeldoos: twee rechtenvrije wijsjes --- */
@@ -47,5 +50,5 @@ const HouseUI=(()=>{
    scene?.traverse(o=>{if(o.userData.eigen)o.geometry.dispose();if(o.isLight)o.shadow?.dispose?.();});HouseKit.snoeren.forEach(s=>s.lampen.forEach(l=>l.dispose()));HouseKit.snoeren.length=0;r.renderLists.dispose();r.domElement.remove();root.innerHTML='';}
   return {$,host,re:r,luister,hint,knop,staal,gezicht,feest,zetWeer,lus,klaar,sluit,rustig:rustig(),leeft:()=>leeft};
  }
- return {open,bewoner,omkleden,noot,N,speel,speelt};
+ return {renderer,open,bewoner,lid,omkleden,noot,N,speel,speelt};
 })();
