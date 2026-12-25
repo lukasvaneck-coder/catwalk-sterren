@@ -55,6 +55,12 @@ Een **Jas** draag je over je andere kleding. Er zijn dertien modellen: dikke win
 
 Winterjassen tellen als warme kleding bij de weeropdrachten, een regenjas bij regen. De modellen en lengtes staan in `js/clothing-designs.js` (`COATS`, `COAT_LENGTHS`, `DRESS_LENGTHS`), de 2D-tekening in `js/avatar.js` en het 3D-model in `js/dressing-coat.js`. `tools/test-jassen-jurken.js` controleert alle varianten in 2D, of er een 3D-model is, en ontwerpen, bewaren, samen dragen en herladen.
 
+### Mutsen en sjaals breien
+
+Kies in het atelier bij **Kleding** voor **Muts** of **Sjaal**. Er zijn acht mutsen (ronde muts, slobbermuts, vissersmuts, oorflapmuts, bontmuts, puntmuts, knuffelkap en gehaakt hoedje) en acht sjaals (omslagsjaal, losse sjaal, lussjaal, colsjaal, omslagdoek, zomersjaaltje, pluiskraag en vossensjaal). Je kiest het breisel, wat er bovenop zit, een versiering, de lengte, de uiteinden, drie kleuren en een ingebreid patroon. Kies je een ander model, dan blijft staan wat je zelf koos. Onder de **knuffelkap** past al je haar: alleen je pony is te zien, en een sjaal ligt over de kap heen.
+
+Alle mutsen behalve het gehaakte hoedje tellen als warme muts bij sneeuw; het gehaakte hoedje telt als zonnehoed. De modellen en keuzes staan in `js/clothing-designs.js` (`KNITS`, `KNIT_PARTS`), de 2D-tekening in `js/knit-art.js` en het 3D-model in `js/dressing-knit.js`. Lopende poppetjes krijgen een lichtere versie met minder steken. `tools/test-mutsen-sjaals.js` controleert alle modellen en keuzes, het haar onder de kap, en ontwerpen, bewaren, dragen en herladen.
+
 ### Eigen tassen ontwerpen
 
 Kies in het atelier bij **Kleding** voor **Tas**. Het paneel **Bouw je tas** toont elke keuze als plaatje van je eigen tas:

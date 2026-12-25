@@ -3,7 +3,7 @@
 const DesignDoll=(()=>{
  const K=DressingKit,{T,PI,TAU,mix,clamp,mesh}=K,reduced=matchMedia('(prefers-reduced-motion: reduce)');
  // Which part of the star to show up close: [lowest, highest (null = top of the hat), half width].
- const CLOSE={head:[1.5,null,.95],hat:[1.7,null,.9],ears:[1.75,null,.85],top:[1,2.1,.8],dress:[.35,2.1,.95],coat:[.35,2.15,.95],apron:[.45,2.05,.85],bottom:[-.05,1.6,.75],waist:[.75,1.7,.65],shoes:[-.08,.75,.62]};
+ const CLOSE={head:[1.5,null,.95],hat:[1.7,null,.9],ears:[1.75,null,.85],neck:[.6,2.5,.85],top:[1,2.1,.8],dress:[.35,2.1,.95],coat:[.35,2.15,.95],apron:[.45,2.05,.85],bottom:[-.05,1.6,.75],waist:[.75,1.7,.65],shoes:[-.08,.75,.62]};
  let wanted='3d';
  const svg=d=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`;
  const ICON={spin:svg('M6 9C-2 11 -1 18 12 18C26 18 26 9 16 9H11M15 5L11 9L15 13'),in:svg('M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L22 22M7 10H13M10 7V13'),out:svg('M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L22 22M7 10H13')};
@@ -58,7 +58,9 @@ const DesignDoll=(()=>{
    const s=$('.dv-switch').style,mid=clamp((W/2-52-from)/Math.max(1,to-from-104))*Math.max(0,to-from-104)+from;s.left=mid+'px';s.top=(a?.height?a.top-o.top+(a.height-44)/2:8)+'px';
    const n=$('.dv-actions').style;n.left=Math.max(8,area.left-54)+'px';n.top=area.top+'px';const q=$('.dv-notice').style;q.top=area.top+'px';q.left=area.left+'px';q.width=area.right-area.left+'px';
   }
-  function setFocus(name,start){if(name===focus)return;const first=!focus;focus=name;closeUp=first?!!start:closeUp&&!!CLOSE[name];if(first)zoom=closeUp?1:0;labels();}
+  // Small knitted things start close up; the next garment then shows the whole star again.
+  let started=false;
+  function setFocus(name,start){if(name===focus&&!!start===started)return;const first=!focus;focus=name;closeUp=first||start||started?!!start:closeUp&&!!CLOSE[name];started=!!start;if(first)zoom=closeUp?1:0;labels();}
   function dress(p,items,t){
    const next=JSON.stringify([p.look,p.outfit,items]);if(next===key)return true;if(key&&t-updated<90)return false;key=next;updated=t;
    missing=DressingDoll.missing(p.outfit,items);if(missing.length){changed();return false;}

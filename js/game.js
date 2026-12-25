@@ -573,8 +573,9 @@
     }
     const slots = cat.slots || [cat.id];
     const designLink = slot => {
+      if (slot === 'hat') designLink('knithat');
       if (!ClothingDesigns.TYPES.some(t => t.id === slot)) return;
-      const create = h('button', { class: 'design-closet-link', type: 'button' }, '✂️ Maak je eigen ' + ({ waist:'heupaccessoire', top: 'top', coat: 'jas', bottom: 'broek of rok', dress: 'jurk', shoes: 'schoenen of hakjes', hat: 'haarband, kroon of muts', ears: 'oorbellen', bag: 'tas', apron: 'schort' }[slot]) + ' <span>＋</span>');
+      const create = h('button', { class: 'design-closet-link', type: 'button' }, '✂️ Maak je eigen ' + ({ waist:'heupaccessoire', top: 'top', coat: 'jas', bottom: 'broek of rok', dress: 'jurk', shoes: 'schoenen of hakjes', hat: 'haarband of kroon', knithat: 'muts', neck: 'sjaal', ears: 'oorbellen', bag: 'tas', apron: 'schort' }[slot]) + ' <span>＋</span>');
       create.onclick = () => openDesigner(slot); grid.appendChild(create);
     };
     slots.forEach(slot => {

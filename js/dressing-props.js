@@ -282,9 +282,10 @@ const DressingProps=(()=>{
  };
 
  /* ---------- public ---------- */
- function supports(it){const s=it.shape;return ({hat:HAT[s],ears:EARS.includes(s),glasses:GLASSES.includes(s),neck:NECK.includes(s),bag:!!it.bag||BAG.includes(s),hand:HAND[s]||PLUSH[s],back:BACK[s],pet:PET[s],waist:WAIST.includes(s),apron:s==='apron'})[it.cat]?true:false;}
+ function supports(it){const s=it.shape;if(it.knit)return !!ClothingDesigns.KNITS[s];return ({hat:HAT[s],ears:EARS.includes(s),glasses:GLASSES.includes(s),neck:NECK.includes(s),bag:!!it.bag||BAG.includes(s),hand:HAND[s]||PLUSH[s],back:BACK[s],pet:PET[s],waist:WAIST.includes(s),apron:s==='apron'})[it.cat]?true:false;}
  const ON_TOP=['bowband','bigbow','hairband','catears','bunnyears','unicorn','starclips','daisyclip','butterflyclip'];
  function build(r,s,parent,it){
+  if(it.knit){DressingKnit.build(r,s,parent,it);return;}
   if(it.cat==='hat'){const k=DressingDoll.HAT_COVERS.includes(it.shape)?1:1+((r.volume||1)-1)*(ON_TOP.includes(it.shape)?1.75:1),g=group(parent,0,CY*(1-k),CZ*(1-k));g.scale.setScalar(k);HAT[it.shape](r,s,g,it);}else if(it.cat==='ears')earrings(r,s,parent,it);else if(it.cat==='glasses')glasses(r,s,parent,it);
   else if(it.cat==='neck')necklace(r,s,it);else if(it.cat==='waist')waist(r,s,it);else if(it.cat==='apron')apron(r,s,it);else if(it.cat==='bag')bag(r,s,it);
   else if(it.cat==='back'){const d=r.outline(1.6)[1],g=group(r.body,0,1.58,-d-(parent==='behind'?.4:.05));BACK[it.shape](g,it,r,s);}

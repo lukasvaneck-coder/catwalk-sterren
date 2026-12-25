@@ -20,6 +20,44 @@ const ClothingDesigns = (() => {
   const COAT_LENGTHS = [['short', 'Kort', 'tot je heupen'], ['mid', 'Middellang', 'tot boven je knie'], ['long', 'Lang', 'tot over je knie']];
   const COAT_FRONTS = [['closed', 'Dicht'], ['open', 'Open']];
   const DRESS_LENGTHS = [['normal', 'Kort', 'boven je knie'], ['knee', 'Op de knie', 'tot je knie'], ['midi', 'Over de knie', 'tot je kuit'], ['maxi', 'Extra lang', 'tot je enkels']];
+  /* Gebreide mutsen en sjaals: per model wat je kunt kiezen en hoe het begint.
+     2D staat in knit-art.js, 3D in dressing-knit.js. */
+  const KNITS = {
+    classic: { c: ['#dd5484', '#fff1c9', '#fff6ea'], stitch: 'rib', top: 'pompom' },
+    slouch: { c: ['#8fc4a3', '#fff1c9', '#f5d568'], stitch: 'plain' },
+    fisher: { c: ['#263c76', '#ffffff', '#f4a34d'], stitch: 'rib', badge: 'button' },
+    flaps: { c: ['#6eb6db', '#ffffff', '#fff6ea'], stitch: 'plain', top: 'pompom', pattern: 'snow' },
+    fur: { c: ['#e34f52', '#fff6ea', '#fff6ea'], stitch: 'cable' },
+    gnome: { c: ['#e34f52', '#fff6ea', '#fff6ea'], stitch: 'plain', top: 'pompom', pattern: 'stripes' },
+    hood: { c: ['#d7bd98', '#8a5a3c', '#fff6ea'], stitch: 'rib', top: 'bear' },
+    crochet: { c: ['#fff6ea', '#f4bfd3', '#dd5484'], stitch: 'bobble', badge: 'flower' },
+    wrap: { c: ['#e34f52', '#fff6ea', '#fff6ea'], stitch: 'rib', ends: 'fringe' },
+    drape: { c: ['#6eb6db', '#ffffff', '#f5d568'], stitch: 'plain', ends: 'tassel', len: 'long', pattern: 'stripes' },
+    loop: { c: ['#8fc4a3', '#fff6ea', '#fff6ea'], stitch: 'plain', ends: 'pompom', pattern: 'snow' },
+    snood: { c: ['#fff6ea', '#dd5484', '#dd5484'], stitch: 'cable' },
+    shawl: { c: ['#a68bd5', '#fff6ea', '#f5d568'], stitch: 'plain', ends: 'fringe', pattern: 'checks' },
+    silk: { c: ['#f4bfd3', '#dd5484', '#dd5484'], pattern: 'dots', without: ['stitch', 'ends'] },
+    collar: { c: ['#fff6ea', '#f4bfd3', '#dd5484'], ends: 'pompom', without: ['stitch'], only: { ends: ['none', 'pompom', 'heart'] } },
+    fox: { c: ['#e8833a', '#3a3542', '#fff6ea'], stitch: 'plain', without: ['ends'] },
+  };
+  KNITS.snood.only = KNITS.collar.only;
+  const KNIT_PARTS = [
+    { id: 'stitch', name: 'Breisel', emoji: '🧵', options: [['plain', 'Glad'], ['rib', 'Ribbels'], ['cable', 'Kabels'], ['bobble', 'Bolletjes']] },
+    { id: 'top', cat: 'hat', name: 'Bovenop', emoji: '🐻', options: [['none', 'Niets'], ['pompom', 'Pompon'], ['two', 'Twee pompons'], ['tassel', 'Kwastje'], ['bear', 'Berenoren'], ['cat', 'Kattenoren'], ['bunny', 'Konijnenoren']] },
+    { id: 'badge', cat: 'hat', name: 'Versiering', emoji: '💖', options: [['none', 'Niets'], ['heart', 'Hartje'], ['star', 'Ster'], ['flower', 'Bloem'], ['button', 'Knoop']] },
+    { id: 'len', cat: 'neck', name: 'Lengte', emoji: '📏', shapes: ['wrap', 'drape', 'loop'], options: [['mid', 'Middel'], ['short', 'Kort'], ['long', 'Lang']] },
+    { id: 'ends', cat: 'neck', name: 'Uiteinden', emoji: '🎀', options: [['none', 'Niets'], ['fringe', 'Franjes'], ['pompom', 'Pompons'], ['tassel', 'Kwastjes'], ['heart', 'Hartje']] },
+  ];
+  const KNIT_COLORS = [['trim', 'Versierkleur']];
+  // Alleen keuzes die je bij dit model ook echt ziet.
+  const knitParts = (cat, shape) => KNIT_PARTS.filter(p => (!p.cat || p.cat === cat) && (!p.shapes || p.shapes.includes(shape)) && !KNITS[shape].without?.includes(p.id))
+    .map(p => ({ ...p, options: p.options.filter(o => !KNITS[shape].only?.[p.id] || KNITS[shape].only[p.id].includes(o[0])) }));
+  function knitOf(raw, cat, shape) {
+    const knit = {};
+    for (const p of knitParts(cat, shape)) knit[p.id] = p.options.some(o => o[0] === raw?.[p.id]) ? raw[p.id] : KNITS[shape][p.id] || p.options[0][0];
+    knit.trim = color(raw?.trim, KNITS[shape].c[2]); return knit;
+  }
+  const KNIT_PATTERNS = ['plain', 'stripes', 'pinstripe', 'dots', 'hearts', 'stars', 'checks', 'flowers', 'snow', 'rainbow'], KNIT_ONLY = ['pinstripe', 'snow'];
   const TYPES = [
     { id: 'top', name: 'Top', emoji: '👕', shapes: [
       ['tshirt', 'T-shirt', ['casual', 'school'], 0], ['sweater', 'Trui', ['casual', 'school', 'winter'], 0],
@@ -61,12 +99,25 @@ const ClothingDesigns = (() => {
       ['cloudy', 'Wolkentas', ['sprookje', 'casual'], 1], ['flowershape', 'Bloementas', ['bloemen', 'zomer'], 1],
     ] },
     { id:'apron',name:'Schort',emoji:'🧑‍🍳',shapes:[['apron','Keukenschort',['casual'],0]] },
+    // Een muts zit in je kast bij de hoedjes (cat), maar heeft in het atelier een eigen knop.
+    { id: 'knithat', cat: 'hat', name: 'Muts', emoji: '🧶', knit: true, stickers: false, patterns: KNIT_PATTERNS, shapes: [
+      ['classic', 'Ronde muts', ['winter', 'warm', 'casual'], 0], ['slouch', 'Slobbermuts', ['winter', 'warm', 'casual'], 0],
+      ['fisher', 'Vissersmuts', ['winter', 'warm', 'stoer'], 0], ['flaps', 'Oorflapmuts', ['winter', 'warm', 'sport'], 0],
+      ['fur', 'Bontmuts', ['winter', 'warm', 'chic'], 1], ['gnome', 'Puntmuts', ['winter', 'warm', 'sprookje', 'kerst'], 1],
+      ['hood', 'Knuffelkap', ['winter', 'warm', 'casual'], 1], ['crochet', 'Gehaakt hoedje', ['zomer', 'casual'], 1],
+    ] },
+    { id: 'neck', name: 'Sjaal', emoji: '🧣', knit: true, stickers: false, patterns: KNIT_PATTERNS, shapes: [
+      ['wrap', 'Omslagsjaal', ['winter', 'warm', 'casual'], 0], ['drape', 'Losse sjaal', ['winter', 'warm', 'casual'], 0],
+      ['loop', 'Lussjaal', ['winter', 'warm', 'school'], 0], ['snood', 'Colsjaal', ['winter', 'warm', 'stoer'], 0],
+      ['shawl', 'Omslagdoek', ['winter', 'warm', 'chic'], 1], ['silk', 'Zomersjaaltje', ['zomer', 'chic', 'casual'], 1],
+      ['collar', 'Pluiskraag', ['winter', 'warm', 'chic', 'prinses'], 2], ['fox', 'Vossensjaal', ['winter', 'warm', 'feest'], 1],
+    ] },
     // Hoofdjes en oorbellen zijn klein: geen stickers, en de tweede kleur zit altijd in de details.
     { id: 'hat', name: 'Op je hoofd', emoji: '👑', stickers: false, accent: true, shapes: [
       ['chefhat', 'Koksmuts', ['casual'], 0],
       ['hairband', 'Haarband', ['casual', 'school'], 0], ['bigbow', 'Grote strik', ['feest', 'casual'], 1],
       ['tiara', 'Tiara', ['prinses', 'chic', 'feest'], 2], ['royal', 'Kroon', ['prinses', 'sprookje', 'chic'], 3],
-      ['beanie', 'Muts', ['winter', 'warm'], 0], ['beret', 'Baret', ['chic', 'casual'], 1],
+      ['beanie', 'Gladde muts', ['winter', 'warm'], 0], ['beret', 'Baret', ['chic', 'casual'], 1],
       ['catears', 'Kattenoortjes', ['feest', 'casual'], 1], ['bunnyears', 'Konijnenoortjes', ['feest', 'casual'], 1],
     ] },
     { id: 'ears', name: 'Oorbellen', emoji: '💎', stickers: false, accent: true, patterns: ['plain', 'glitter', 'rainbow'], shapes: [
@@ -80,7 +131,11 @@ const ClothingDesigns = (() => {
     ['plain', 'Effen', '○'], ['stripes', 'Strepen', '≋'], ['dots', 'Stippen', '●'], ['hearts', 'Hartjes', '♥'],
     ['stars', 'Sterren', '★'], ['checks', 'Ruitjes', '▦'], ['flowers', 'Bloemen', '✿'],
     ['glitter', 'Glitter', '✧'], ['scales', 'Schubben', '◡'], ['rainbow', 'Regenboog', '🌈'],
+    ['pinstripe', 'Smalle strepen', '☰'], ['snow', 'Sneeuwvlokken', '❄'],
   ];
+  // Welke patronen er bij een soort kleding horen; smalle strepen en sneeuwvlokken zijn er alleen gebreid.
+  const patternsOf = type => type.patterns ? type.patterns.map(id => PATTERNS.find(p => p[0] === id)) : PATTERNS.filter(p => !KNIT_ONLY.includes(p[0]));
+  const typeOf = d => TYPES.find(t => (t.cat || t.id) === d?.cat && t.shapes.some(s => s[0] === d.shape)) || TYPES.find(t => t.id === d?.cat);
   const STICKERS = [
     { id: 'heart', name: 'Hart', emoji: '💖' }, { id: 'star', name: 'Ster', emoji: '⭐' },
     { id: 'flower', name: 'Bloem', emoji: '🌸' }, { id: 'bunny', name: 'Konijn', emoji: '🐰' },
@@ -127,25 +182,27 @@ const ClothingDesigns = (() => {
     return hue < 310 ? 'paars' : 'roze';
   }
   function normalize(raw = {}) {
-    const type = TYPES.find(t => t.id === raw.cat) || TYPES[0];
+    const type = typeOf(raw) || TYPES[0], cat = type.cat || type.id;
     const shape = type.shapes.find(s => s[0] === raw.shape) || type.shapes[0];
-    const pattern = PATTERNS.some(p => p[0] === raw.pattern) && (!type.patterns || type.patterns.includes(raw.pattern)) ? raw.pattern : 'plain';
-    const c = [color(raw.c?.[0], '#a68bd5'), color(raw.c?.[1], '#fff1c9')];
+    const start = type.knit ? KNITS[shape[0]] : { c: ['#a68bd5', '#fff1c9'] };
+    const pattern = patternsOf(type).some(p => p[0] === raw.pattern) ? raw.pattern : start.pattern || 'plain';
+    const c = [color(raw.c?.[0], start.c[0]), color(raw.c?.[1], start.c[1])];
     const stickers = (Array.isArray(raw.stickers) && type.stickers !== false ? raw.stickers : []).filter(s => s && STICKERS.some(x => x.id === s.kind)).slice(0, STICKER_LIMIT).map(s => ({
       kind: s.kind, x: number(s.x, 50, 0, 100), y: number(s.y, 50, 0, 100),
       size: number(s.size, 22, 12, 42), rotation: number(s.rotation, 0, -180, 180),
     }));
     const name = typeof raw.name === 'string' ? raw.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 32) : '';
-    const design = { name: name || `Mijn ${shape[1].toLowerCase()}`, cat: type.id, shape: shape[0], c, pattern, stickers };
+    const design = { name: name || `Mijn ${shape[1].toLowerCase()}`, cat, shape: shape[0], c, pattern, stickers };
     if (type.lengths) {
       const coat = COATS[shape[0]], pick = (list, value, fallback) => list.some(o => o[0] === value) ? value : fallback;
       design.len = pick(type.lengths, raw.len, type.id === 'coat' ? coat.len : 'normal');
       if (type.fronts) design.front = pick(type.fronts, raw.front, coat.front || 'closed');
     }
+    if (type.knit) design.knit = knitOf(raw.knit, cat, shape[0]);
     return type.id === 'bag' ? { ...design, bag: bagOf(raw.bag, shape[0]) } : design;
   }
   function item(raw, id, ownerId) {
-    const d = normalize(raw), shape = TYPES.find(t => t.id === d.cat).shapes.find(s => s[0] === d.shape);
+    const d = normalize(raw), shape = typeOf(d).shapes.find(s => s[0] === d.shape);
     const tags = [...shape[2]];
     if (['glitter', 'rainbow', 'hearts'].includes(d.pattern) || d.stickers.length) tags.push('feest');
     if (d.pattern === 'flowers') tags.push('bloemen');
@@ -202,5 +259,5 @@ const ClothingDesigns = (() => {
     if (it.cat === 'top' || it.cat === 'bottom') delete next.dress;
     return next;
   }
-  return { LIMIT, STICKER_LIMIT, TYPES, COATS, PATTERNS, STICKERS, PALETTE, BAG_PARTS, BAG_COLORS, BAG_HANDLES, normalize, hueOf, item, register, unregister, restore, touch, lastUsed, makeRoom, outfitWith };
+  return { LIMIT, STICKER_LIMIT, TYPES, COATS, PATTERNS, STICKERS, PALETTE, KNITS, KNIT_COLORS, knitParts, patternsOf, typeOf, BAG_PARTS, BAG_COLORS, BAG_HANDLES, normalize, hueOf, item, register, unregister, restore, touch, lastUsed, makeRoom, outfitWith };
 })();
