@@ -179,17 +179,21 @@ const Familie=(()=>{
   function maten(){animate(0,.01,0,true);const w=root.rotation.y,p=root.position.clone();root.rotation.y=0;root.position.set(0,0,0);root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root);root.rotation.y=w;root.position.copy(p);return {top:b.max.y,zij:Math.max(b.max.x,-b.min.x)};}
   return {root,rig:r,update,animate,maten,bakklaar,play:pop.play,dispose:pop.dispose,sections:pop.sections,lid:()=>l};
  }
- /* ---------- kleine plaatjes, met één gedeelde tekenaar ---------- */
+ /* ---------- kleine plaatjes; het 3D-beeld wordt per plaatje even geleend (render-3d.js) ---------- */
  const klaar=new Map();let mini=null;
- function portret(lid,stand='hoofd',hoog=false){
+ function portret(lid,stand='hoofd',hoog=false,nogEens=true){
   const {id,name,...kern}=lid,sleutel=stand+hoog+JSON.stringify(kern),af=klaar.get(sleutel);if(af)return af;
-  if(!mini){const R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}),scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,40),pop=maak(.42);GezinsKamer.licht(scene);scene.add(pop.root);mini={R,scene,cam,pop};}
-  const {R,scene,cam,pop}=mini,w=hoog?150:160,H=hoog?200:160;pop.update(lid);pop.root.rotation.y=0;
+  if(!mini){const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,40),pop=maak(.42);GezinsKamer.licht(scene);scene.add(pop.root);mini={scene,cam,pop};}
+  const {scene,cam,pop}=mini,w=hoog?150:160,H=hoog?200:160;pop.update(lid);pop.root.rotation.y=0;
   const m=pop.maten(),s=pop.root.scale.y,k=pop.rig.body.userData.k*s,h=pop.rig.head.scale.y*s,hy=pop.rig.head.position.y*s,asp=w/H;
   const [y,half]={hoofd:[hy+.08*h,1.0*h],haar:[hy+.02*h,1.12*h],heel:[m.top/2,Math.max(m.top/2+.08,(m.zij+.06)/asp)],boven:[1.6*k,.62*k],onder:[.72*k,.78*k],lijf:[1.02*k,1.08*k],voeten:[.24*k,.44*k]}[stand];
   pop.root.rotation.y={haar:.5,voeten:.45,boven:.12}[stand]||0;pop.root.updateMatrixWorld(true);
-  cam.left=-half*asp;cam.right=half*asp;cam.top=half;cam.bottom=-half;cam.updateProjectionMatrix();cam.position.set(0,y+1.1,12);cam.lookAt(0,y,0);R.setSize(w,H,false);R.render(scene,cam);
-  const c=document.createElement('canvas');c.width=w;c.height=H;c.getContext('2d').drawImage(R.domElement,0,0);klaar.set(sleutel,c);if(klaar.size>260)klaar.delete(klaar.keys().next().value);return c;
+  cam.left=-half*asp;cam.right=half*asp;cam.top=half;cam.bottom=-half;cam.updateProjectionMatrix();cam.position.set(0,y+1.1,12);cam.lookAt(0,y,0);
+  const c=document.createElement('canvas'),R=Render3D.open({alpha:true});let weg;c.width=w;c.height=H;
+  try{R.setSize(w,H,false);R.render(scene,cam);c.getContext('2d').drawImage(R.domElement,0,0);weg=R.getContext().isContextLost();}finally{Render3D.sluit(R);}
+  // Gooide de telefoon het beeld net weg, dan is dit plaatje leeg: niet bewaren, één keer opnieuw.
+  if(weg)return nogEens?portret(lid,stand,hoog,false):c;
+  klaar.set(sleutel,c);if(klaar.size>260)klaar.delete(klaar.keys().next().value);return c;
  }
  const bekend=(lid,stand='hoofd',hoog=false)=>{const {id,name,...kern}=lid;return klaar.get(stand+hoog+JSON.stringify(kern))||null;};
  return {maak,portret,bekend,KAPSELS,BAARDEN,LEEFTIJDEN,MATEN};
