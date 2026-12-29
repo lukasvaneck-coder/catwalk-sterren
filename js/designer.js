@@ -4,32 +4,41 @@ const Designer = (() => {
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let profile, callbacks, draft, editingId, activeSticker = -1, dirty = false, returnFocus, theme='free',activePanel='',bagTab='shape',picks={};
-  const colorHint = type => type.knit ? knitHint() : draft.pattern === 'rainbow' ? 'Regenboogstof gebruikt alle regenboogkleuren.'
+  const colorHint = type => type.knit ? knitHint() : type.bril ? brilHint() : draft.pattern === 'rainbow' ? 'Regenboogstof gebruikt alle regenboogkleuren.'
     : type.accent ? 'De tweede kleur zie je in de steentjes en versiering.'
     : draft.pattern === 'plain' ? 'Kies een patroon om ook je tweede kleur te zien.' : 'Tip: tik op een kleurvakje voor elke kleur die je wilt.';
-  const colorName = (type, i) => i > 1 ? extraColors()[i - 2][1] : i ? (type.accent ? 'Versierkleur' : 'Patroonkleur') : 'Hoofdkleur';
-  // Een tas heeft vier kleuren: stof, patroon, vakjes en hengsel. Een muts of sjaal heeft er drie.
-  const extraColors = () => draft.bag ? D.BAG_COLORS : draft.knit ? D.KNIT_COLORS : [];
-  const colors = () => [...draft.c, ...extraColors().map(([key]) => (draft.bag || draft.knit)[key])];
+  const colorName = (type, i) => i > 1 ? extraColors()[i - 2][1] : type.bril ? ['Montuur', 'Print'][i] : i ? (type.accent ? 'Versierkleur' : 'Patroonkleur') : 'Hoofdkleur';
+  // Een tas heeft vier kleuren: stof, patroon, vakjes en hengsel. Een muts of sjaal heeft er drie, een bril vier.
+  const extraColors = () => draft.bag ? D.BAG_COLORS : draft.knit ? D.KNIT_COLORS : draft.bril ? D.GLASSES_COLORS : [];
+  // De eigen onderdelen van wat je nu bouwt; mutsen, sjaals en brillen werken daarbij hetzelfde.
+  const store = () => draft.bag || draft.knit || draft.bril, kit = () => draft.knit ? 'knit' : draft.bril ? 'bril' : '';
+  const colors = () => [...draft.c, ...extraColors().map(([key]) => store()[key])];
   function knitHint() {
     const parts = { fur: 'je bont', gnome: 'je rand', hood: 'je rand', flaps: 'je rand', crochet: 'je randje', collar: 'je strik', fox: 'het puntje van de staart' };
     const where = [parts[draft.shape], ...(draft.knit.top && draft.knit.top !== 'none' ? ['wat er bovenop zit'] : []), ...(draft.knit.ends && draft.knit.ends !== 'none' && draft.shape !== 'collar' ? ['de uiteinden'] : [])].filter(Boolean).slice(0, 2);
     return (draft.pattern === 'rainbow' ? 'Je breit met alle regenboogkleuren.' : draft.pattern === 'plain' ? 'Kies een patroon om ook je patroonkleur te zien.' : 'Je patroon is er steek voor steek in gebreid.')
       + (where.length ? ` De versierkleur zit in ${where.join(' en ')}.` : '');
   }
+  function brilHint() {
+    const b = draft.bril, print = [draft.pattern !== 'plain' && draft.pattern !== 'rainbow' && 'je montuur', b.print !== 'none' && 'je glas'].filter(Boolean);
+    return (b.lens === 'rainbow' ? 'Regenboogglas gebruikt alle regenboogkleuren.' : b.lens === 'clear' ? 'Dit glas is bijna doorzichtig. Kies bij je bril ander glas voor meer kleur.' : 'De glaskleur zie je meteen op je neus.')
+      + (print.length ? ` De printkleur zit op ${print.join(' en ')}.` : ' Kies een print om ook je printkleur te zien.');
+  }
+  const BRIL_WORN = { clear: 'Een gewone bril: je ogen zijn goed te zien.', tint: 'Vrolijk gekleurd glas. Je ogen schijnen erdoorheen.', sun: 'Een echte zonnebril. Lekker geheimzinnig!', fade: 'Boven donker, onder licht.', mirror: 'In spiegelglas zie je de wereld, maar niemand ziet je ogen.', rainbow: 'Alle kleuren van de regenboog voor je ogen.' };
   const BAG_TABS = [['shape', '👜', 'Vorm'], ...D.BAG_PARTS.map(p => [p.id, p.emoji === '👜' ? '🪢' : p.emoji, p.name]), ['letter', '🔤', 'Letter']];
   const WORN = { hand: 'Deze tas draag je in je hand.', cross: 'Deze tas hang je over je schouder.', back: 'Deze tas draag je op je rug. In het dorp zie je hem van achteren.' };
   const KNIT_WORN = { hood: 'Al je haar past lekker in de kap. Alleen je pony komt eruit.', crochet: 'Een luchtig hoedje voor een zonnige dag.', silk: 'Een licht sjaaltje voor de zomer.', shawl: 'Deze doek ligt warm over je schouders.' };
-  // Een tas, muts of sjaal bouw je in een eigen paneel met tabbladen.
+  // Een tas, muts, sjaal of bril bouw je in een eigen paneel met tabbladen.
   const builder = () => draft.bag ? { panel: 'bag', icon: '👜', label: 'Tas', title: 'Bouw je tas', parts: D.BAG_PARTS, tabs: BAG_TABS, store: draft.bag }
-    : draft.knit ? { panel: 'knit', ...(draft.cat === 'hat' ? { icon: '🧶', label: 'Muts', title: 'Brei je muts' } : { icon: '🧣', label: 'Sjaal', title: 'Brei je sjaal' }), parts: D.knitParts(draft.cat, draft.shape), store: draft.knit } : null;
+    : draft.knit ? { panel: 'knit', ...(draft.cat === 'hat' ? { icon: '🧶', label: 'Muts', title: 'Brei je muts' } : { icon: '🧣', label: 'Sjaal', title: 'Brei je sjaal' }), parts: D.knitParts(draft.cat, draft.shape), store: draft.knit }
+    : draft.bril ? { panel: 'bril', icon: '👓', label: 'Bril', title: 'Bouw je bril', parts: D.GLASSES_PARTS, store: draft.bril } : null;
   const tabsOf = b => b.tabs || [['shape', b.icon, 'Vorm'], ...b.parts.map(p => [p.id, p.emoji, p.name])];
   const tabButtons = b => tabsOf(b).map(([id, icon, name]) => `<button type="button" class="design-choice" data-bag-tab="${id}" aria-pressed="${id === bagTab}"><span aria-hidden="true">${icon}</span>${name}</button>`).join('');
   // Alleen wat je zelf koos gaat mee naar een ander soort kleding; de standaardkleuren blijven achter.
   function chosen() {
     const own = { ...draft }, standard = D.normalize({ cat: draft.cat, shape: draft.shape });
     own.c = draft.c.map((c, i) => c === standard.c[i] ? null : c); if (draft.pattern === standard.pattern) delete own.pattern;
-    if (draft.knit) own.knit = Object.fromEntries(Object.entries(draft.knit).filter(([key, value]) => value !== standard.knit[key]));
+    const k = kit(); if (k) own[k] = Object.fromEntries(Object.entries(draft[k]).filter(([key, value]) => value !== standard[k][key]));
     return own;
   }
   const choice = (value, label, selected, attr) => `<button type="button" class="design-choice" ${attr}="${esc(value)}" aria-pressed="${selected}">${label}</button>`;
@@ -52,7 +61,7 @@ const Designer = (() => {
     if (['top', 'bottom', 'dress', 'waist', 'apron'].includes(it.cat)) delete outfit.coat;
     // Oorbellen zitten verstopt onder een knuffelkap.
     if (it.cat === 'ears' && outfit.hat && D.typeOf(profile.customDesigns.find(d => d.id === outfit.hat))?.knit) delete outfit.hat;
-    FashionPreview.mount($('#design-model'),{look:profile.look,outfit},{items:{[it.id]:it},beside:it.bag?besideBag:null,focus:it.cat,close:!!it.knit});
+    FashionPreview.mount($('#design-model'),{look:profile.look,outfit},{items:{[it.id]:it},beside:it.bag?besideBag:null,focus:it.cat,close:!!(it.knit||it.bril)});
     if (it.bag) {
       let canvas = $('#design-fabric canvas.bag-big');
       if (!canvas) { canvas = document.createElement('canvas'); canvas.className = 'bag-big'; canvas.width = canvas.height = 720; $('#design-fabric').replaceChildren(canvas); }
@@ -72,15 +81,16 @@ const Designer = (() => {
     if (draft.bag && draft.bag.handle === standard.bag.handle) draft.bag.handle = next.bag.handle;
     // Een ander model jas begint in zijn eigen maat, tenzij je zelf al een lengte koos.
     for (const key of ['len', 'front']) if (draft[key] === standard[key]) draft[key] = next[key];
-    // Een andere muts of sjaal begint met zijn eigen breisel en kleuren, behalve wat je zelf koos.
-    if (draft.knit) {
+    // Een andere muts, sjaal of bril begint met zijn eigen onderdelen en kleuren, behalve wat je zelf koos.
+    const k = kit();
+    if (k) {
       draft.c = draft.c.map((c, i) => c === standard.c[i] ? next.c[i] : c); if (draft.pattern === standard.pattern) draft.pattern = next.pattern;
-      const own = { ...chosen().knit, ...picks }; draft.knit = D.normalize({ ...draft, shape, knit: own }).knit;
+      const own = { ...chosen()[k], ...picks }; draft[k] = D.normalize({ ...draft, shape, [k]: own })[k];
     }
     draft.shape = shape; pressColors(); $('#design-shape').value = shape; pressCut(); remember(); preview();
   }
   const pressCut = () => ['len', 'front'].forEach(key => document.querySelectorAll(`[data-design-${key}]`).forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-design-' + key) === draft[key])));
-  /* De bouwer voor tassen, mutsen en sjaals: elk knopje toont je eigen ontwerp mét die keuze. */
+  /* De bouwer voor tassen, mutsen, sjaals en brillen: elk knopje toont je eigen ontwerp mét die keuze. */
   function renderBuild() {
     const make = builder(), row = $('.bag-tabs'), known = tabsOf(make).map(t => t[0]).join();
     if (!known.split(',').includes(bagTab)) bagTab = 'shape';
@@ -102,19 +112,22 @@ const Designer = (() => {
     }
     box.querySelectorAll('[data-bag-option]').forEach(b => {
       const id = b.dataset.bagOption, canvas = b.querySelector('canvas'); b.setAttribute('aria-pressed', id === current); if (!canvas) return;
-      if (draft.knit) {
+      const k = kit();
+      if (k) {
         // Een ander model toont hoe het begint, met de kleuren die je zelf koos.
-        KnitArt.icon(canvas, D.item(bagTab === 'shape' ? (id === draft.shape ? draft : { ...chosen(), knit: { ...chosen().knit, ...picks }, shape: id }) : { ...draft, knit: { ...draft.knit, [bagTab]: id } }, 'knit_option', profile.id)); return;
+        const it = D.item(bagTab === 'shape' ? (id === draft.shape ? draft : { ...chosen(), [k]: { ...chosen()[k], ...picks }, shape: id }) : { ...draft, [k]: { ...draft[k], [bagTab]: id } }, 'kit_option', profile.id);
+        if (draft.knit) KnitArt.icon(canvas, it); else GlassesArt.icon(canvas, it, bagTab === 'size'); return;
       }
       const it = D.item(bagTab === 'shape' ? { ...draft, shape: id } : { ...draft, bag: { ...draft.bag, ...(bagTab === 'handle' ? { peek: 'none' } : {}), [bagTab]: id } }, 'bag_option', profile.id);
       BagArt.icon(canvas, it, bagTab === 'size' ? { s: .24, m: .17, l: .1, xl: .03 }[id] : .05);
     });
-    $('#bag-worn').textContent = draft.bag ? WORN[BagArt.carry(draft)] : KNIT_WORN[draft.shape] || '';
+    $('#bag-worn').textContent = draft.bag ? WORN[BagArt.carry(draft)] : draft.bril ? BRIL_WORN[draft.bril.lens] : KNIT_WORN[draft.shape] || '';
   }
-  function surpriseKnit() {
-    const any = list => list[Math.floor(Math.random() * list.length)], type = D.typeOf(draft), shape = any(type.shapes)[0], tones = [...D.PALETTE].sort(() => Math.random() - .5), knit = { trim: tones[2] };
-    for (const p of D.knitParts(draft.cat, shape)) knit[p.id] = p.id !== 'stitch' && Math.random() < .3 ? p.options[0][0] : any(p.options)[0];
-    picks = {}; setShape(shape); draft = D.normalize({ ...draft, c: tones.slice(0, 2), pattern: any(D.patternsOf(type))[0], knit });
+  function surpriseKit() {
+    const any = list => list[Math.floor(Math.random() * list.length)], type = D.typeOf(draft), shape = any(type.shapes)[0], tones = [...D.PALETTE].sort(() => Math.random() - .5), k = kit(), own = {};
+    extraColors().forEach(([key], i) => own[key] = tones[i + 2]);
+    for (const p of draft.bril ? D.GLASSES_PARTS : D.knitParts(draft.cat, shape)) own[p.id] = !['stitch', 'lens'].includes(p.id) && Math.random() < .3 ? p.options[0][0] : any(p.options)[0];
+    picks = {}; setShape(shape); draft = D.normalize({ ...draft, c: tones.slice(0, 2), pattern: any(D.patternsOf(type))[0], [k]: own });
     remember(); Sound.play('pop'); render(); $('#bag-surprise')?.focus({ preventScroll: true });
   }
   function surpriseBag() {
@@ -130,7 +143,7 @@ const Designer = (() => {
   const availableShapes=type=>type.shapes.filter(s=>theme==='free'||['apron','chefhat'].includes(s[0]));
   function render() {
     const type = D.typeOf(draft), make = builder();
-    if (['bag', 'knit'].includes(activePanel) && activePanel !== make?.panel) activePanel = make?.panel || 'type';
+    if (['bag', 'knit', 'bril'].includes(activePanel) && activePanel !== make?.panel) activePanel = make?.panel || 'type';
     $('#designer').dataset.cat = draft.cat;
     $('#designer').innerHTML = `
       <header class="design-header"><button class="btn ghost sm" id="design-back" type="button">← Terug</button><div><p class="eyebrow">JOUW EIGEN COLLECTIE</p><h1 class="h">✂️ Zelf maken</h1></div><span class="design-free">Helemaal gratis</span></header>
@@ -151,7 +164,7 @@ const Designer = (() => {
             <div id="bag-options"></div><p id="bag-worn" role="status"></p></section>` : ''}
           <section class="design-panel card" data-tool="color"><h2>2. ${type.accent ? 'Kies je kleuren' : 'Geef je stof kleur'}</h2><div class="design-colors">
             ${colors().map((value, i) => `<div><label class="design-color-label" for="design-color-${i}"><input type="color" id="design-color-${i}" value="${value}"><span>${colorName(type, i)}</span></label><div class="design-swatches">${D.PALETTE.map(c => `<button type="button" class="design-swatch" style="--swatch:${c}" data-design-color="${i}" data-color="${c}" aria-label="${colorName(type, i)} ${c}" aria-pressed="${value === c}"></button>`).join('')}</div></div>`).join('')}
-          </div><div class="design-patterns" aria-label="Stofpatroon">${D.patternsOf(type).map(([id, name, icon]) => choice(id, `<span aria-hidden="true">${icon}</span> ${name}`, draft.pattern === id, 'data-pattern')).join('')}</div><p class="design-hint" id="design-color-hint">${colorHint(type)}</p></section>
+          </div>${type.bril ? '<p class="design-hint">Print op je montuur:</p>' : ''}<div class="design-patterns" aria-label="${type.bril ? 'Print op je montuur' : 'Stofpatroon'}">${D.patternsOf(type).map(([id, name, icon]) => choice(id, `<span aria-hidden="true">${icon}</span> ${name}`, draft.pattern === id, 'data-pattern')).join('')}</div><p class="design-hint" id="design-color-hint">${colorHint(type)}</p></section>
           <section class="design-panel card" data-tool="stickers" ${type.stickers === false ? 'hidden' : ''}><h2>3. Plak er iets leuks op <small id="design-sticker-count"></small></h2>
             <div class="design-sticker-palette">${D.STICKERS.map(s => `<button class="design-sticker-add" type="button" data-add-sticker="${s.id}" aria-label="Sticker ${s.name} toevoegen" title="${s.name}">${s.emoji}</button>`).join('')}</div>
             <div id="design-sticker-editor"></div>
@@ -169,13 +182,13 @@ const Designer = (() => {
       // Een ander soort kleding is een nieuw ontwerp: je bewaarde jas verandert niet in een jurk.
       editingId = null; picks = {};
       draft = D.normalize({ ...chosen(), cat: b.dataset.designType, shape: theme==='cooking'?(b.dataset.designType==='hat'?'chefhat':'apron'):null, name: '' });
-      // Een tas, muts of sjaal bouw je in een eigen paneel; daar ga je meteen heen.
+      // Een tas, muts, sjaal of bril bouw je in een eigen paneel; daar ga je meteen heen.
       if (builder()) { activePanel = builder().panel; bagTab = 'shape'; } remember(); render();
       $(builder() ? '[data-bag-tab="shape"]' : `[data-design-type="${b.dataset.designType}"]`).focus();
     });
     $('#design-shape').onchange = e => { setShape(e.target.value); if (builder()) renderBuild(); };
     ['len', 'front'].forEach(key => document.querySelectorAll(`[data-design-${key}]`).forEach(b => b.onclick = () => { draft[key] = b.getAttribute('data-design-' + key); pressCut(); remember(); preview(); Sound.play('klik'); }));
-    if (make) $('#bag-surprise').onclick = draft.bag ? surpriseBag : surpriseKnit;
+    if (make) $('#bag-surprise').onclick = draft.bag ? surpriseBag : surpriseKit;
     $('#design-name').oninput = e => { draft.name = e.target.value; remember(); $('#design-preview-name').textContent = draft.name || 'Mijn ontwerp'; };
     colors().forEach((_, i) => $('#design-color-' + i).oninput = e => setColor(i, e.target.value));
     document.querySelectorAll('[data-design-color]').forEach(b => b.onclick = () => setColor(+b.dataset.designColor, b.dataset.color));
@@ -238,12 +251,12 @@ const Designer = (() => {
     document.body.append(dialog);dialog.showModal();dialog.querySelector('[data-delete-cancel]').focus();
   }
   function pressColors() {
-    if (!draft.knit) return;
+    if (!kit()) return;
     colors().forEach((value, i) => { $('#design-color-' + i).value = value; document.querySelectorAll(`[data-design-color="${i}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.color === value)); });
     document.querySelectorAll('[data-pattern]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pattern === draft.pattern)); $('#design-color-hint').textContent = colorHint(D.typeOf(draft));
   }
   function setColor(index, color) {
-    if (index > 1) (draft.bag || draft.knit)[extraColors()[index - 2][0]] = picks[extraColors()[index - 2][0]] = color; else draft.c[index] = color; $('#design-color-' + index).value = color;
+    if (index > 1) store()[extraColors()[index - 2][0]] = picks[extraColors()[index - 2][0]] = color; else draft.c[index] = color; $('#design-color-' + index).value = color;
     document.querySelectorAll(`[data-design-color="${index}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.color === color));
     remember(); preview();
   }

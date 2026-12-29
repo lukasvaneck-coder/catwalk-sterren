@@ -57,7 +57,36 @@ const ClothingDesigns = (() => {
     for (const p of knitParts(cat, shape)) knit[p.id] = p.options.some(o => o[0] === raw?.[p.id]) ? raw[p.id] : KNITS[shape][p.id] || p.options[0][0];
     knit.trim = color(raw?.trim, KNITS[shape].c[2]); return knit;
   }
-  const KNIT_PATTERNS = ['plain', 'stripes', 'pinstripe', 'dots', 'hearts', 'stars', 'checks', 'flowers', 'snow', 'rainbow'], KNIT_ONLY = ['pinstripe', 'snow'];
+  /* Eigen (zonne)brillen: per model hoe het begint (montuur, print, glas, versiering).
+     De vormen en het glas tekent glasses-art.js; 2D en 3D (dressing-glasses.js) gebruiken dezelfde lijnen. */
+  const GLASSES = {
+    circle: { c: ['#8a5a3c', '#fff1c9', '#6eb6db', '#f5d568'], lens: 'clear', rim: 'thin' },
+    square: { c: ['#454052', '#ffffff', '#454052', '#f5d568'], lens: 'sun' },
+    oval: { c: ['#e34f52', '#ffffff', '#e34f52', '#ffffff'], lens: 'fade' },
+    cateye: { c: ['#dd5484', '#ffffff', '#a68bd5', '#ffffff'], lens: 'fade', deco: 'gems' },
+    pilot: { c: ['#f5d568', '#ffffff', '#6eb6db', '#ffffff'], lens: 'mirror', rim: 'thin' },
+    hexa: { c: ['#8fc4a3', '#263c76', '#f5d568', '#dd5484'], lens: 'tint' },
+    shield: { c: ['#263c76', '#f4a34d', '#f4a34d', '#ffffff'], lens: 'mirror', rim: 'half', pattern: 'pinstripe' },
+    heart: { c: ['#e34f52', '#ffffff', '#f4bfd3', '#ffffff'], lens: 'tint' },
+    star: { c: ['#f5d568', '#dd5484', '#a68bd5', '#dd5484'], lens: 'tint' },
+    flower: { c: ['#ffffff', '#dd5484', '#f5d568', '#8fc4a3'], lens: 'sun' },
+    cloud: { c: ['#ffffff', '#6eb6db', '#6eb6db', '#f5d568'], lens: 'rainbow' },
+    butterfly: { c: ['#454052', '#f4a34d', '#f4a34d', '#dd5484'], lens: 'fade' },
+  };
+  const GLASSES_PARTS = [
+    { id: 'lens', name: 'Glas', emoji: '🔍', options: [['clear', 'Doorzichtig'], ['tint', 'Gekleurd'], ['sun', 'Donker zonneglas'], ['fade', 'Van donker naar licht'], ['mirror', 'Spiegelglas'], ['rainbow', 'Regenboog']] },
+    { id: 'print', name: 'Print op glas', emoji: '💕', options: [['none', 'Geen'], ['hearts', 'Hartjes'], ['stars', 'Sterren'], ['dots', 'Stippen'], ['stripes', 'Strepen'], ['flowers', 'Bloemen'], ['checks', 'Ruitjes'], ['snow', 'Sneeuwvlokken'], ['leopard', 'Panter'], ['zebra', 'Zebra'], ['glitter', 'Glitter']] },
+    { id: 'rim', name: 'Montuur', emoji: '⭕', options: [['normal', 'Gewoon'], ['thin', 'Dun'], ['thick', 'Lekker dik'], ['half', 'Alleen bovenop']] },
+    { id: 'size', name: 'Maat', emoji: '📏', options: [['m', 'Gewoon'], ['s', 'Klein'], ['l', 'Groot'], ['xl', 'Reuzenbril']] },
+    { id: 'deco', name: 'Versiering', emoji: '✨', options: [['none', 'Geen'], ['gems', 'Steentjes'], ['heart', 'Hartjes'], ['star', 'Sterretjes'], ['flower', 'Bloemetjes'], ['bow', 'Strikjes'], ['lashes', 'Wimpers'], ['cat', 'Kattenoren'], ['bunny', 'Konijnenoren']] },
+  ];
+  const GLASSES_COLORS = [['lensColor', 'Glas'], ['trim', 'Versiering']];
+  function brilOf(raw, shape) {
+    const bril = {}, start = GLASSES[shape];
+    for (const p of GLASSES_PARTS) bril[p.id] = p.options.some(o => o[0] === raw?.[p.id]) ? raw[p.id] : start[p.id] || p.options[0][0];
+    GLASSES_COLORS.forEach(([key], i) => bril[key] = color(raw?.[key], start.c[i + 2])); return bril;
+  }
+  const KNIT_PATTERNS = ['plain', 'stripes', 'pinstripe', 'dots', 'hearts', 'stars', 'checks', 'flowers', 'snow', 'rainbow'], SPECIAL = ['pinstripe', 'snow', 'leopard', 'zebra'];
   const TYPES = [
     { id: 'top', name: 'Top', emoji: '👕', shapes: [
       ['tshirt', 'T-shirt', ['casual', 'school'], 0], ['sweater', 'Trui', ['casual', 'school', 'winter'], 0],
@@ -112,6 +141,15 @@ const ClothingDesigns = (() => {
       ['shawl', 'Omslagdoek', ['winter', 'warm', 'chic'], 1], ['silk', 'Zomersjaaltje', ['zomer', 'chic', 'casual'], 1],
       ['collar', 'Pluiskraag', ['winter', 'warm', 'chic', 'prinses'], 2], ['fox', 'Vossensjaal', ['winter', 'warm', 'feest'], 1],
     ] },
+    // Een bril bouw je net als een tas: zie GLASSES_PARTS. De print hier komt op het montuur.
+    { id: 'glasses', name: 'Bril', emoji: '🕶️', bril: true, stickers: false, patterns: ['plain', 'stripes', 'pinstripe', 'dots', 'hearts', 'stars', 'checks', 'flowers', 'leopard', 'zebra', 'glitter', 'rainbow'], shapes: [
+      ['circle', 'Ronde bril', ['casual', 'school'], 0], ['square', 'Stoere bril', ['casual', 'stoer'], 1],
+      ['oval', 'Ovale bril', ['casual', 'chic'], 1], ['cateye', 'Kattenogenbril', ['chic', 'feest'], 2],
+      ['pilot', 'Pilotenbril', ['stoer', 'casual'], 1], ['hexa', 'Zeshoekbril', ['casual', 'school'], 1],
+      ['shield', 'Sportbril', ['sport', 'stoer'], 1], ['heart', 'Hartenbril', ['feest', 'casual'], 1],
+      ['star', 'Sterrenbril', ['feest', 'disco', 'muziek'], 2], ['flower', 'Bloemenbril', ['bloemen', 'zomer'], 1],
+      ['cloud', 'Wolkenbril', ['sprookje', 'casual'], 1], ['butterfly', 'Vlinderbril', ['sprookje', 'feest'], 2],
+    ] },
     // Hoofdjes en oorbellen zijn klein: geen stickers, en de tweede kleur zit altijd in de details.
     { id: 'hat', name: 'Op je hoofd', emoji: '👑', stickers: false, accent: true, shapes: [
       ['chefhat', 'Koksmuts', ['casual'], 0],
@@ -132,9 +170,10 @@ const ClothingDesigns = (() => {
     ['stars', 'Sterren', '★'], ['checks', 'Ruitjes', '▦'], ['flowers', 'Bloemen', '✿'],
     ['glitter', 'Glitter', '✧'], ['scales', 'Schubben', '◡'], ['rainbow', 'Regenboog', '🌈'],
     ['pinstripe', 'Smalle strepen', '☰'], ['snow', 'Sneeuwvlokken', '❄'],
+    ['leopard', 'Panter', '🐆'], ['zebra', 'Zebra', '🦓'],
   ];
-  // Welke patronen er bij een soort kleding horen; smalle strepen en sneeuwvlokken zijn er alleen gebreid.
-  const patternsOf = type => type.patterns ? type.patterns.map(id => PATTERNS.find(p => p[0] === id)) : PATTERNS.filter(p => !KNIT_ONLY.includes(p[0]));
+  // Welke patronen er bij een soort kleding horen; de laatste vier zijn er alleen voor mutsen, sjaals en brillen.
+  const patternsOf = type => type.patterns ? type.patterns.map(id => PATTERNS.find(p => p[0] === id)) : PATTERNS.filter(p => !SPECIAL.includes(p[0]));
   const typeOf = d => TYPES.find(t => (t.cat || t.id) === d?.cat && t.shapes.some(s => s[0] === d.shape)) || TYPES.find(t => t.id === d?.cat);
   const STICKERS = [
     { id: 'heart', name: 'Hart', emoji: '💖' }, { id: 'star', name: 'Ster', emoji: '⭐' },
@@ -184,7 +223,7 @@ const ClothingDesigns = (() => {
   function normalize(raw = {}) {
     const type = typeOf(raw) || TYPES[0], cat = type.cat || type.id;
     const shape = type.shapes.find(s => s[0] === raw.shape) || type.shapes[0];
-    const start = type.knit ? KNITS[shape[0]] : { c: ['#a68bd5', '#fff1c9'] };
+    const start = type.knit ? KNITS[shape[0]] : type.bril ? GLASSES[shape[0]] : { c: ['#a68bd5', '#fff1c9'] };
     const pattern = patternsOf(type).some(p => p[0] === raw.pattern) ? raw.pattern : start.pattern || 'plain';
     const c = [color(raw.c?.[0], start.c[0]), color(raw.c?.[1], start.c[1])];
     const stickers = (Array.isArray(raw.stickers) && type.stickers !== false ? raw.stickers : []).filter(s => s && STICKERS.some(x => x.id === s.kind)).slice(0, STICKER_LIMIT).map(s => ({
@@ -199,6 +238,7 @@ const ClothingDesigns = (() => {
       if (type.fronts) design.front = pick(type.fronts, raw.front, coat.front || 'closed');
     }
     if (type.knit) design.knit = knitOf(raw.knit, cat, shape[0]);
+    if (type.bril) design.bril = brilOf(raw.bril, shape[0]);
     return type.id === 'bag' ? { ...design, bag: bagOf(raw.bag, shape[0]) } : design;
   }
   function item(raw, id, ownerId) {
@@ -211,8 +251,12 @@ const ClothingDesigns = (() => {
     if (fancy) tags.push('chic');
     if (d.bag?.handle === 'back') tags.push('school');
     if (d.cat === 'dress' && d.len === 'maxi') tags.push('chic');
+    // Met donker glas is het een zonnebril.
+    if (d.bril && !['clear', 'tint'].includes(d.bril.lens)) tags.push('zomer', 'strand');
+    if (d.bril?.print === 'flowers') tags.push('bloemen');
+    const sparkle = d.bril && (d.bril.deco === 'gems' || d.bril.print === 'glitter');
     return { ...d, id, ownerId, custom: true, lvl: 1, hue: d.pattern === 'rainbow' ? 'multi' : hueOf(d.c[0]),
-      tags: [...new Set(tags)], glam: Math.max(shape[3], d.pattern === 'glitter' || fancy ? 2 : 0) };
+      tags: [...new Set(tags)], glam: Math.max(shape[3], d.pattern === 'glitter' || fancy || sparkle ? 2 : 0) };
   }
   function register(it) {
     const index = ITEMS.findIndex(i => i.id === it.id);
@@ -259,5 +303,5 @@ const ClothingDesigns = (() => {
     if (it.cat === 'top' || it.cat === 'bottom') delete next.dress;
     return next;
   }
-  return { LIMIT, STICKER_LIMIT, TYPES, COATS, PATTERNS, STICKERS, PALETTE, KNITS, KNIT_COLORS, knitParts, patternsOf, typeOf, BAG_PARTS, BAG_COLORS, BAG_HANDLES, normalize, hueOf, item, register, unregister, restore, touch, lastUsed, makeRoom, outfitWith };
+  return { LIMIT, STICKER_LIMIT, TYPES, COATS, PATTERNS, STICKERS, PALETTE, KNITS, KNIT_COLORS, knitParts, GLASSES, GLASSES_PARTS, GLASSES_COLORS, patternsOf, typeOf, BAG_PARTS, BAG_COLORS, BAG_HANDLES, normalize, hueOf, item, register, unregister, restore, touch, lastUsed, makeRoom, outfitWith };
 })();
