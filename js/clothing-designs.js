@@ -20,6 +20,8 @@ const ClothingDesigns = (() => {
   const COAT_LENGTHS = [['short', 'Kort', 'tot je heupen'], ['mid', 'Middellang', 'tot boven je knie'], ['long', 'Lang', 'tot over je knie']];
   const COAT_FRONTS = [['closed', 'Dicht'], ['open', 'Open']];
   const DRESS_LENGTHS = [['normal', 'Kort', 'boven je knie'], ['knee', 'Op de knie', 'tot je knie'], ['midi', 'Over de knie', 'tot je kuit'], ['maxi', 'Extra lang', 'tot je enkels']];
+  // Een strakke jurk heeft drie eigen lengtes.
+  const FITTED_LENGTHS = [['normal', 'Kort', 'net boven je knie'], ['midi', 'Halflang', 'net over je knie'], ['maxi', 'Heel lang', 'tot je enkels']];
   /* Gebreide mutsen en sjaals: per model wat je kunt kiezen en hoe het begint.
      2D staat in knit-art.js, 3D in dressing-knit.js. */
   const KNITS = {
@@ -107,8 +109,9 @@ const ClothingDesigns = (() => {
       ['summer', 'Zomerjasje', ['zomer', 'casual'], 1], ['kimono', 'Luchtige strandjas', ['zomer', 'strand'], 1],
       ['royal', 'Koninklijke mantel', ['prinses', 'sprookje', 'chic'], 3],
     ] },
-    { id: 'dress', name: 'Jurk', emoji: '👗', lengths: DRESS_LENGTHS, shapes: [
-      ['aline', 'A-lijnjurk', ['casual', 'feest'], 1], ['ballgown', 'Baljurk', ['chic', 'prinses', 'feest'], 3],
+    { id: 'dress', name: 'Jurk', emoji: '👗', lengths: DRESS_LENGTHS, shapeLengths: { fitted: FITTED_LENGTHS }, shapes: [
+      ['aline', 'A-lijnjurk', ['casual', 'feest'], 1], ['fitted', 'Strakke jurk', ['chic', 'feest'], 2],
+      ['ballgown', 'Baljurk', ['chic', 'prinses', 'feest'], 3],
       ['princess', 'Prinsessenjurk', ['prinses', 'sprookje', 'feest'], 2],
       ['bare_left', 'Linkerschouder bloot', ['casual', 'feest'], 1], ['bare_right', 'Rechterschouder bloot', ['casual', 'feest'], 1], ['bare_both', 'Beide schouders bloot', ['zomer', 'feest'], 1],
     ] },
@@ -220,6 +223,8 @@ const ClothingDesigns = (() => {
     if (hue < 255) return 'blauw';
     return hue < 310 ? 'paars' : 'roze';
   }
+  // De lengtes waaruit je bij dit model kunt kiezen.
+  const lengthsOf = (type, shape) => type.shapeLengths?.[shape] || type.lengths;
   function normalize(raw = {}) {
     const type = typeOf(raw) || TYPES[0], cat = type.cat || type.id;
     const shape = type.shapes.find(s => s[0] === raw.shape) || type.shapes[0];
@@ -234,7 +239,7 @@ const ClothingDesigns = (() => {
     const design = { name: name || `Mijn ${shape[1].toLowerCase()}`, cat, shape: shape[0], c, pattern, stickers };
     if (type.lengths) {
       const coat = COATS[shape[0]], pick = (list, value, fallback) => list.some(o => o[0] === value) ? value : fallback;
-      design.len = pick(type.lengths, raw.len, type.id === 'coat' ? coat.len : 'normal');
+      design.len = pick(lengthsOf(type, shape[0]), raw.len, type.id === 'coat' ? coat.len : raw.len === 'knee' ? 'midi' : 'normal');
       if (type.fronts) design.front = pick(type.fronts, raw.front, coat.front || 'closed');
     }
     if (type.knit) design.knit = knitOf(raw.knit, cat, shape[0]);
@@ -303,5 +308,5 @@ const ClothingDesigns = (() => {
     if (it.cat === 'top' || it.cat === 'bottom') delete next.dress;
     return next;
   }
-  return { LIMIT, STICKER_LIMIT, TYPES, COATS, PATTERNS, STICKERS, PALETTE, KNITS, KNIT_COLORS, knitParts, GLASSES, GLASSES_PARTS, GLASSES_COLORS, patternsOf, typeOf, BAG_PARTS, BAG_COLORS, BAG_HANDLES, normalize, hueOf, item, register, unregister, restore, touch, lastUsed, makeRoom, outfitWith };
+  return { LIMIT, STICKER_LIMIT, TYPES, COATS, PATTERNS, STICKERS, PALETTE, KNITS, KNIT_COLORS, knitParts, GLASSES, GLASSES_PARTS, GLASSES_COLORS, patternsOf, typeOf, lengthsOf, BAG_PARTS, BAG_COLORS, BAG_HANDLES, normalize, hueOf, item, register, unregister, restore, touch, lastUsed, makeRoom, outfitWith };
 })();

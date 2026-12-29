@@ -51,9 +51,9 @@ Het ontwerpscherm heeft een schermvullende 3D-paspop. Onderaan open je één ger
 
 ### Jassen en lange jurken
 
-Een **Jas** draag je over je andere kleding. Er zijn dertien modellen: dikke winterjas, parka, wollen mantel, houtje-touwtjejas, teddyjas, regenjas, trenchcoat, spijkerjas, motorjas, bomberjack, zomerjasje, strandjas en koninklijke mantel. Elk model kan kort, middellang of lang zijn, en open of dicht. In de kast staan ze bij **Jassen**. Een **Jurk** kan kort zijn, op de knie, over de knie of extra lang tot de enkels. Ontwerp je iets dat onder een jas zit, dan gaat de jas in het atelier even uit. Kies je een ander soort kleding, dan begin je altijd een nieuw ontwerp.
+Een **Jas** draag je over je andere kleding. Er zijn dertien modellen: dikke winterjas, parka, wollen mantel, houtje-touwtjejas, teddyjas, regenjas, trenchcoat, spijkerjas, motorjas, bomberjack, zomerjasje, strandjas en koninklijke mantel. Elk model kan kort, middellang of lang zijn, en open of dicht. In de kast staan ze bij **Jassen**. Een **Jurk** kan kort zijn, op de knie, over de knie of extra lang tot de enkels. De **Strakke jurk** volgt het lijf en heeft drie eigen lengtes: net boven de knie, net over de knie en heel lang; het riempje en het randje krijgen de tweede kleur. Ontwerp je iets dat onder een jas zit, dan gaat de jas in het atelier even uit. Kies je een ander soort kleding, dan begin je altijd een nieuw ontwerp.
 
-Winterjassen tellen als warme kleding bij de weeropdrachten, een regenjas bij regen. De modellen en lengtes staan in `js/clothing-designs.js` (`COATS`, `COAT_LENGTHS`, `DRESS_LENGTHS`), de 2D-tekening in `js/avatar.js` en het 3D-model in `js/dressing-coat.js`. `tools/test-jassen-jurken.js` controleert alle varianten in 2D, of er een 3D-model is, en ontwerpen, bewaren, samen dragen en herladen.
+Winterjassen tellen als warme kleding bij de weeropdrachten, een regenjas bij regen. De modellen en lengtes staan in `js/clothing-designs.js` (`COATS`, `COAT_LENGTHS`, `DRESS_LENGTHS`, `FITTED_LENGTHS`), de 2D-tekening in `js/avatar.js` en het 3D-model in `js/dressing-coat.js`. `tools/test-jassen-jurken.js` controleert alle varianten in 2D, of er een 3D-model is, en ontwerpen, bewaren, samen dragen en herladen.
 
 ### Mutsen en sjaals breien
 

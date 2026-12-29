@@ -135,7 +135,7 @@ const DressingProps=(()=>{
   // The apron tile covers the front only; stickers keep their saved position on it.
   if(m.map){m.map.dispose();m.map=new T.CanvasTexture(Avatar.fabric(it));m.map.colorSpace=T.SRGBColorSpace;m.map.anisotropy=4;}
   const point=(u,v)=>{const y=mix(1.78,hem,v),q=u*2-1,half=y>1.45?mix(.42,.62,clamp((1.78-y)/.33)):mix(.98,1.12,clamp((1.45-y)/.4)),a=q*half,[w,d]=r.outline(y);return [(w+.028)*sin(a),y,(d+.03+.02*v)*cos(a)+.008*sin(u*22)*v*v];};
-  const o=surface(b,m,44,34,point,false);o.name='apron';if(r.skirt)s.hems.push({mesh:o,rest:o.geometry.attributes.position.array.slice()});
+  const o=surface(b,m,44,34,point,false);o.name='apron';if(r.skirt&&!r.skirt.slim)s.hems.push({mesh:o,rest:o.geometry.attributes.position.array.slice()});
   for(const u of [0,1])cord(b,trim,spread(9,t=>point(u,t*.42)),.012);cord(b,trim,spread(7,t=>point(t,.002)),.014);
   for(const side of sides)cord(b,trim,[point(side<0?.03:.97,.01),[side*.17,1.87,.1],[side*.125,1.9,-.06],[0,1.9,-.13]],.02);
   const [w,d]=r.outline(1.42);cord(b,trim,spread(20,t=>{const a=.9+t*(TAU-1.8);return [(w+.03)*sin(a),1.42,(d+.032)*cos(a)];}),.022);const k=bow(b,trim,null,0,1.42,-d-.06,.95);k.rotation.y=PI;
