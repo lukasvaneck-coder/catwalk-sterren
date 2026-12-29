@@ -38,12 +38,14 @@ const DressingCoat=(()=>{
    o.geometry.computeVertexNormals();o.name='fur';return sway?line(o):o;
   }
 
+  if(def.ski)DressingSki.coat(r,it,def,at,line);
+
   /* ---------- edges and closing ---------- */
   const edge=side=>spread(26,t=>{const y=mix(NECK,hem,t);return at(side*gap(y),y,.004);});
   if(def.band)for(const side of sides)line(surface(body,accent,5,34,(u,v)=>{const y=mix(NECK,hem,v);return at(side*(gap(y)+u*.075/r.at(rows,y)[1]),y,.01);},false));
   else if(def.fur==='all'){for(const side of closed?[1]:sides)fur(body,edge(closed?0:side),.045);}
   else if(!closed)for(const side of sides)line(cord(body,trim,edge(side),.012));
-  if(closed&&def.fur!=='all'){
+  if(closed&&def.fur!=='all'&&!def.halfzip){
    const top=def.lapels?1.6:NECK-.012,strip=(m,wide,off,name)=>{const o=surface(body,m,4,34,(u,v)=>{const y=mix(top,hem+.004,v);return at((u-.5)*wide/r.at(rows,y)[1],y,off);},false);o.name=name;return line(o);};
    strip(def.zip?trim:mat(tint(base,-.1),rough),def.zip?.06:.085,.008,'placket');
    if(def.zip){strip(def.shine?metal:accent,.022,.016,'zip');rod(body,metal,at(0,top-.05,.026),at(0,top-.13,.028),.013,.009);}

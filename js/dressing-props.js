@@ -98,6 +98,7 @@ const DressingProps=(()=>{
   }
   cord(h,frame,[front(-.062,Y+.02,.11),front(0,Y+.045,.105),front(.062,Y+.02,.11)],.015);temples(frame,.4);
  }
+ for(const shape of DressingSki.HELMETS)HAT[shape]=(r,s,h,it)=>DressingSki.helmet(h,it);
  const exp0=n=>Math.exp(-((n/.2)**2));
 
  /* ---------- neck ---------- */
@@ -282,6 +283,7 @@ const DressingProps=(()=>{
  };
 
  /* ---------- public ---------- */
+ for(const shape in DressingSki.SKIS)HAND[shape]=(g,it)=>DressingSki.carried(g,it);
  function supports(it){const s=it.shape;if(it.bril)return !!ClothingDesigns.GLASSES[s];if(it.knit)return !!ClothingDesigns.KNITS[s];return ({hat:HAT[s],ears:EARS.includes(s),glasses:GLASSES.includes(s),neck:NECK.includes(s),bag:!!it.bag||BAG.includes(s),hand:HAND[s]||PLUSH[s],back:BACK[s],pet:PET[s],waist:WAIST.includes(s),apron:s==='apron'})[it.cat]?true:false;}
  const ON_TOP=['bowband','bigbow','hairband','catears','bunnyears','unicorn','starclips','daisyclip','butterflyclip'];
  function build(r,s,parent,it){

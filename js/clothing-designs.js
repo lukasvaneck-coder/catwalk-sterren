@@ -16,6 +16,10 @@ const ClothingDesigns = (() => {
     summer: { len: 'short', art: 'J3', lapels: 1, buttons: 1, sleeve: 'short', front: 'open' },
     kimono: { len: 'long', art: 'J3', sleeve: 'wide', band: 1, front: 'open' },
     royal: { len: 'long', art: 'J3', fur: 'all', clasp: 1, front: 'open' },
+    // Ski-jassen (ski): een schouderstuk en mouwstrepen in de tweede kleur, en je skipas aan je mouw.
+    skijas: { len: 'short', art: 'J2', ski: 1, hood: 1, zip: 1, stand: 1, pockets: 1, yoke: 1 },
+    skidons: { len: 'short', art: 'J2', ski: 1, quilt: 1, zip: 1, stand: 1, pockets: 1, sleeveband: 1 },
+    skianorak: { len: 'mid', art: 'J2', ski: 1, hood: 1, fur: 'hood', stand: 1, halfzip: 1, pouch: 1, band: 0, sleeveband: 1, chevron: 1 },
   };
   const COAT_LENGTHS = [['short', 'Kort', 'tot je heupen'], ['mid', 'Middellang', 'tot boven je knie'], ['long', 'Lang', 'tot over je knie']];
   const COAT_FRONTS = [['closed', 'Dicht'], ['open', 'Open']];
@@ -168,6 +172,31 @@ const ClothingDesigns = (() => {
       ['drops', 'Hangers', ['chic', 'feest'], 2],
     ] },
   ];
+  /* Skispullen. Ze delen een plek in je kast met gewone kleding (cat) en hebben een eigen thema in het atelier.
+     2D staat in ski-art.js, 3D in dressing-ski.js; op de piste draag je ze via ski-gear.js. */
+  const SNOW = ['winter', 'warm', 'sport'];
+  TYPES.push(
+    { id: 'skihelmet', cat: 'hat', name: 'Helm', emoji: '⛑️', ski: true, stickers: false, c: ['#dd5484', '#fff1c9'], hint: 'De tweede kleur zit in de streep, de oorkussens en de versiering.', shapes: [
+      ['skihelm', 'Skihelm', SNOW, 0], ['visorhelm', 'Helm met vizier', [...SNOW, 'stoer'], 1],
+      ['cathelm', 'Kattenhelm', SNOW, 1], ['mohawkhelm', 'Helm met hanenkam', [...SNOW, 'stoer'], 1],
+    ] },
+    { id: 'skijacket', cat: 'coat', name: 'Ski-jas', emoji: '🧥', ski: true, lengths: COAT_LENGTHS.slice(0, 2), c: ['#6eb6db', '#ffffff'], hint: 'De tweede kleur zit in het schouderstuk, de mouwen en de rits.', shapes: [
+      ['skijas', 'Sportieve ski-jas', SNOW, 0], ['skidons', 'Donzen ski-jas', SNOW, 0], ['skianorak', 'Anorak met bontrand', [...SNOW, 'stoer'], 1],
+    ] },
+    { id: 'skipants', cat: 'bottom', name: 'Skibroek', emoji: '👖', ski: true, c: ['#263c76', '#6eb6db'], hint: 'De tweede kleur zit in de zijstrepen en de knieën.', shapes: [
+      ['skipants', 'Skibroek', SNOW, 0], ['skibib', 'Skibroek met bretels', SNOW, 0],
+    ] },
+    { id: 'skisuit', cat: 'dress', name: 'Skipak', emoji: '🎽', ski: true, c: ['#a68bd5', '#f5d568'], hint: 'De tweede kleur zit in de strepen, de rits en de riem.', shapes: [
+      ['skisuit', 'Skipak uit één stuk', SNOW, 0], ['puffsuit', 'Donzen skipak', SNOW, 1], ['retrosuit', 'Retro skipak', [...SNOW, 'disco'], 2],
+    ] },
+    { id: 'skiboots', cat: 'shoes', name: 'Skischoenen', emoji: '🥾', ski: true, c: ['#ffffff', '#dd5484'], hint: 'De tweede kleur zit in de gespen en de zool.', shapes: [
+      ['skiboot', 'Skischoenen', SNOW, 0], ['raceboot', 'Racelaarzen', [...SNOW, 'stoer'], 1], ['furskiboot', 'Skischoenen met bont', SNOW, 1],
+    ] },
+    { id: 'skis', cat: 'hand', name: 'Ski’s', emoji: '🎿', ski: true, stickers: false, c: ['#e34f52', '#ffffff'], hint: 'De tweede kleur zit in de punten, de bindingen en je stokken.', shapes: [
+      ['carver', 'Bochtenski’s', SNOW, 0], ['twintip', 'Freestyleski’s', [...SNOW, 'stoer'], 1],
+      ['racer', 'Raceski’s', [...SNOW, 'stoer'], 1], ['heartski', 'Hartenski’s', SNOW, 1],
+    ] },
+  );
   const PATTERNS = [
     ['plain', 'Effen', '○'], ['stripes', 'Strepen', '≋'], ['dots', 'Stippen', '●'], ['hearts', 'Hartjes', '♥'],
     ['stars', 'Sterren', '★'], ['checks', 'Ruitjes', '▦'], ['flowers', 'Bloemen', '✿'],
@@ -228,7 +257,7 @@ const ClothingDesigns = (() => {
   function normalize(raw = {}) {
     const type = typeOf(raw) || TYPES[0], cat = type.cat || type.id;
     const shape = type.shapes.find(s => s[0] === raw.shape) || type.shapes[0];
-    const start = type.knit ? KNITS[shape[0]] : type.bril ? GLASSES[shape[0]] : { c: ['#a68bd5', '#fff1c9'] };
+    const start = type.knit ? KNITS[shape[0]] : type.bril ? GLASSES[shape[0]] : { c: type.c || ['#a68bd5', '#fff1c9'] };
     const pattern = patternsOf(type).some(p => p[0] === raw.pattern) ? raw.pattern : start.pattern || 'plain';
     const c = [color(raw.c?.[0], start.c[0]), color(raw.c?.[1], start.c[1])];
     const stickers = (Array.isArray(raw.stickers) && type.stickers !== false ? raw.stickers : []).filter(s => s && STICKERS.some(x => x.id === s.kind)).slice(0, STICKER_LIMIT).map(s => ({
@@ -239,7 +268,7 @@ const ClothingDesigns = (() => {
     const design = { name: name || `Mijn ${shape[1].toLowerCase()}`, cat, shape: shape[0], c, pattern, stickers };
     if (type.lengths) {
       const coat = COATS[shape[0]], pick = (list, value, fallback) => list.some(o => o[0] === value) ? value : fallback;
-      design.len = pick(lengthsOf(type, shape[0]), raw.len, type.id === 'coat' ? coat.len : raw.len === 'knee' ? 'midi' : 'normal');
+      design.len = pick(lengthsOf(type, shape[0]), raw.len, cat === 'coat' ? coat.len : raw.len === 'knee' ? 'midi' : 'normal');
       if (type.fronts) design.front = pick(type.fronts, raw.front, coat.front || 'closed');
     }
     if (type.knit) design.knit = knitOf(raw.knit, cat, shape[0]);
@@ -282,7 +311,7 @@ const ClothingDesigns = (() => {
     delete ITEM_BY_ID[id];
   }
   // Een volle kast ruimt zichzelf op: het ontwerp dat het langst niet gedragen is, maakt plaats.
-  const wornIds = profile => new Set([...Object.values(profile.outfit || {}), ...Object.values(profile.parkour?.dadOutfit || {})]);
+  const wornIds = profile => new Set([...Object.values(profile.outfit || {}), ...Object.values(profile.parkour?.dadOutfit || {}), ...Object.values(profile.ski?.outfit || {})]);
   function createdAt(d, profileId) {
     const start = `custom_${profileId}_`.length, t = parseInt(String(d.id).slice(start, start + 8), 36);
     return t > 1.5e12 && t < Date.now() + 864e5 ? t : 0;
@@ -304,7 +333,7 @@ const ClothingDesigns = (() => {
   }
   function outfitWith(outfit, it) {
     const next = { ...outfit, [it.cat]: it.id };
-    if (it.cat === 'dress') { delete next.top; delete next.bottom; }
+    if (it.cat === 'dress') { delete next.top; delete next.bottom; if (typeOf(it)?.ski) delete next.coat; }   // onder een jas zie je je skipak niet
     if (it.cat === 'top' || it.cat === 'bottom') delete next.dress;
     return next;
   }

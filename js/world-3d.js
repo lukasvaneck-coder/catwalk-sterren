@@ -33,7 +33,7 @@ const World3D=(()=>{
   }
   function building(root,h,i){
     if(h.id==='kerstboomhuis')return kerstboom(root,h);const thuis=h.id==='thuis';
-    const g=new T.Group(),w=h.w/100,d=(h.h-20)/100,height=1.25+(i%3)*.14;g.position.copy(v(h.x,h.y-20));g.userData.target={kind:'house',id:h.id};root.add(g);
+    const g=new T.Group(),w=h.w/100,d=h.id==='ski'?1.45:(h.h-20)/100,height=1.25+(i%3)*.14;g.position.copy(v(h.x,h.y-20));g.userData.target={kind:'house',id:h.id};root.add(g);
     box(g,w+.12,.15,d+.12,'#c6b89d',0,.08,-d/2);box(g,w,height,d,thuis?eigen.gevel:VillageLandmarks.palettes[h.id][0],0,height/2+.14,-d/2);
     box(g,w+.15,.15,d+.15,'#fff0cf',0,height+.14,-d/2);
     // Two pitched roof planes, sized to stay over the same blocked footprint.

@@ -5,10 +5,10 @@ const Designer = (() => {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let profile, callbacks, draft, editingId, activeSticker = -1, dirty = false, returnFocus, theme='free',activePanel='',bagTab='shape',picks={};
   const colorHint = type => type.knit ? knitHint() : type.bril ? brilHint() : draft.pattern === 'rainbow' ? 'Regenboogstof gebruikt alle regenboogkleuren.'
-    : type.accent ? 'De tweede kleur zie je in de steentjes en versiering.'
+    : type.hint ? type.hint : type.accent ? 'De tweede kleur zie je in de steentjes en versiering.'
     : draft.shape === 'fitted' ? 'Je patroonkleur zit ook in het riempje en het randje onderaan.'
     : draft.pattern === 'plain' ? 'Kies een patroon om ook je tweede kleur te zien.' : 'Tip: tik op een kleurvakje voor elke kleur die je wilt.';
-  const colorName = (type, i) => i > 1 ? extraColors()[i - 2][1] : type.bril ? ['Montuur', 'Print'][i] : i ? (type.accent ? 'Versierkleur' : 'Patroonkleur') : 'Hoofdkleur';
+  const colorName = (type, i) => i > 1 ? extraColors()[i - 2][1] : type.bril ? ['Montuur', 'Print'][i] : i ? (type.accent || type.ski ? 'Versierkleur' : 'Patroonkleur') : 'Hoofdkleur';
   // Een tas heeft vier kleuren: stof, patroon, vakjes en hengsel. Een muts of sjaal heeft er drie, een bril vier.
   const extraColors = () => draft.bag ? D.BAG_COLORS : draft.knit ? D.KNIT_COLORS : draft.bril ? D.GLASSES_COLORS : [];
   // De eigen onderdelen van wat je nu bouwt; mutsen, sjaals en brillen werken daarbij hetzelfde.
@@ -46,7 +46,7 @@ const Designer = (() => {
   function show(p, cb, cat = 'top') {
     profile = p; callbacks = cb; activePanel=''; picks = {}; returnFocus = document.activeElement;
     theme=p.designDraft?.theme==='cooking'?'cooking':'free';
-    draft = D.normalize(p.designDraft || { cat }); editingId = p.designDraft?.editingId || null;
+    draft = D.normalize(p.designDraft || { cat }); matchTheme(); editingId = p.designDraft?.editingId || null;
     if (!p.customDesigns.some(i => i.id === editingId)) editingId = null;
     dirty = !!p.designDraft; activeSticker = draft.stickers.length - 1;
     render(); $('#design-back').focus();
@@ -57,7 +57,8 @@ const Designer = (() => {
   }
   function preview() {
     const it = D.item(draft, 'design_preview', profile.id);
-    const outfit = D.outfitWith(profile.outfit, it);
+    // Skispullen pas je op je skikleding, zodat je je hele pak bij elkaar ziet.
+    const outfit = D.outfitWith(D.typeOf(draft).ski && callbacks.skiOutfit?.(it) || profile.outfit, it);
     // Wat onder je jas zit, moet je kunnen zien terwijl je het ontwerpt. Je houdt de jas gewoon aan.
     if (['top', 'bottom', 'dress', 'waist', 'apron'].includes(it.cat)) delete outfit.coat;
     // Oorbellen zitten verstopt onder een knuffelkap.
@@ -147,8 +148,11 @@ const Designer = (() => {
     setShape(shape); draft = D.normalize({ ...draft, c: tones.slice(0, 2), pattern: any(D.patternsOf(D.typeOf(draft)))[0], bag });
     remember(); Sound.play('pop'); render(); $('#bag-surprise')?.focus({ preventScroll: true });
   }
-  const availableTypes=()=>D.TYPES.filter(t=>theme==='free'||['apron','hat'].includes(t.id));
-  const availableShapes=type=>type.shapes.filter(s=>theme==='free'||['apron','chefhat'].includes(s[0]));
+  // Het thema bepaalt welke knoppen je ziet; skispullen hebben een eigen thema.
+  const THEMES=[['free','✨ Vrij ontwerpen'],['ski','⛷️ Skispullen'],['cooking','🧑‍🍳 In de keuken']];
+  const availableTypes=()=>D.TYPES.filter(t=>theme==='cooking'?['apron','hat'].includes(t.id):!!t.ski===(theme==='ski'));
+  const availableShapes=type=>type.shapes.filter(s=>theme!=='cooking'||['apron','chefhat'].includes(s[0]));
+  function matchTheme(){const ski=!!D.typeOf(draft).ski;if(ski)theme='ski';else if(theme==='ski'||theme==='cooking'&&!['apron','chefhat'].includes(draft.shape))theme='free';}
   function render() {
     const type = D.typeOf(draft), make = builder();
     if (['bag', 'knit', 'bril'].includes(activePanel) && activePanel !== make?.panel) activePanel = make?.panel || 'type';
@@ -162,7 +166,7 @@ const Designer = (() => {
           <b id="design-preview-name"></b><p>Jouw idee. Jouw stijl. ✨</p>
         </aside>
         <div class="design-workspace" id="design-workspace">
-          <section class="design-panel card" data-tool="type"><h2>1. Wat ga je maken?</h2><div class="design-themes" aria-label="Ontwerpthema">${[['free','✨ Vrij ontwerpen'],['cooking','🧑‍🍳 In de keuken']].map(([id,name])=>choice(id,name,theme===id,'data-design-theme')).join('')}</div>
+          <section class="design-panel card" data-tool="type"><h2>1. Wat ga je maken?</h2><div class="design-themes" aria-label="Ontwerpthema">${THEMES.map(([id,name])=>choice(id,name,theme===id,'data-design-theme')).join('')}</div>
             <div class="design-types">${availableTypes().map(t => choice(t.id, `${t.emoji} ${t.name}`, t === type, 'data-design-type')).join('')}</div>
             <label class="design-field" for="design-shape">Vorm<select id="design-shape">${availableShapes(type).map(s => `<option value="${s[0]}" ${s[0] === draft.shape ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label>
             <div id="design-cuts"></div>
@@ -184,7 +188,7 @@ const Designer = (() => {
       <nav class="design-dock" aria-label="Ontwerpgereedschap">${[['type','👗','Kleding'],...(make?[[make.panel,make.icon,make.label]]:[]),['color','🎨','Kleur'],['stickers','✨','Stickers'],['name','🏷️','Naam'],['library','🧺','Collectie']].map(([id,icon,label])=>`<button type="button" data-design-panel="${id}" aria-pressed="${activePanel===id}" ${id==='stickers'&&type.stickers===false?'disabled':''}><span>${icon}</span>${label}</button>`).join('')}</nav>
       <footer class="design-footer"><p id="design-status" role="status">${editingId ? 'Pas je ontwerp aan, of bewaar een nieuwe versie.' : 'Kies, kleur en versier. Je paspop verandert meteen mee!'}</p><div class="row"><button class="btn ghost sm" id="design-copy" type="button" ${editingId ? '' : 'hidden'}>Bewaar als nieuw</button><button class="btn" id="design-save" type="button">Opslaan & aantrekken ✨</button></div></footer>`;
     $('#design-back').onclick = () => { callbacks.exit(); if (returnFocus?.isConnected) returnFocus.focus(); };
-    document.querySelectorAll('[data-design-theme]').forEach(b=>b.onclick=()=>{if(editingId&&!dirty)editingId=null;theme=b.dataset.designTheme;if(theme==='cooking'&&!['apron','chefhat'].includes(draft.shape)){draft=D.normalize({...draft,cat:'apron',shape:'apron',name:''});}remember();render();});
+    document.querySelectorAll('[data-design-theme]').forEach(b=>b.onclick=()=>{if(editingId&&!dirty)editingId=null;const was=draft;theme=b.dataset.designTheme;if(theme==='cooking'&&!['apron','chefhat'].includes(draft.shape))draft=D.normalize({...chosen(),cat:'apron',shape:'apron',name:''});else if(!!D.typeOf(draft).ski!==(theme==='ski'))draft=D.normalize({...chosen(),cat:theme==='ski'?'skijacket':'top',shape:null,name:''});if(draft!==was)editingId=null;remember();render();});
     document.querySelectorAll('[data-design-type]').forEach(b => b.onclick = () => {
       if (type.id === b.dataset.designType) return;
       // Een ander soort kleding is een nieuw ontwerp: je bewaarde jas verandert niet in een jurk.
@@ -214,7 +218,7 @@ const Designer = (() => {
     });
     document.querySelectorAll('[data-edit-design]').forEach(b => b.onclick = () => switchDraft(() => {
       const it = profile.customDesigns.find(i => i.id === b.dataset.editDesign);
-      draft = D.normalize(it);if(theme==='cooking'&&!['apron','chefhat'].includes(draft.shape))theme='free'; editingId = it.id; activeSticker = draft.stickers.length - 1;
+      draft = D.normalize(it); matchTheme(); editingId = it.id; activeSticker = draft.stickers.length - 1;
     }));
     document.querySelectorAll('[data-delete-design]').forEach(b=>b.onclick=()=>confirmRemove(b.dataset.deleteDesign,b));
     $('#design-new').onclick = () => switchDraft(() => { draft = D.normalize({ cat: type.id,shape:theme==='cooking'?draft.shape:null }); editingId = null; activeSticker = -1; });
@@ -245,7 +249,7 @@ const Designer = (() => {
     const dialog=document.createElement('dialog');dialog.className='hair-delete-dialog';dialog.setAttribute('aria-labelledby','design-delete-title');dialog.setAttribute('aria-describedby','design-delete-message');
     dialog.innerHTML='<h2 id="design-delete-title">Ontwerp verwijderen?</h2><p id="design-delete-message"></p><p data-delete-detail></p><p data-delete-error role="alert"></p><div class="row"><button type="button" class="btn ghost" data-delete-cancel>Toch houden</button><button type="button" class="btn" data-delete-confirm>Ja, verwijderen</button></div>';
     dialog.querySelector('#design-delete-message').textContent='Weet je zeker dat je „'+item.name+'” uit je collectie wilt verwijderen?';
-    const worn=[...Object.values(profile.outfit),...Object.values(profile.parkour?.dadOutfit||{})].includes(id);
+    const worn=[...Object.values(profile.outfit),...Object.values(profile.parkour?.dadOutfit||{}),...Object.values(profile.ski?.outfit||{})].includes(id);
     dialog.querySelector('[data-delete-detail]').textContent=(worn?'Dit ontwerp is in gebruik en wordt ook uit de outfit gehaald. Voor kleding en schoenen komt er een basisstuk terug. ':'')+(editingId===id&&dirty?'Ook je onopgeslagen aanpassingen aan dit ontwerp verdwijnen.':'');
     const close=()=>{dialog.close();dialog.remove();if(trigger.isConnected)trigger.focus();};
     dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.querySelector('[data-delete-cancel]').onclick=close;
@@ -294,7 +298,7 @@ const Designer = (() => {
     const result = callbacks.commit(draft, copy ? null : editingId, editingId);
     if (result.error) { $('#designer').dataset.notice='error';$('#design-status').textContent = result.error; return; }
     editingId = result.item.id; dirty = false; activePanel=''; render();$('#designer').dataset.notice='saved';
-    $('#design-status').textContent = 'Opgeslagen! Je draagt jouw ontwerp. Je vindt het ook in je kledingkast.'
+    $('#design-status').textContent = (D.typeOf(draft).ski ? 'Opgeslagen! Je draagt het ook op de skipiste. ⛷️' : 'Opgeslagen! Je draagt jouw ontwerp. Je vindt het ook in je kledingkast.')
       + (result.removed ? ` Je kast was vol, dus „${result.removed.name}” is opgeruimd.` : '');
     $('#design-save').focus(); Sound.play('pop');
   }

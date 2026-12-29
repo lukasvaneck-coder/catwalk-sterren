@@ -18,6 +18,7 @@ const TownRules = (() => {
     { id:'balzaal', x:2150, y:1510, w:350, h:270, icon:'💃', name:'Rozenzaal', sub:'Onthoud de feestelijke dans', color:'#b292b6', zone:'Feestbuurt' },
     { id:'thuis', x:900, y:2190, w:380, h:270, icon:'🏡', name:'Mijn huis', sub:'Wonen, inrichten en versieren', color:'#d98f7d', zone:'Thuisbuurt' },
     { id:'kerstboomhuis', x:1490, y:2190, w:440, h:400, top:8.4, icon:'🎄', name:'Kerstboomhuis', sub:'Zes kamers in een reuzenboom', color:'#4d8a6c', zone:'Thuisbuurt' },
+    { id:'ski', x:2145, y:2190, w:380, h:330, top:5.4, icon:'⛷️', name:'Skipiste', sub:'Afdalen en slalom op tijd', color:'#5f9fcb', zone:'Thuisbuurt' },
   ];
   const POND = { x:1680, y:940, rx:172, ry:152 };
   const START = { x:950, y:710 };
@@ -43,13 +44,13 @@ const TownRules = (() => {
   const PATHS=[[[240,820],[3180,820]],[[240,1660],[3180,1660]],[[240,2230],[3180,2230]],
     [[240,820],[240,2230]],[[3180,820],[3180,2230]],[[1610,820],[1610,2230]],
     [[1610,1296],[2600,1296],[2600,1660]],
-    [[1610,2230],[1610,3000]],[[900,3000],[2350,3000]],
+    [[1610,2230],[1610,3000]],[[900,3000],[2896,3000]],
     ...HOUSES.map(h=>[[h.x,h.y],[h.x,h.y<900?820:h.y<1700?1660:h.y<2400?2230:3000]])];
   const BRIDGE_Y=960*SCALE,FOUNTAIN={x:1050*SCALE,y:655*SCALE,rx:95*SCALE,ry:40*SCALE};
   const BENCHES=[[4.6,7.8],[6,8],[12.9,8.3],[19,13.2],[7,12.9]].map(([x,y])=>({x:x*100*SCALE,y:y*100*SCALE,w:100,h:45}));
   const GARLANDS=[[5,8.8],[12.4,17],[26.4,17.2]];
   // Bomen in de Thuisbuurt; laag bij de grond botsen ze net als de bankjes.
-  const TREES=[[3.2,25.2],[5.4,26.6],[3.6,28.4],[7.6,25],[7.9,28.2],[5.9,30],[14.9,25.1],[24.2,24.9],[26,26.7],[28.6,25.3],[30.9,27.3],[28.2,28.9],[25.4,29.4],[30.6,29.9]].map(([x,y])=>({x:x*100,y:y*100,w:44,h:36}));
+  const TREES=[[3.2,25.2],[5.4,26.6],[3.6,28.4],[7.6,25],[7.9,28.2],[5.9,30],[14.9,25.1],[24.2,24.9],[26,26.7],[28.6,25.3],[31.9,27.3],[24.8,31.2],[25.4,28.9],[31.5,30.3]].map(([x,y])=>({x:x*100,y:y*100,w:44,h:36}));
   // Hier staat elk seizoen iets anders: een sneeuwpop, bloementon, parasol of pompoenen. De plek zelf ligt vast.
   const SEIZOENSPLEKKEN=[[14.9,10.7],[14.6,31.2],[24.9,15.1]].map(([x,y])=>({x:x*100,y:y*100,w:76,h:60}));
   const STREET_OBSTACLES=[...BENCHES,...TREES,...SEIZOENSPLEKKEN,...GARLANDS.flatMap(([x,y])=>[-1,1].map(side=>({x:(x+side*1.65)*100,y:y*100,w:26,h:26})))];
