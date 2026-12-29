@@ -61,6 +61,12 @@ Kies in het atelier bij **Kleding** voor **Muts** of **Sjaal**. Er zijn acht mut
 
 Alle mutsen behalve het gehaakte hoedje tellen als warme muts bij sneeuw; het gehaakte hoedje telt als zonnehoed. De modellen en keuzes staan in `js/clothing-designs.js` (`KNITS`, `KNIT_PARTS`), de 2D-tekening in `js/knit-art.js` en het 3D-model in `js/dressing-knit.js`. Lopende poppetjes krijgen een lichtere versie met minder steken. `tools/test-mutsen-sjaals.js` controleert alle modellen en keuzes, het haar onder de kap, en ontwerpen, bewaren, dragen en herladen.
 
+### Eigen (zonne)brillen maken
+
+Kies in het atelier bij **Kleding** voor **Bril**. Er zijn twaalf vormen (rond, stoer, ovaal, kattenogen, piloot, zeshoek, sport, hart, ster, bloem, wolk en vlinder). In **Bouw je bril** kies je het glas (doorzichtig, gekleurd, donker, verlopend, spiegel of regenboog), een print op het glas, het montuur, de maat en een versiering zoals steentjes, strikjes of kattenoren. Bij **Kleur** kies je vier kleuren (montuur, print, glas en versiering) en een print op het montuur; panter en zebra zijn er alleen voor brillen. In de kledingkast staat je bril bij **Sieraden**.
+
+De keuzes staan in `js/clothing-designs.js` (`GLASSES`, `GLASSES_PARTS`), de vormen, het glas en de 2D-tekening in `js/glasses-art.js` en het 3D-model, dat dezelfde lijnen gebruikt, in `js/dressing-glasses.js`. Controleer met `tools/test-brillen-modellen.js` (alle vormen, keuzes en prints) en `tools/test-brillen.js` (ontwerpen, bewaren, dragen, herladen en de kast).
+
 ### Eigen tassen ontwerpen
 
 Kies in het atelier bij **Kleding** voor **Tas**. Het paneel **Bouw je tas** toont elke keuze als plaatje van je eigen tas:

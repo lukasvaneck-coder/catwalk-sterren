@@ -165,13 +165,15 @@ const Avatar = (() => {
       RAINBOW.forEach((c, i) => { lg.addColorStop(i / 6, c); lg.addColorStop((i + 1) / 6 - 0.001, c); });
       g.fillStyle = lg; g.fillRect(ox, oy, w, h); g.restore(); return;
     }
-    g.fillStyle = c0; g.fillRect(ox, oy, w, h);
+    if (!d.clear) { g.fillStyle = c0; g.fillRect(ox, oy, w, h); }   // print op brillenglas: alleen de figuurtjes
     g.fillStyle = c1; g.strokeStyle = c1;
     const x0 = Math.floor(ox / 24) * 24 - 24, y0 = Math.floor(oy / 24) * 24 - 24, x1 = ox + w + 24, y1 = oy + h + 24;
     switch (d.pattern) {
       case 'stripes': for (let y = y0; y < y1; y += 18) g.fillRect(x0, y, x1 - x0, 8); break;
       case 'pinstripe': for (let y = y0; y < y1; y += 9) g.fillRect(x0, y, x1 - x0, 2.6); break;
       case 'snow': g.lineWidth = 1.5; g.lineCap = 'round'; for (let y = y0; y < y1; y += 22) for (let x = x0; x < x1; x += 22) { const X = x + (y / 22 % 2) * 11; for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI, u = Math.cos(a), v = Math.sin(a); g.beginPath(); g.moveTo(X - u * 6, y - v * 6); g.lineTo(X + u * 6, y + v * 6); g.stroke(); for (const s of [-1, 1]) { g.beginPath(); g.arc(X + s * u * 6, y + s * v * 6, 1.5, 0, 7); g.fill(); } } } break;
+      case 'leopard': { const r = seeded(11); g.lineCap = 'round'; for (let y = y0; y < y1; y += 13) for (let x = x0; x < x1; x += 15) { const X = x + (y / 13 % 2) * 7 + r() * 4 - 2, Y = y + r() * 4 - 2, a = r() * 6, s = 3 + r() * 1.6; g.lineWidth = 2.1; for (const [from, to] of [[0, 2.1], [2.9, 5.2]]) { g.beginPath(); g.arc(X, Y, s, a + from, a + to); g.stroke(); } g.beginPath(); g.arc(X + 7, Y + 5, .9 + r() * .7, 0, 7); g.fill(); } break; }
+      case 'zebra': for (let y = y0 - 24, n = 0; y < y1 + 24; y += 11, n++) { const mid = x => y + Math.sin(x / 11 + n * 1.3) * 4.5 + Math.sin(x / 23 + n) * 3, half = x => 1.2 + 2.4 * Math.abs(Math.sin(x / 27 + n * 1.9)); g.beginPath(); for (let x = x0; x <= x1; x += 4) g.lineTo(x, mid(x) - half(x)); for (let x = x1; x >= x0; x -= 4) g.lineTo(x, mid(x) + half(x)); g.fill(); } break;
       case 'dots': for (let y = y0; y < y1; y += 15) for (let x = x0; x < x1; x += 15) { g.beginPath(); g.arc(x + (y / 15 % 2) * 7, y, 3, 0, 7); g.fill(); } break;
       case 'hearts': for (let y = y0; y < y1; y += 20) for (let x = x0; x < x1; x += 20) { heartPath(g, x + (y / 20 % 2) * 10, y, 4.5); g.fill(); } break;
       case 'stars': for (let y = y0; y < y1; y += 22) for (let x = x0; x < x1; x += 22) { starPath(g, x + (y / 22 % 2) * 11, y, 5.5); g.fill(); } break;
@@ -711,6 +713,7 @@ const Avatar = (() => {
   const ACC = { waist:WAIST, apron:APRONS, back: BACK, hat: HATS, glasses: GLASSES, ears: EARS, neck: NECKS, hand: HAND, pet: PETS, mk_eyes: MAKEUP, mk_lips: MAKEUP, mk_blush: MAKEUP, mk_face: MAKEUP };
   function drawAcc(ctx, it, geo) {
     if (!it) return null;
+    if (it.bril) return GlassesArt.wear(ctx, it, geo);
     if (it.knit) return KnitArt[it.cat === 'hat' ? 'hat' : 'scarf'](ctx, it, geo);
     const fn = ACC[it.cat] && ACC[it.cat][it.shape];
     if (!fn) return null;
@@ -797,6 +800,7 @@ const Avatar = (() => {
   function drawThumbInto(target, item, look) {
     if(item.bag){BagArt.icon(target,item);return;}
     if(item.knit){KnitArt.icon(target,item);return;}
+    if(item.bril){GlassesArt.icon(target,item);return;}
     if(item.cat==='hair')look={...look,hairParts:null};
     const c = mk(F, CH), ctx = c.getContext('2d');
     ctx.translate(0, TOP);
