@@ -141,7 +141,8 @@ const Avatar = (() => {
   // Hoe ver jassen en langere jurken doorlopen, in tekencoördinaten (knie rond 322, voeten op 390).
   const DRESS_HEM = { knee: 326, midi: 348, maxi: 374 };
   const dressHem = (it, base) => DRESS_HEM[it.len] ? Math.max(DRESS_HEM[it.len], base + 8 * (1 + Object.keys(DRESS_HEM).indexOf(it.len))) : base;
-  const dressExtra = it => it.cat === 'dress' ? dressHem(it, 317) - 317 : 0;
+  const FITTED_HEM = { normal: 311, midi: 337, maxi: 375 }, fittedHem = it => FITTED_HEM[it.len] || FITTED_HEM.normal;
+  const dressExtra = it => it.cat !== 'dress' ? 0 : (it.shape === 'fitted' ? fittedHem(it) : dressHem(it, 317)) - 317;
   const coatHem = it => it.cat !== 'coat' ? 0 : it.len === 'long' ? 366 : it.len === 'mid' ? 313 : ClothingDesigns.COATS[it.shape].art === 'J3' ? 268 : 257;
   function designOf(it) { return { c: it.c && it.c.length ? it.c : ['#ffffff'], pattern: it.pattern || null, stickers: it.stickers, cat: it.cat, shape: it.shape, len: it.len }; }
   // Stickers worden vóór het stofmasker getekend: ze blijven altijd op de kleding.
@@ -255,6 +256,7 @@ const Avatar = (() => {
   const bottomRecipe = it => it.shape === 'wideleg' ? [{ k: 'Bwide', d: designOf(it), custom: 'wideleg' }] : [{ k: BOTTOM_BY_ID[it.id] || BOTTOM_KEY[it.shape] || 'B0', d: designOf(it) }];
   const DRESS_RECIPES = {
     aline: it => [{ k: 'D', d: designOf(it) }],
+    fitted: it => [{ k: 'D', d: designOf(it), custom: 'fitted', hem: fittedHem(it) }],
     sundress: it => [{ k: 'D', d: designOf(it) }],
     witch: it => [{ k: 'D', d: designOf(it) }],
     ballgown: it => [{ k: 'D', d: designOf(it) }, { k: 'B6', d: designOf(it), sx: 1.22, fab: true }],
@@ -271,7 +273,7 @@ const Avatar = (() => {
   }
   // Alleen de rok wordt langer; het lijfje en de strik blijven zoals ze zijn.
   const STRETCH = { D: [250, 317], B5: [250, 304], B6: [250, 306] };
-  const dressSteps = it => (DRESS_RECIPES[it.shape] || DRESS_RECIPES.aline)(it).map(s => DRESS_HEM[it.len] && STRETCH[s.k] ? { ...s, hem: dressHem(it, s.custom ? 335 : STRETCH[s.k][1]) } : s);
+  const dressSteps = it => (DRESS_RECIPES[it.shape] || DRESS_RECIPES.aline)(it).map(s => DRESS_HEM[it.len] && STRETCH[s.k] && s.custom !== 'fitted' ? { ...s, hem: dressHem(it, s.custom ? 335 : STRETCH[s.k][1]) } : s);
   const SHOE_KEY = { sneaker: 'S0', boot: 'S1', rainboot: 'S1', snowboot: 'S1', monster: 'S1', bunny: 'S1', pirateboot: 'S2', spaceboot: 'S2', heels: 'S3', dress: 'S3', ballet: 'S3', flipflop: 'S3', clog: 'S3', sandal: 'S3', elf: 'S3', platform: 'S3' };
   const SHOE_BY_ID = { sh_rijlaarzen: 'S2', sh_cowboy: 'S2', sh_boots: 'S2', sh_hightops: 'S1' };
   const shoeRecipe = it => ['pumps', 'heels', 'strappy', 'bowheels'].includes(it.shape) ? [{ k: 'Spumps', d: designOf(it), custom: 'pumps' }] : [{ k: SHOE_BY_ID[it.id] || SHOE_KEY[it.shape] || 'S0', d: designOf(it) }];
@@ -294,6 +296,7 @@ const Avatar = (() => {
     }
 
     if (step.custom === 'coat') { drawCoat(ctx, step.it, step.fab ? null : skin); return; }
+    if (step.custom === 'fitted') { drawFitted(ctx, step, step.fab ? null : skin); return; }
     if (step.custom === 'wideleg') {
       if (!step.fab) drawLayer(ctx, 'B0_skin', skin);
       ctx.beginPath(); ctx.moveTo(157, 239); ctx.lineTo(240, 239);
@@ -344,6 +347,28 @@ const Avatar = (() => {
       if (shape === 'strappy') { ctx.strokeStyle = accent; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(9, 366); ctx.quadraticCurveTo(17, 371, 25, 366); ctx.stroke(); blob(ctx, 25, 366, 2.4, 2.4, light(accent, .3)); }
       if (shape === 'bowheels') { const bx = 33, by = 375; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - 7, by - 5); ctx.lineTo(bx - 7, by + 5); ctx.closePath(); ctx.moveTo(bx, by); ctx.lineTo(bx + 7, by - 5); ctx.lineTo(bx + 7, by + 5); ctx.closePath(); clayFill(ctx, accent, bx - 7, by - 5, bx + 7, by + 5); blob(ctx, bx, by, 2.2, 2.4, dark(accent, .15)); }
     }));
+  }
+  /* Een strakke jurk: het lijfje uit de atlas, daaronder een smalle rok die je heupen en benen volgt. */
+  function drawFitted(ctx, step, skin) {
+    const hem = step.hem, gray = mk(F, F), g = gray.getContext('2d'), [ax, ay, w, , ox, oy] = M.layers.D_fab, cut = 203, foot = step.d.len === 'maxi' ? 43 : 38;
+    // De benen staan er al (zie compose); hier alleen hals en armen.
+    if (skin) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, F, 290); ctx.clip(); drawLayer(ctx, 'D_skin', skin); ctx.restore(); }
+    const side = s => { const x = v => 200 + s * v; return [[x(31), 199], [x(30), 214, x(38), 230, x(40), 250], [x(42), 274, x(38), 300, x(foot), hem - 2]]; };
+    const [l0, l1, l2] = side(-1), [r0, r1, r2] = side(1);
+    g.beginPath(); g.moveTo(...l0); g.bezierCurveTo(...l1); g.bezierCurveTo(...l2); g.quadraticCurveTo(200, hem + 7, r2[4], r2[5]);
+    g.bezierCurveTo(r2[2], r2[3], r2[0], r2[1], r1[4], r1[5]); g.bezierCurveTo(r1[2], r1[3], r1[0], r1[1], ...r0); g.closePath();
+    const shade = g.createLinearGradient(157, 0, 243, 0); [[0, '#8f8f8f'], [.14, '#b9b9b9'], [.34, '#e2e2e2'], [.52, '#d3d3d3'], [.72, '#dadada'], [.9, '#b4b4b4'], [1, '#8b8b8b']].forEach(([p, c]) => shade.addColorStop(p, c)); g.fillStyle = shade; g.fill();
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.lineCap = 'round';
+    // Zachte trekplooitjes bij de heupen en een schaduw tussen de benen.
+    for (const s of [-1, 1]) for (const [y, n] of [[224, 15], [233, 20]]) { g.strokeStyle = 'rgba(0,0,0,.04)'; g.lineWidth = 4; g.beginPath(); g.moveTo(200 + s * 41, y); g.quadraticCurveTo(200 + s * 30, y + 5, 200 + s * (41 - n), y + 4); g.stroke(); }
+    const deep = g.createLinearGradient(190, 0, 210, 0); [[0, 'rgba(0,0,0,0)'], [.5, 'rgba(0,0,0,.13)'], [1, 'rgba(0,0,0,0)']].forEach(([p, c]) => deep.addColorStop(p, c)); g.fillStyle = deep; g.fillRect(190, 272, 20, hem - 262);
+    g.restore();
+    g.drawImage(atlas, ax, ay, w, cut - oy, ox, oy, w, cut - oy);
+    dye(ctx, s => s.drawImage(gray, 110, 160, 180, hem - 145, 0, 0, 180, hem - 145), [110, 160, 180, hem - 145], step.d);
+    const c1 = step.d.c[1] || dark(isRainbow(step.d.c[0]) ? '#c47bff' : step.d.c[0], .25);
+    ctx.beginPath(); ctx.moveTo(200 - foot, hem - 6); ctx.quadraticCurveTo(200, hem + 3, 200 + foot, hem - 6); ctx.lineTo(200 + foot, hem - 2); ctx.quadraticCurveTo(200, hem + 7, 200 - foot, hem - 2); ctx.closePath(); clayFill(ctx, c1, 162, hem - 6, 238, hem + 6);
+    ctx.beginPath(); ctx.moveTo(169, 203); ctx.quadraticCurveTo(200, 210, 231, 203); ctx.lineTo(231.5, 212); ctx.quadraticCurveTo(200, 219, 168.5, 212); ctx.closePath(); clayFill(ctx, c1, 169, 203, 231, 219);
+    blob(ctx, 200, 211, 5, 4.4, '#ffca55');
   }
   /* Een jas: mouwen en kraag uit de atlas, daaronder panden die tot de gekozen lengte doorlopen. */
   function drawCoat(ctx, it, skin) {
@@ -406,7 +431,7 @@ const Avatar = (() => {
     subs.forEach(s => { if (s === 'fab' && step.hem) drawLonger(ctx, `${step.k}_fab`, step.d, ...STRETCH[step.k], step.hem); else drawLayer(ctx, `${step.k}_${s}`, s === 'skin' ? skin : s === 'fab' ? step.d : null); });
     ctx.restore();
   }
-  const stepBox = step => step.custom === 'coat' ? [112, 164, 288, coatHem(step.it) + 6] : step.hem && step.custom !== 'shoulders' ? [118, 168, 283, step.hem + 2] : step.custom==='shoulders' ? (step.k==='D'?[136,175,264,(step.hem||335)+15]:[138,175,262,250]) : step.custom === 'wideleg' ? [138, 239, 260, 375] : step.custom === 'pumps' ? [152, 357, 247, 394] : union(SUBLAYERS[step.k[0]].map(s => layerBox(`${step.k}_${s}`)));
+  const stepBox = step => step.custom === 'coat' ? [112, 164, 288, coatHem(step.it) + 6] : step.custom === 'fitted' ? [155, 168, 245, step.hem + 5] : step.hem && step.custom !== 'shoulders' ? [118, 168, 283, step.hem + 2] : step.custom==='shoulders' ? (step.k==='D'?[136,175,264,(step.hem||335)+15]:[138,175,262,250]) : step.custom === 'wideleg' ? [138, 239, 260, 375] : step.custom === 'pumps' ? [152, 357, 247, 394] : union(SUBLAYERS[step.k[0]].map(s => layerBox(`${step.k}_${s}`)));
 
   /* ---------- hoofd ---------- */
   const headIndex = hairItem => HAIR_SPRITE[(hairItem || {}).shape] ?? 5;

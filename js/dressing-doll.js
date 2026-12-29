@@ -15,7 +15,7 @@ const DressingDoll=(()=>{
   leotard:{sleeve:'short',full:1},bare_left:{sleeve:'puff',bare:[1]},bare_right:{sleeve:'puff',bare:[-1]},bare_both:{sleeve:'none',bare:[-1,1]},
  };
  const DRESSES={
-  aline:{sleeve:'short',skirt:'aline'},sundress:{sleeve:'none',straps:1,skirt:'aline'},ballgown:{sleeve:'puff',fancy:1,skirt:'ballgown'},princess:{sleeve:'puff',fancy:1,skirt:'princess'},
+  aline:{sleeve:'short',skirt:'aline'},fitted:{sleeve:'none',straps:1,skirt:'fitted'},sundress:{sleeve:'none',straps:1,skirt:'aline'},ballgown:{sleeve:'puff',fancy:1,skirt:'ballgown'},princess:{sleeve:'puff',fancy:1,skirt:'princess'},
   witch:{sleeve:'wide',skirt:'witch'},mermaid:{sleeve:'none',straps:1,skirt:'mermaid'},
   bare_left:{sleeve:'puff',bare:[1],skirt:'aline'},bare_right:{sleeve:'puff',bare:[-1],skirt:'aline'},bare_both:{sleeve:'none',bare:[-1,1],skirt:'aline'},
   overall:{sleeve:'short',bib:1,pants:'pants'},onesie:{sleeve:'long',fit:'loose',hood:1,belly:1,zip:1,pants:'joggers'},jumpsuit:{sleeve:'long',collar:1,pants:'wideleg'},swimsuit:{sleeve:'short',full:1,pants:'swim'},
@@ -23,7 +23,7 @@ const DressingDoll=(()=>{
  const PANTS={pants:{end:.231},joggers:{end:.231,cuff:1,wide:.178},shorts:{end:.786,seam:1},sportshorts:{end:.86,stripe:1},legging:{end:.2,slim:1},wideleg:{end:.12,wide:.27,seam:1},swim:{end:.96},under:{end:.93}};
  const SKIRTS={
   aline:{len:.64,rad:.671,folds:14},skirt:{len:.52,rad:.588,folds:14},pleated:{len:.5,rad:.6,folds:22,sharp:1},ballgown:{len:.79,rad:.782,folds:14,tiers:3,power:.76},
-  princess:{len:.72,rad:.72,folds:18,tiers:2},tutu:{len:.46,rad:.8,folds:26,tiers:3,power:.55},witch:{len:.84,rad:.7,folds:11,jagged:1},mermaid:{len:1.03,rad:.5,folds:12,tail:1},
+  princess:{len:.72,rad:.72,folds:18,tiers:2},tutu:{len:.46,rad:.8,folds:26,tiers:3,power:.55},witch:{len:.84,rad:.7,folds:11,jagged:1},mermaid:{len:1.03,rad:.5,folds:12,tail:1},fitted:{len:.65,rad:.36,slim:1},
  };
  const BOOTS={boot:.434,rainboot:.45,snowboot:.42,monster:.4,spaceboot:.45,pirateboot:.47},LOW=['sneaker','heels','dress','ballet','flipflop','clog','sandal','bunny','elf','platform','pumps','strappy','bowheels'];
  const HAIR=['kort','bob','bob_pony','lang','lang_pony','staart','staartjes','kort_krul','krullen','zijstaart','vlechten','knot','afro_puffs','golvend','afro','spacebuns','zijvlecht','halfop','opgestoken','kroonvlecht'];
@@ -40,13 +40,17 @@ const DressingDoll=(()=>{
   tight:[...NECKLINE,[1.47,.266,.19],[1.386,.261,.196],[1.345,.262,.196]],loose:[...NECKLINE,[1.47,.305,.222],[1.386,.318,.233],[1.32,.335,.245]],
   over:[...NECKLINE,[1.47,.319,.243],[1.386,.36,.257],[1.337,.36,.26]],coat:[...NECKLINE,[1.47,.325,.247],[1.386,.36,.264],[1.2,.392,.302],[1.02,.425,.336],[.92,.436,.345]],
  };
- const LONGER={knee:.8,midi:1.0,maxi:1.22};
+ const LONGER={knee:.8,midi:1.0,maxi:1.22},SLIM={normal:.65,midi:.88,maxi:1.19};
+ // A fitted skirt follows hips and legs and leaves just enough room for the legs and boots inside.
+ const SHEATH=[[WAIST,.262,.197],[1.32,.306,.22],[1.23,.345,.23],[1.12,.365,.228],[.96,.363,.219],[.8,.353,.21],[.64,.346,.205],[.48,.35,.206],[.32,.358,.213],[.2,.362,.22]];
  // A longer dress keeps its flare: the hem moves down and only opens up a little further.
- const skirtFor=(kind,len)=>{const def=SKIRTS[kind];if(!LONGER[len])return def;const to=Math.max(LONGER[len],def.len+.09*(1+Object.keys(LONGER).indexOf(len)));return {...def,len:to,rad:def.rad+.17*(to-def.len),short:def.len};};
+ const skirtFor=(kind,len)=>{const def=SKIRTS[kind];if(def.slim)return {...def,len:SLIM[len]||def.len,short:def.len};if(!LONGER[len])return def;const to=Math.max(LONGER[len],def.len+.09*(1+Object.keys(LONGER).indexOf(len)));return {...def,len:to,rad:def.rad+.17*(to-def.len),short:def.len};};
+ // High boots need a little more room at the bottom.
+ const sheath=(sk,y)=>at(SHEATH,y).map(q=>q+(sk.boots?.034*clamp((.62-y)/.16):0));
  const HIPS=[[1.4,.286,.214],[1.3,.34,.228],[1.174,.362,.215],[1,.366,.21],[.3,.35,.2]];
  function at(rows,y){for(let i=1;i<rows.length;i++){const [a,aw,ad]=rows[i-1],[b,bw,bd]=rows[i];if(y>=b)return [mix(aw,bw,clamp((a-y)/(a-b))),mix(ad,bd,clamp((a-y)/(a-b)))];}const l=rows[rows.length-1];return [l[1],l[2]];}
  function skirtAt(sk,y){
-  if(!sk)return null;const v=clamp((WAIST-y)/sk.len);if(y<WAIST-sk.len)return null;const rad=skirtRadius(sk,v)+.03+.04*v;return [rad,rad*depthAt(sk,v)];
+  if(!sk)return null;const v=clamp((WAIST-y)/sk.len);if(y<WAIST-sk.len)return null;if(sk.slim)return sheath(sk,y).map(q=>q+.006);const rad=skirtRadius(sk,v)+.03+.04*v;return [rad,rad*depthAt(sk,v)];
  }
  const depthAt=(sk,v)=>sk.tail?.66+.2*v**4:.735+.126*v;
  const skirtRadius=(sk,v)=>sk.tail?(v<.75?.262+.1*sin(clamp(v/.22)*PI/2):.362+(sk.rad-.362)*((v-.75)/.25)**1.6):.255+(sk.rad-.255)*v**(sk.power||.97);
@@ -229,8 +233,15 @@ const DressingDoll=(()=>{
  }
 
  /* ---------- clothes ---------- */
+ // A smooth dress shows its print whole at the front; the seam moves to the back.
+ const centred=m=>{if(m.map&&m.map.repeat.x>1)m.map.offset.x=.5-m.map.repeat.x/2;return m;};
  function skirt(r,s,it,kind,fancyRibbon){
   const def=r.skirt,cut=dressCut(it),{len,rad,folds,tiers=1,sharp,jagged,tail}=def,body=r.body,ball=kind==='ballgown',princess=kind==='princess',dress=it.cat==='dress',layered=ball||princess||kind==='tutu';
+  if(def.slim){
+   const hem=WAIST-len,rows=[...SHEATH.map(q=>q[0]).filter(y=>y>hem+.05),hem].map(y=>[y,...sheath(def,y)]),edge=rows[rows.length-1];
+   profile(body,centred(cloth(it,1.6,.53*len/def.short,{from:cut,to:1})),rows,64).name='skirt';
+   profile(body,mat(colour(it,1,'#fff1c9'),.42),[[hem+.045,edge[1]-.004,edge[2]-.004],[hem+.04,edge[1]+.006,edge[2]+.006],[hem,edge[1]+.006,edge[2]+.006],[hem-.004,edge[1]-.012,edge[2]-.012]],64);return fancyRibbon;
+  }
   const trimmed=it.deco==='trim',trim=mat(ball?'#ffe9a4':princess?'#fff5ee':trimmed||jagged||tail?colour(it,1,'#fff'):it.c?.[1]&&dress?tint(it.c[1],.1):tint(colour(it),.54),.42),custom=it.pattern||it.stickers?.length;
   for(let layer=0;layer<tiers;layer++){
    const length=len*(1-layer*.225),radius=rad-layer*(kind==='tutu'?.05:.062),fabric=layered&&!custom?mat(tint(colour(it),layer*.13-.055),.49):cloth(it,2.2,.53*len/(def.short||len),dress?{from:cut,to:1}:{to:.55});
@@ -332,7 +343,7 @@ const DressingDoll=(()=>{
  function torso(r,s,it,def,skirtDef,lower){
   const body=r.body,fabricItem=def.bib?{cat:'top',c:[colour(it,1,'#ffd23f')]}:it,base=colour(fabricItem),dressTile=it.cat==='dress'?{to:dressCut(it)}:{};
   const upper=cloth(fabricItem,1.55,it.cat==='dress'?.42:.84,dressTile),trim=mat(tint(base,-.17)),accent=mat(colour(it,1,tint(base,.45)),.42),white=mat('#fff8eb'),gold=mat('#ffca55',.3,.22);
-  let rows=FIT[def.fit||'tight'];
+  if(skirtDef?.slim)centred(upper);let rows=FIT[def.fit||'tight'];
   if(skirtDef&&(def.fit==='coat'||def.fit==='over'))rows=rows.map(([y,w,d])=>{const k=y<1.45&&skirtAt(skirtDef,y);return k?[y,Math.max(w,k[0]+.03),Math.max(d,k[1]+.03)]:[y,w,d];});
   r.rows=rows;const on=(a,y,off=.004)=>{const [w,d]=at(rows,y);return [(w+off)*sin(a),y,(d+off)*cos(a)];};
   if(def.bare){
@@ -388,7 +399,7 @@ const DressingDoll=(()=>{
  function bodyModel(r,s,p,get){
   const body=r.body,dress=get('dress'),topItem=dress||get('top')||{cat:'top',shape:'tshirt',c:['#ffffff']},bottomItem=dress?null:get('bottom'),shoes=get('shoes'),coat=r.coat,def=under(dress?DRESSES[dress.shape]:TOPS[topItem.shape],coat);
   const skin=r.skinMat=mat(r.skinColor,.77),skirtKind=dress?dress.shape.startsWith('bare_')?'aline':def.skirt:SKIRTS[bottomItem?.shape]?bottomItem.shape:null;
-  r.skirt=skirtKind?skirtFor(skirtKind,dress?.len):null;const lowerItem=dress||bottomItem||{cat:'bottom',shape:'under',c:[def.full?colour(topItem):'#f4f4f8',colour(topItem,1)],pattern:def.full?topItem.pattern:null};
+  r.skirt=skirtKind?skirtFor(skirtKind,dress?.len):null;if(r.skirt?.slim)r.skirt.boots=!!BOOTS[shoes?.shape];const lowerItem=dress||bottomItem||{cat:'bottom',shape:'under',c:[def.full?colour(topItem):'#f4f4f8',colour(topItem,1)],pattern:def.full?topItem.pattern:null};
   const pantsKind=skirtKind?null:dress?def.pants:PANTS[lowerItem.shape]?lowerItem.shape:'under',boots=BOOTS[shoes?.shape];
   profile(body,skin,[[2.04,.117],[1.874,.111],[1.802,.211,.152],[1.702,.249,.174]]);
   const t=torso(r,s,topItem,def,r.skirt,lowerItem);
@@ -396,9 +407,9 @@ const DressingDoll=(()=>{
   // The waistband disappears when an accessory or a longer top already sits there.
   const covered=def.fit||r.taken.waist;
   if(!covered&&!coat?.closed&&!def.bib&&dress?.shape!=='swimsuit'&&!(def.full&&!bottomItem)){
-   const hero=lowerItem.deco==='belt'||dress?.shape==='jumpsuit',belt=mat(hero?colour(lowerItem,1):tint(colour(lowerItem),pantsKind?-.23:-.09),.44);
+   const slim=r.skirt?.slim,hero=slim||lowerItem.deco==='belt'||dress?.shape==='jumpsuit',belt=mat(hero?colour(lowerItem,1):tint(colour(lowerItem),pantsKind?-.23:-.09),.44);
    profile(body,belt,[[1.445,.27,.198],[1.43,.284,.211],[1.363,.309,.235],[1.343,.304,.23]]);
-   if(skirtKind&&!coat)bow(body,mat(dress?.shape==='witch'||dress?.shape==='mermaid'?colour(dress,1):tint(colour(lowerItem),dress?.38:.32),.44),t.gold,0,1.395,.238);else oval(body,t.gold,0,1.39,.232,hero?.042:.029,hero?.034:.029,.02);
+   if(skirtKind&&!coat&&!slim)bow(body,mat(dress?.shape==='witch'||dress?.shape==='mermaid'?colour(dress,1):tint(colour(lowerItem),dress?.38:.32),.44),t.gold,0,1.395,.238);else oval(body,t.gold,0,1.39,.232,hero?.042:.029,hero?.034:.029,.02);
   }
   const sleeve=cloth(def.bib?{cat:'top',c:[colour(topItem,1,'#ffd23f')]}:plain(topItem),.75,.66),puff=dress&&def.fancy&&!dress.pattern?mat(tint(t.base,.38),.44):sleeve,cuff=def.stripes||def.shirt?mat(colour(topItem,1,'#fff'),.5):t.trim;
   sides.forEach((side,i)=>{
@@ -407,7 +418,9 @@ const DressingDoll=(()=>{
    if(def.neckring){const glove=mat('#fffafa');oval(elbow,glove,0,-.37,.012,.085,.12,.09);oval(elbow,glove,-side*.05,-.348,.077,.043,.066,.046);}
    oval(elbow,skin,0,-.37,.012,.075,.113,.083);oval(elbow,skin,-side*.041,-.348,.077,.037,.063,.042).rotation.z=-side*.49;for(let k=0;k<3;k++)oval(elbow,skin,0,-.437+.007*k,(k-1)*.039+.01,.055,.051,.035);
    if(!def.bare?.includes(side))sleeves(arm,elbow,side,def.sleeve,topItem,def.sleeve==='puff'?puff:sleeve,cuff,def);
-   profile(leg,skin,[...(pantsKind?[[1.06,.1],[.98,.14]]:[[1.238,.149],[.968,.153]]),[.672,.122],[.533,.134],[.266,.098],[.121,.097]]);
+   const bones=[...(pantsKind?[[1.06,.1],[.98,.14]]:[[1.238,.149],[.968,.153]]),[.672,.122],[.533,.134],[.266,.098],[.121,.097]],hem=r.skirt?.slim?WAIST-r.skirt.len:9;
+   // Inside a fitted dress the legs are a little thinner, so they never come through while walking or sitting.
+   profile(leg,skin,hem>2?bones:[...bones.filter(q=>q[0]>hem+.09).map(([y,w])=>[y,w*.76]),[hem+.09,at(bones,hem+.09)[0]*.8],[hem+.03,at(bones,hem+.03)[0]],...bones.filter(q=>q[0]<hem)]);
    if(pantsKind)trousers(leg,side,lowerItem,pantsKind,boots,pantsKind==='swim'?colour(lowerItem,1):pantsKind==='under'&&def.full?tint(colour(topItem),-.17):null);
    shoe(leg,side,shoes,skin,t.gold);
   });

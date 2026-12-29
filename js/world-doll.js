@@ -4,7 +4,7 @@
    and keeps its interface; the simple figure stays available as Avatar3D.simple. */
 const WorldDoll=(()=>{
  const T=THREE,{sin,cos,PI,exp,abs,max,min}=Math,SCALE=.47,HIP=1.2,KNEE=.61,ANKLE=.13,SKIRT=1.27,DETAIL=.5,sides=[-1,1];
- const simple=Avatar3D.create,clamp=x=>min(1,max(0,x)),smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
+ const simple=Avatar3D.create,clamp=x=>min(1,max(0,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
  const still=matchMedia('(prefers-reduced-motion: reduce)'),empty=new T.BufferGeometry();
 
  /* One material for every plain part: colour, roughness, metal and glow travel with the vertices. */
@@ -22,7 +22,7 @@ const WorldDoll=(()=>{
  function bake(doll){
   const {root,rig,sections}=doll,{body,head,arms,elbows,holders,legs}=rig,joint=(parent,x,y,z=0)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;};
   root.position.set(0,0,0);root.rotation.set(0,0,0);
-  const hips=sides.map(s=>joint(body,.184*s,HIP)),knees=hips.map(h=>joint(h,0,KNEE-HIP)),ankles=knees.map(k=>joint(k,0,ANKLE-KNEE)),laps=sides.map(()=>joint(body,0,SKIRT)),drapes=laps.map(l=>joint(l,0,KNEE-SKIRT)),seat=joint(body,0,SKIRT);
+  const hips=sides.map(s=>joint(body,.184*s,HIP)),knees=hips.map(h=>joint(h,0,KNEE-HIP)),ankles=knees.map(k=>joint(k,0,ANKLE-KNEE)),laps=sides.map(()=>joint(body,0,SKIRT)),drapes=laps.map(l=>joint(l,0,KNEE-SKIRT)),seat=joint(body,0,SKIRT),snug=rig.skirt?.slim&&!rig.coat?.closed;
   const pet=sections.get('pet')?.objects[0]||null,parts=[...sections.values()],ticks=parts.flatMap(s=>s.ticks),eyes=parts.flatMap(s=>s.eyes),tails=parts.flatMap(s=>s.tails);
   // Whatever an accessory moves by itself (ears, wings, a rope) shows up by trying its motion.
   const nodes=parts.flatMap(s=>s.objects),state=()=>nodes.map(o=>{o.updateMatrix();return o.matrix.elements.join()+(o.isMesh?o.geometry.uuid+(o.geometry.attributes.position?.version||0):'');});
@@ -56,7 +56,7 @@ const WorldDoll=(()=>{
       g.si.push(bone(body),bone(hips[leg]),bone(knees[leg]),bone(ankles[leg]));g.sw.push(1-h,h*(1-k),h*k*(1-f),h*k*f);
      }else if(mid){
       // Below the waist the front follows the thighs and shins, the back rests on the seat.
-      const px=soft?X:mid.x,py=soft?Y:mid.y,pz=soft?Z:mid.z,v=clamp((SKIRT+.04-py)/.12),w=v*smooth(-.35,.35,pz/max(.05,Math.hypot(px,pz))),r=smooth(-.24,.24,px),d=1-smooth(KNEE-.1,KNEE+.1,py);
+      const px=soft?X:mid.x,py=soft?Y:mid.y,pz=soft?Z:mid.z,v=clamp((SKIRT+.04-py)/.12),w=v*mix(snug?.94:0,1,smooth(-.35,.35,pz/max(.05,Math.hypot(px,pz)))),r=smooth(-.24,.24,px),d=1-smooth(KNEE-.1,KNEE+.1,py);
       const pull=[[body,1-v],[seat,v-w],[laps[0],w*(1-r)*(1-d)],[laps[1],w*r*(1-d)],[drapes[0],w*(1-r)*d],[drapes[1],w*r*d]].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=pull.reduce((n,q)=>n+q[1],0);
       for(const [b,n] of pull){g.si.push(n?bone(b):0);g.sw.push(n/sum);}
      }else{g.si.push(bone(owner),0,0,0);g.sw.push(1,0,0,0);}
@@ -116,7 +116,7 @@ const WorldDoll=(()=>{
   }
   function pose(dt,now,turn,{moving,working,carrying,sitting,dance,ground}){
    const {body,head,arms,elbows,holders,skirt,coat}=doll.rig,k=min(1,dt*18),slow=min(1,dt*9),calm=still.matches,t=calm?0:now,sway=calm?0:sin(t*.0017),breath=calm?0:sin(t*.0026),hold={...doll.sections.get('worn')?.hold,...doll.sections.get('hand')?.hold};
-   const long=skirt&&skirt.tail,wide=skirt?skirt.rad:0,over=coat&&coat.len!=='short',A=long?.15:Math.min(skirt?skirt.len>1.1?.24:skirt.len>.75?.36:.46:.55,over?coat.len==='long'?.32:.44:1),beat=sin(now*.012),sliding=sitting&&speed>.35;
+   const long=skirt&&skirt.tail,slim=skirt&&skirt.slim,wide=skirt?skirt.rad:0,over=coat&&coat.len!=='short',A=long?.15:slim?(skirt.len>1.1?.17:skirt.len>.75?.24:.32):Math.min(skirt?skirt.len>1.1?.24:skirt.len>.75?.36:.46:.55,over?coat.len==='long'?.32:.44:1),beat=sin(now*.012),sliding=sitting&&speed>.35;
    flutter+=(max(-1,min(1,turn*.12))-flutter)*(1-exp(-6*dt));if(calm)flutter=0;
    sides.forEach((side,i)=>{
     const wave=phase+(side>0?0:PI),swing=sin(wave),h=hold[side],busy=!!h;let hip=0,knee=0,ankle=0,arm=0,elbow=h?.elbow||0,out=h?.armZ??(wide||over?.5:coat?.42:.36),lift=0;
@@ -134,7 +134,7 @@ const WorldDoll=(()=>{
     arms[i].rotation.set(-.06+J['arm'+i]+J['armX'+i],0,side*(J['out'+i]+.022*sway*side+.05*abs(flutter)));elbows[i].rotation.set(-.1+J['elbow'+i],0,0);
     holders[i].quaternion.copy(arms[i].quaternion).multiply(elbows[i].quaternion).invert();
     // The cloth moves along with the thighs and falls over the lap when sitting.
-    const lap=ease('lap'+i,sitting?1:0,k),flat=1-(skirt?.74:.55)*lap,rest=kit.laps[i].userData;rest.y??=kit.laps[i].position.y;kit.laps[i].position.y=rest.y+(skirt?.13*lap:0);kit.laps[i].rotation.x=-PI/2*lap+(1-lap)*J['hip'+i]*(over?.62:skirt?.42:.5);kit.laps[i].scale.set(1,1,flat);kit.drapes[i].rotation.x=lap*J['knee'+i];if(i)kit.seat.scale.set(1,1-.72*lap,1);
+    const lap=ease('lap'+i,sitting?1:0,k),flat=1-(slim&&!over?.2:skirt?.74:.55)*lap,rest=kit.laps[i].userData;rest.y??=kit.laps[i].position.y;kit.laps[i].position.y=rest.y+(slim&&!over?-.06*lap:skirt?.13*lap:0);kit.laps[i].rotation.x=-PI/2*lap+(1-lap)*J['hip'+i]*(over?.62:slim?1.02:skirt?.42:.5);kit.laps[i].scale.set(1,1,flat);kit.drapes[i].rotation.x=(slim?mix(.7,1,lap):lap)*J['knee'+i];if(i)kit.seat.scale.set(1,1-.72*lap,1);
     kit.laps[i].rotation.z=calm?0:-flutter*.12+(moving?sin(phase)*.03:sway*.012);
    });
    // The lowest sole always rests on the floor.
