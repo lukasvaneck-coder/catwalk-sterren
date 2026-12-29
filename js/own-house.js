@@ -98,7 +98,7 @@ const OwnHouse=(()=>{
   const anderen=cb.gasten(),gezin=P.gezin.leden.map(l=>{if(l.rol!=='speler')return HouseUI.lid(l);const p=anderen.find(q=>q.id===l.speler);return p?HouseUI.bewoner(p):null;}).filter(Boolean),bezoek=anderen.filter(p=>!gezin.some(q=>q.id===p.id)).slice(0,Math.max(0,Math.min(3,6-gezin.length))).map(HouseUI.bewoner);
   const spelers=[HouseUI.bewoner(P),...gezin,...bezoek],wezens=[],gezichten=[];let actief=0;
   // Een gezinslid heeft geen platte tekening: het gezichtje komt van het 3D-figuur, één per beeld.
-  const gezicht=(k,p)=>{if(!p.gezin){k.innerHTML=U.gezicht(p);return;}const c=document.createElement('canvas'),lid={...p.gezin,look:p.look,outfit:p.outfit},af=Familie.bekend(lid);c.width=c.height=160;if(af)c.getContext('2d').drawImage(af,0,0);else gezichten.push([c,lid]);k.replaceChildren(c);};
+  const gezicht=(k,p)=>{if(!p.lijf){k.innerHTML=U.gezicht(p);return;}const c=document.createElement('canvas'),lid={...p.lijf,look:p.look,outfit:p.outfit},af=Familie.bekend(lid);c.width=c.height=160;if(af)c.getContext('2d').drawImage(af,0,0);else gezichten.push([c,lid]);k.replaceChildren(c);};
   spelers.forEach((p,i)=>{const a=Avatar3D.create(),h=new T.Group();sc.add(h);h.add(a.root);h.visible=false;wezens.push({p,a,h,...(gezin.length?{x:-2.6+i*.95,z:1.7-i*.15}:{x:-2+i*.9,z:.9+i*.3}),pad:[],doel:null,zit:null,wacht:3+i*4});});
   const beest=B.dier(ITEM_BY_ID[P.outfit.pet]||ITEM_BY_ID.pt_poes_oranje);beest.scale.setScalar(.85);sc.add(beest);const bs={x:2,z:.3,blij:0};
   const loopbaar=(x,z)=>x>X0+.3&&x<X1-.2&&z>Z0+.3&&z<Z1-.15&&!(x>.85&&x<1.55&&z<-.85)&&!st.items.some(o=>{if(M[o.t].plat)return false;const k=kist(o),m=.17;return x>k.x0-m&&x<k.x1+m&&z>k.z0-m&&z<k.z1+m;});

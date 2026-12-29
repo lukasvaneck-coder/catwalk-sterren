@@ -92,18 +92,18 @@ const WorldDoll=(()=>{
   function build(p){
    clear();revision++;maat={schaal:1,lengte:1,hoofd:2.548};
    try{
-    // A family member has its own body: age, height, short hair and beard come from Familie.
-    if(p.gezin){doll=Familie.maak(DETAIL);doll.update({...p.gezin,look:p.look,outfit:p.outfit});maat=doll.bakklaar();scaler.scale.setScalar(SCALE*maat.schaal);kit=bake(doll);scaler.add(doll.root);return;}
+    // A family member has its own body (p.lijf): age, height, short hair and beard come from Familie. Not p.gezin: that is the family a player saved.
+    if(p.lijf){doll=Familie.maak(DETAIL);doll.update({...p.lijf,look:p.look,outfit:p.outfit});maat=doll.bakklaar();scaler.scale.setScalar(SCALE*maat.schaal);kit=bake(doll);scaler.add(doll.root);return;}
     scaler.scale.setScalar(SCALE);
     const known=Object.fromEntries(Object.values(p.outfit||{}).filter(id=>p.items?.[id]).map(id=>[id,p.items[id]]));
     if(DressingDoll.missing(p.outfit,known).length)throw Error('no 3D part');
     DressingKit.detail(DETAIL,()=>{doll=DressingDoll.create();doll.update({look:p.look,outfit:p.outfit},known);});kit=bake(doll);scaler.add(doll.root);
-   }catch(e){doll?.dispose();doll=kit=null;plan=simple();scaler.add(plan.root);}
+   }catch(e){console.warn('Eenvoudig poppetje',e);doll?.dispose();doll=kit=null;plan=simple();scaler.add(plan.root);}
   }
   const ease=(name,to,k)=>J[name]=(J[name]??to)+(to-(J[name]??to))*k;
   function update(p,position,options={}){
    const {moving=false,working=false,carrying=false,sitting=false,dance=-1,now=performance.now()}=options;
-   const key=JSON.stringify([p.look,p.outfit,Object.values(p.outfit||{}).map(id=>p.items?.[id]||ITEM_BY_ID[id]),p.gezin]);if(key!==signature&&Avatar.isReady()){build(p);signature=key;}
+   const key=JSON.stringify([p.look,p.outfit,Object.values(p.outfit||{}).map(id=>p.items?.[id]||ITEM_BY_ID[id]),p.lijf]);if(key!==signature&&Avatar.isReady()){build(p);signature=key;}
    const dt=min(.05,max(0,(now-last)/1000));last=now;let turn=0;
    if(previous){
     const dx=position.x-previous.x,dz=position.z-previous.z,step=Math.hypot(dx,dz);
