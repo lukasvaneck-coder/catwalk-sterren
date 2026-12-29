@@ -102,9 +102,11 @@ const WorldDoll=(()=>{
   }
   const ease=(name,to,k)=>J[name]=(J[name]??to)+(to-(J[name]??to))*k;
   function update(p,position,options={}){
-   const {moving=false,working=false,carrying=false,sitting=false,dance=-1,now=performance.now()}=options;
+   const {moving=false,working=false,carrying=false,sitting=false,dance=-1,ski=null,now=performance.now()}=options;
    const key=JSON.stringify([p.look,p.outfit,Object.values(p.outfit||{}).map(id=>p.items?.[id]||ITEM_BY_ID[id]),p.lijf]);if(key!==signature&&Avatar.isReady()){build(p);signature=key;}
    const dt=min(.05,max(0,(now-last)/1000));last=now;let turn=0;
+   // On skis the slope decides where you are and which way you face (ski-3d.js); here only the body moves.
+   if(ski){root.position.set(0,0,0);root.rotation.set(0,0,0);previous=null;if(kit)poseSki(dt,now,ski);else plan?.update(p,new T.Vector3(),{now});return;}
    if(previous){
     const dx=position.x-previous.x,dz=position.z-previous.z,step=Math.hypot(dx,dz);
     if(moving&&step>.0001&&step<.5){const target=Math.atan2(dx,dz),diff=Math.atan2(sin(target-angle),cos(target-angle)),d=diff*min(1,dt*14);angle+=d;turn=dt?d/dt:0;}
@@ -148,6 +150,26 @@ const WorldDoll=(()=>{
    if(kit.pet){const g=kit.pet;g.position.y=kit.petY+(moving&&!calm?abs(sin(phase*.9))*.13:0)-(sitting&&ground<1?ground/SCALE:0);g.visible=!sliding;}
    for(const tick of kit.ticks)tick(t,flutter,sway,[J.hip0,J.hip1]);
   }
+  // Bent knees, hands forward and flat feet. turn: -1 (left) to 1 (right), tuck, brake and cheer: 0 to 1.
+  function poseSki(dt,now,{turn=0,tuck=0,brake=0,cheer=0,speed=0}){
+   const {body,head,arms,elbows,holders}=doll.rig,k=min(1,dt*12),calm=still.matches,t=calm?0:now,shake=calm?0:sin(t*.021)*.02*speed,breath=calm?0:sin(t*.0026);
+   turn=ease('skiTurn',turn,k);tuck=ease('skiTuck',tuck*(1-cheer),k);brake=ease('skiBrake',brake,k);cheer=ease('skiCheer',cheer,k);
+   const bend=.5+.5*tuck+.16*abs(turn)+.12*brake+shake-.3*cheer,a=-bend*1.02,b=.12+bend*.5,L=.14+.8*tuck+.1*abs(turn)-.1*brake-.1*cheer,thigh=HIP-KNEE,shin=KNEE-ANKLE;
+   body.rotation.set(L,0,0);body.scale.y=1;
+   const up=thigh*cos(a)+shin*cos(b)+ANKLE-HIP*cos(L),along=thigh*sin(a)+shin*sin(b)-HIP*sin(L)-.04;body.position.set(0,up,along);
+   head.position.set(0,up+1.9*cos(L)+.648+.006*breath,along+1.9*sin(L)+.05*tuck);head.rotation.set(.05+.1*tuck-.12*cheer,-.3*turn,.12*turn);
+   flutter+=(max(-1,min(1,-turn))-flutter)*(1-exp(-6*dt));if(calm)flutter=0;
+   sides.forEach((side,i)=>{
+    // The outer leg carries you through the turn: it stretches a little, the inner leg bends.
+    kit.hips[i].rotation.set(a-L,0,side*(.07+.09*brake));kit.knees[i].rotation.x=b-a;kit.ankles[i].rotation.x=-b;kit.ankles[i].rotation.z=-side*(.07+.09*brake);J['hip'+i]=a-L;
+    const reach=side*turn;arms[i].rotation.set(-L-.5-.75*tuck+.25*reach-cheer*1.9,0,side*(.42-.24*tuck+.35*brake+.12*abs(turn)+.25*cheer));elbows[i].rotation.set(-.75+.1*tuck+cheer*.45,0,0);
+    holders[i].quaternion.copy(arms[i].quaternion).multiply(elbows[i].quaternion).invert();
+    const lap=kit.laps[i];lap.userData.y??=lap.position.y;lap.position.y=lap.userData.y;lap.rotation.set((a-L)*.6,0,-flutter*.1);lap.scale.set(1,1,1);kit.drapes[i].rotation.x=(b-a)*.35;
+   });
+   const blink=calm?1:1-.96*max(0,1-abs((t+blinkAt)%3740-3230)/110);for(const e of kit.eyes)e.node.scale.y=e.open*blink;
+   for(const o of kit.tails){o.rotation.z=flutter*.25+shake;o.rotation.x=ease('tail',.12+.5*speed,min(1,dt*5))+shake*2;}
+   for(const tick of kit.ticks)tick(t,flutter,0,[J.hip0,J.hip1]);
+  }
   function handPoint(){if(plan)return plan.handPoint();const o=doll?doll.rig.body:scaler;root.updateMatrixWorld(true);return o.localToWorld(new T.Vector3(0,.69/SCALE,.36/SCALE));}
   function reset(){previous=null;last=performance.now();}
   function debug(){
@@ -155,7 +177,9 @@ const WorldDoll=(()=>{
    return {ready:!!kit,meshes:kit?.count||0,drawCalls:kit?.meshes.length||0,triangles:kit?.triangles||0,bones:kit?.skeleton.bones.length||0,angle,phase,revision,textures:kit?.textures||0,appearance:signature?JSON.parse(signature).slice(0,2):null,limbs:[...v('hip'),...v('arm')],simple:false};
   }
   function dispose(){clear();root.removeFromParent();}
-  return {root,update,handPoint,reset,debug,dispose,/* height compared with a player */get tall(){return maat.schaal*(maat.hoofd+.62)/3.168;}};
+  // The hands, for ski poles; they are new after every change of clothes (debug().revision).
+  const hands=()=>doll?doll.rig.holders:[];
+  return {root,update,handPoint,hands,reset,debug,dispose,/* height compared with a player */get tall(){return maat.schaal*(maat.hoofd+.62)/3.168;}};
  }
  Avatar3D.simple={create:simple};Avatar3D.create=create;
  return {create,SCALE};

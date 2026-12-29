@@ -67,6 +67,12 @@ Kies in het atelier bij **Kleding** voor **Bril**. Er zijn twaalf vormen (rond, 
 
 De keuzes staan in `js/clothing-designs.js` (`GLASSES`, `GLASSES_PARTS`), de vormen, het glas en de 2D-tekening in `js/glasses-art.js` en het 3D-model, dat dezelfde lijnen gebruikt, in `js/dressing-glasses.js`. Controleer met `tools/test-brillen-modellen.js` (alle vormen, keuzes en prints) en `tools/test-brillen.js` (ontwerpen, bewaren, dragen, herladen en de kast).
 
+### Skikleding ontwerpen
+
+Kies in het atelier bij **Kleding** voor **⛷️ Skispullen**, of tik in het skihuis op **✂️ Zelf maken**. Je ontwerpt vier helmen, drie ski-jassen, twee skibroeken, drie skipakken uit één stuk, drie paar skischoenen en vier paar ski's met stokken. Een skipak vervangt je jas en broek. Kleding die je vanuit het skihuis maakt, draag je alleen op de piste.
+
+De ontwerpen staan in `js/clothing-designs.js`, het 3D-model in `js/dressing-ski.js` en de plaatjes voor de kast in `js/ski-art.js`. Controleer met `tools/test-ski-kleding.js`.
+
 ### Eigen tassen ontwerpen
 
 Kies in het atelier bij **Kleding** voor **Tas**. Het paneel **Bouw je tas** toont elke keuze als plaatje van je eigen tas:
@@ -96,6 +102,7 @@ De grotere wereld is 3348 × 3350 wereldpixels. De camera volgt je model; huizen
 | Spiegelsalon | Je model, kapsel en uiterlijk aanpassen |
 | Weer & Winkelhuis | Aankleden voor het weer en slim winkelen met een beetje geld |
 | Raceclub | De vijf bestaande raceparcoursen |
+| Skipiste | Vrij afdalen of slalommen op tijd, in je eigen skikleding |
 | Binnenspeeltuin | De bestaande springbaan en trampoline |
 | Fotostudio | Een decor kiezen en je outfit als foto bewaren |
 | Knuffelhuis | Huisdier en knuffel kiezen; aaien, water geven en spelen |
@@ -107,6 +114,15 @@ De Sterrenclub beloont 10–12 goede passen met drie sterren, 6–9 met twee en 
 Fleur vraagt om drie bloembakken water te geven. Noor wil feestlintjes laten bezorgen bij het Naaiatelier, de Sterrenclub en de Rozenzaal. Bo zoekt vijf gouden knopen in het dorp. Neem een opdracht aan via de bewoner of het dorpsboek. Je paspoort verzamelt automatisch veertien stempels door gebouwen te bezoeken. Met **Wijs de weg** krijg je hulp bij je volgende bestemming. Iedere dorpsopdracht beloont één keer sterren, XP en munten; herladen geeft geen tweede beloning. Er zijn geen tijdslimieten of dagelijkse verplichtingen.
 
 `js/town-rules.js` bevat kaart, routes, opdrachten en dansregels. `js/village-art.js` tekent het dorp; `js/world.js` regelt lopen en interacties. `js/town-activities.js` verzorgt de nieuwe binnenactiviteiten. `node tools/test-town.js` controleert alle deuren, routes, de brug, opslag, opdrachten en dansregels. De browsertest is `playwright-cli -s=town run-code --filename=tools/test-town-browser.js` met het spel in die browsersessie geopend; deze test gebruikt een eigen context.
+
+## De skipiste
+
+De Skipiste staat rechts in de Thuisbuurt en in het menu. In het skihuis kies je je kleding en je afdaling. Heb je nog niets ontworpen? Dan leen je een helm, jas, broek, schoenen en ski's. Je ziet je skiër van achteren.
+
+- **Vrij skiën**: rechtdoor en hard, of met bochtjes. Vallen kan niet. Eén ster voor de finish, twee bij 6 bochtjes of 62 km/u, drie bij 12 bochtjes of 80 km/u.
+- **Slalom op tijd**: zeventien poortjes. Een gemist poortje kost 3 seconden. Drie sterren binnen 42 s, twee binnen 55 s, één binnen 75 s. Je snelste tijd wordt per speler bewaard.
+
+Sturen gaat met de stuurknop of ← →, hurken met de knop, ↑ of spatie, remmen met de knop of ↓ en pauzeren met P of Escape. `js/ski-rules.js` bevat de regels, `js/ski-3d.js` de berg en de camera, `js/ski-gear.js` de skioutfit en `js/ski.js` het skihuis en de bediening. Controleer met `node tools/test-ski-rules.js`, `tools/test-ski.js`, `tools/test-ski-kleding.js` en `tools/test-ski-formaten.js`.
 
 ## Het magische dorp
 

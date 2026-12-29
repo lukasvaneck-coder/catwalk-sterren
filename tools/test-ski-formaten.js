@@ -1,0 +1,18 @@
+// Skihuis en piste op kleine telefoon, liggend en computer, met toetsenbord en netjes opgeruimd.
+async page=>{
+ const check=(v,m)=>{if(!v)throw Error(m)},errors=[],ctx=await page.context().browser().newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await ctx.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errors.push(e.message));await p.emulateMedia({reducedMotion:'no-preference'});
+ const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('catwalk-sterren-v1')).profiles[0]);
+ const shot=n=>p.screenshot({path:`test-results/ski-${n}.png`}),doll=()=>p.waitForFunction(()=>FashionPreview.debug().some(v=>v.id==='ski-doll'&&v.avatar.ready));
+ const fits=async(sel,where)=>{const w=await p.viewportSize();for(const b of await p.locator(sel).all()){if(!await b.isVisible())continue;const r=await b.boundingBox();check(r.width>=44&&r.height>=43.5,`Knop te klein ${where}: ${await b.textContent()}`);check(r.x>=-1&&r.x+r.width<=w.width+1&&r.y>=-1&&r.y+r.height<=w.height+1,`Buiten beeld ${where}: ${await b.textContent()} ${JSON.stringify(r)}`);}};
+ // Speelt de afdaling versneld af met een stuurman; de echte lus tekent intussen gewoon door.
+ const ride=pilot=>p.evaluate(async kind=>{const s=Ski._state();while(!s.finished){for(let i=0;i<20&&!s.finished;i++){const g=s.gates[s.next],x=kind==='aim'&&g?Math.max(-1,Math.min(1,Math.atan2(g.x-s.x,Math.max(3,g.z-s.z))*1.25)):0;SkiRules.step(s,1/60,{x,tuck:kind==='tuck'});}await new Promise(requestAnimationFrame);}return {time:SkiRules.total(s),missed:s.missed,top:s.top};},pilot);
+ try{
+  await p.goto('http://127.0.0.1:4175');await p.waitForFunction(()=>Avatar.isReady());
+  await p.locator('#profiles .new').tap();await p.locator('#name-input').fill('Skister');await p.locator('#create-done').tap();await p.locator('#world-menu-toggle').tap();await p.locator('#btn-world-ski').tap();await doll();
+  for(const [width,height] of [[320,568],[844,390],[1280,800]]){await p.setViewportSize({width,height});await p.waitForTimeout(350);await shot('huis-'+width);check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Skihuis te breed op '+width);await p.locator('#ski-start').click();await p.waitForFunction(()=>Ski.debug().state?.countdown===0);await p.waitForTimeout(900);await fits('.ski-field .btn',width);await shot('piste-'+width);await ride('tuck');await p.locator('.ski-finish').waitFor();await p.waitForTimeout(500);await fits('.ski-finish .btn','uitslag '+width);await shot('uitslag-'+width);await p.locator('#ski-home').click();await doll();}
+  // Toetsenbord op de computer.
+  await p.locator('#ski-start').click();await p.waitForFunction(()=>Ski.debug().state?.countdown===0);await p.keyboard.down('ArrowLeft');await p.waitForTimeout(500);const d=await p.evaluate(()=>Ski.debug());check(d.input.x===-1&&d.state.heading<-.3,'Links met de pijltjes');await p.keyboard.up('ArrowLeft');await p.keyboard.press('p');check(await p.evaluate(()=>Ski.debug().paused),'Pauzetoets');await p.keyboard.press('Escape');check(!await p.evaluate(()=>Ski.debug().paused),'Verder met Escape');
+  await p.locator('#ski-back').click();await p.locator('#ski-exit').click();check(await p.evaluate(()=>document.body.dataset.screen==='screen-world'&&!document.body.classList.contains('in-ski')&&!Ski.debug().view.ready),'Terug naar het dorp');const mem=await p.evaluate(()=>Render3D.debug());check(mem.gebruikt<=2,'3D-beelden blijven open: '+mem.gebruikt);
+  check(!errors.length,errors.join('; '));return 'Skipiste op alle formaten OK';
+ }catch(e){await shot('fout').catch(()=>{});throw Error(e.message.slice(0,600)+' | '+errors.join('; '));}finally{await ctx.close();}
+}

@@ -1,0 +1,31 @@
+// De skipiste als speler: skihuis, afdalen, pauze, slalom met record en straftijd.
+async page=>{
+ const check=(v,m)=>{if(!v)throw Error(m)},errors=[],ctx=await page.context().browser().newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await ctx.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errors.push(e.message));await p.emulateMedia({reducedMotion:'no-preference'});
+ const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('catwalk-sterren-v1')).profiles[0]);
+ const shot=n=>p.screenshot({path:`test-results/ski-${n}.png`}),doll=()=>p.waitForFunction(()=>FashionPreview.debug().some(v=>v.id==='ski-doll'&&v.avatar.ready));
+ const fits=async(sel,where)=>{const w=await p.viewportSize();for(const b of await p.locator(sel).all()){if(!await b.isVisible())continue;const r=await b.boundingBox();check(r.width>=44&&r.height>=43.5,`Knop te klein ${where}: ${await b.textContent()}`);check(r.x>=-1&&r.x+r.width<=w.width+1&&r.y>=-1&&r.y+r.height<=w.height+1,`Buiten beeld ${where}: ${await b.textContent()} ${JSON.stringify(r)}`);}};
+ // Speelt de afdaling versneld af met een stuurman; de echte lus tekent intussen gewoon door.
+ const ride=pilot=>p.evaluate(async kind=>{const s=Ski._state();while(!s.finished){for(let i=0;i<20&&!s.finished;i++){const g=s.gates[s.next],x=kind==='aim'&&g?Math.max(-1,Math.min(1,Math.atan2(g.x-s.x,Math.max(3,g.z-s.z))*1.25)):0;SkiRules.step(s,1/60,{x,tuck:kind==='tuck'});}await new Promise(requestAnimationFrame);}return {time:SkiRules.total(s),missed:s.missed,top:s.top};},pilot);
+ try{
+  await p.goto('http://127.0.0.1:4175');await p.waitForFunction(()=>Avatar.isReady());
+  await p.locator('#profiles .new').tap();await p.locator('#name-input').fill('Skister');await p.locator('#create-done').tap();await p.locator('#world-menu-toggle').tap();await p.locator('#btn-world-ski').tap();await doll();
+  check(await p.locator('[data-run]').count()===2&&await p.locator('[data-ski-tab]').count()===9,'Skihuis niet compleet');let s=await state();await p.waitForTimeout(500);await shot('huis-390');
+  check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Skihuis te breed');
+  // Een skipak vervangt jas en broek, en andersom.
+  await p.locator('[data-ski-tab=dress]').tap();await p.locator('[data-ski-item=ski_huur_dress]').tap();s=await state();check(s.ski.outfit.dress==='ski_huur_dress'&&!s.ski.outfit.coat&&!s.ski.outfit.bottom,'Pak over jas');
+  await p.locator('[data-ski-tab=bottom]').tap();await p.locator('[data-ski-item=ski_huur_bottom]').tap();s=await state();check(!s.ski.outfit.dress&&s.ski.outfit.coat&&s.ski.outfit.bottom,'Jas en broek over pak');check(s.outfit.bottom==='bot_jeans','Gewone outfit veranderd');
+  // Vrij skiën: aftellen, sturen met de knop, hurken, pauze.
+  await p.locator('#ski-start').tap();await p.waitForFunction(()=>Ski.debug().view.ready&&Ski.debug().view.poles===2);await p.waitForTimeout(300);await shot('aftellen');await fits('.ski-field .btn','390');
+  await p.waitForFunction(()=>Ski.debug().state.countdown===0);await p.waitForTimeout(1500);
+  const b=await p.locator('#ski-stick').boundingBox(),mid={x:b.x+b.width/2,y:b.y+b.height/2},touch=(type,x,y)=>p.evaluate(([type,x,y])=>{const el=document.querySelector('#ski-stick');el.setPointerCapture=()=>{};el.dispatchEvent(new PointerEvent(type,{pointerId:7,pointerType:'touch',clientX:x,clientY:y,bubbles:true,cancelable:true}));},[type,x,y]);
+  await touch('pointerdown',mid.x+20,mid.y);let d=await p.evaluate(()=>Ski.debug());check(d.input.x>.3&&d.input.x<.8,'Een beetje sturen is een flauwe bocht: '+d.input.x);await touch('pointermove',mid.x+60,mid.y);await p.waitForTimeout(700);d=await p.evaluate(()=>Ski.debug());check(d.input.x>.95&&d.state.heading>.4&&d.state.x>1,'Rechts sturen');await shot('bocht');await touch('pointerup',mid.x,mid.y);check((await p.evaluate(()=>Ski.debug().input.x))===0,'Loslaten is rechtdoor');
+  await p.evaluate(()=>{const el=document.querySelector('[data-hold=tuck]');el.setPointerCapture=()=>{};el.dispatchEvent(new PointerEvent('pointerdown',{pointerId:8,bubbles:true}));});await p.waitForTimeout(800);d=await p.evaluate(()=>Ski.debug());check(d.input.tuck&&d.state.tuck>.8,'Hurken');await shot('hurken');await p.evaluate(()=>document.querySelector('[data-hold=tuck]').dispatchEvent(new PointerEvent('pointerup',{pointerId:8,bubbles:true})));
+  await p.locator('#ski-pause').tap();const z=await p.evaluate(()=>Ski._state().z);await p.waitForTimeout(400);check(z===await p.evaluate(()=>Ski._state().z),'Pauze staat niet stil');await fits('.ski-field .btn','pauze');await shot('pauze');await p.locator('#ski-resume').tap();
+  await ride('tuck');await p.locator('.ski-finish').waitFor();await p.waitForTimeout(600);await shot('uitslag-vrij');await fits('.ski-finish .btn','uitslag');s=await state();check(s.ski.records.vrij.stars===3&&s.ski.records.vrij.top>=80&&s.stars===3&&s.done.ski_vrij===3,'Beloning vrij: '+JSON.stringify(s.ski.records));
+  // Slalom op tijd: eerst netjes, daarna een slechtere tijd die het record niet mag overschrijven.
+  await p.locator('#ski-home').tap();await p.locator('[data-run=slalom]').tap();await p.locator('#ski-start').tap();await p.waitForFunction(()=>Ski.debug().state?.countdown===0);let r=await ride('aim');check(r.missed===0,'Poortjes gemist');await p.locator('.ski-finish').waitFor();await p.waitForTimeout(600);await shot('uitslag-slalom');s=await state();const best=s.ski.records.slalom.best;check(Math.abs(best-r.time)<.01&&s.ski.records.slalom.stars>=2,'Record niet bewaard');check(/Nieuw record/.test(await p.locator('.ski-finish').textContent()),'Geen recordmelding');
+  await p.locator('#ski-retry').tap();await p.waitForFunction(()=>Ski.debug().state?.countdown===0);r=await ride('straight');check(r.missed>5&&r.time>best,'Straftijd');await p.locator('.ski-finish').waitFor();await p.waitForTimeout(500);await shot('uitslag-gemist');check((await state()).ski.records.slalom.best===best,'Record overschreven');
+  await p.reload();await p.locator('#profiles .profile').first().tap();check((await state()).ski.records.slalom.best===best,'Record weg na herladen');
+  check(!errors.length,errors.join('; '));return 'Skipiste spelen OK';
+ }catch(e){await shot('fout').catch(()=>{});throw Error(e.message.slice(0,600)+' | '+errors.join('; '));}finally{await ctx.close();}
+}

@@ -65,6 +65,7 @@
     p.owned = p.owned.filter(id => ITEM_BY_ID[id] && (!ITEM_BY_ID[id].custom || ITEM_BY_ID[id].ownerId === p.id));
     p.owned = [...new Set([...p.owned, ...COMPANION_GIFTS, ...p.customDesigns.map(i => i.id)])];
     for (const slot of Object.keys(p.outfit)) if (!p.owned.includes(p.outfit[slot])) p.owned.push(p.outfit[slot]);
+    SkiGear.normalize(p);
     if (!['mono','buren','tegenover'].includes(p.colorMode)) p.colorMode = null;
     if (!['weather','budget'].includes(p.learningMode)) p.learningMode = null;
     if(p.learningMode==='budget') {
@@ -103,6 +104,7 @@
     if (document.body.dataset.screen === 'screen-gezin' && id !== 'screen-gezin') Gezin.hide();
     if (document.body.dataset.screen === 'screen-boomhuis' && id !== 'screen-boomhuis') TreeHouse.hide();
     if (document.body.dataset.screen === 'screen-parkour' && id !== 'screen-parkour') Parkour.hide();
+    if (document.body.dataset.screen === 'screen-ski' && id !== 'screen-ski') Ski.hide();
     if (document.body.dataset.screen === 'screen-speeltuin' && id !== 'screen-speeltuin') Speeltuin.hide();
     if (document.body.dataset.screen === 'screen-town-activities' && id !== 'screen-town-activities') TownActivities.hide();
     if (document.body.dataset.screen === 'screen-world' && id !== 'screen-world') World.hide();
@@ -128,6 +130,7 @@
         }
         else if (id === 'thuis' || id === 'kerstboomhuis') openHouse(id);
         else if (id === 'race') openParkour();
+        else if (id === 'ski') openSki();
         else if (id === 'speeltuin') openSpeeltuin();
         else if (id === 'leshuis') openLearning();
         else if (id === 'salon') openFashionRoom('salon');
@@ -136,6 +139,7 @@
     });
     if (!P.thuisNieuws) { P.thuisNieuws = true; save(); toast('🏡 Nieuw: je eigen huis en het Kerstboomhuis! Kijk op de kaart of in het menu.', 6000); }
     else if (!P.gezinNieuws) { P.gezinNieuws = true; save(); if (!P.gezin?.leden?.length) toast('👨‍👩‍👧 Nieuw: maak je eigen gezin! Je vindt het in het menu en in je huis.', 6000); }
+    else if (!P.skiNieuws) { P.skiNieuws = true; save(); toast('⛷️ Nieuw: ga skiën op de Skipiste en ontwerp je eigen skikleding! Je vindt hem in het menu.', 6000); }
   }
   // De iPhone kan een 3D-beeld weggooien, bijvoorbeeld als de app lang op de achtergrond stond. Komt het
   // niet vanzelf terug, dan gaat de kamer opnieuw open. De paskamer en ontwerpschermen tekenen dan in 2D.
@@ -173,6 +177,19 @@
         return { ...gained, extra: P.level > gained.prevLevel ? levelUpHtml(gained, P) : '' };
       },
     },courseId);
+  }
+  function openSki(options) {
+    if (!P) return;
+    $('#toast').hidden = true; closeOverlay(); showScreen('screen-ski');
+    Ski.show(P, {
+      save,
+      exit: () => enterWorld(P),
+      design: (type, back) => openDesigner(type, back),
+      reward: (stars, id) => {
+        const gained = award(P, { stars }, { id: `ski_${id}` }, false);
+        return { ...gained, extra: P.level > gained.prevLevel ? levelUpHtml(gained, P) : '' };
+      },
+    }, options);
   }
   function townReward(stars,id) {
     const gained=award(P,{stars},{id:`town_${id}`},false);
@@ -231,17 +248,20 @@
       else {openDesigner();if(id==='cooking')$('[data-design-theme="cooking"]').click();if(id==='collection')$('.design-library-heading').scrollIntoView({block:'start'});}
     }});
   }
-  function openDesigner(cat) {
+  function openDesigner(cat, back) {
     if (!P) return;
-    const from = document.body.dataset.screen;
+    const from = document.body.dataset.screen, skiing = from === 'screen-ski';
+    // Vanuit het skihuis begin je aan iets nieuws; waar je mee bezig was, blijft tot straks bewaard.
+    if (skiing && P.designDraft && !P.ski.wacht && ClothingDesigns.typeOf(P.designDraft).id !== cat) { P.ski.wacht = P.designDraft; delete P.designDraft; }
     closeOverlay(); showScreen('screen-designer');
     Designer.show(P, {
       saveDraft: save,
+      skiOutfit: it => SkiGear.complete(P, it.cat === 'coat' || it.cat === 'bottom' ? SkiGear.wear(P, P.ski.outfit, it.cat, SkiGear.RENTAL[it.cat].id) : P.ski.outfit),
       remove: id => {
         const item=P.customDesigns.find(it=>it.id===id);
         if(!item)return {error:'Dit ontwerp staat niet meer in je collectie.'};
         const previous={customDesigns:P.customDesigns,owned:P.owned,outfit:P.outfit,designDraft:P.designDraft,designUsed:P.designUsed};
-        const dadOutfit=P.parkour?.dadOutfit;
+        const dadOutfit=P.parkour?.dadOutfit,skiOutfit=P.ski.outfit;
         const clean=outfit=>{
           const next={...outfit};
           for(const [slot,value] of Object.entries(next))if(value===id){
@@ -254,12 +274,15 @@
         };
         P.customDesigns=P.customDesigns.filter(it=>it.id!==id);P.owned=P.owned.filter(value=>value!==id);P.outfit=clean(P.outfit);
         if(dadOutfit)P.parkour.dadOutfit=clean(dadOutfit);
+        P.ski.outfit=SkiGear.tidy(P,skiOutfit);
         if(P.designDraft?.editingId===id)delete P.designDraft;
-        if(!save()){Object.assign(P,previous);if(dadOutfit)P.parkour.dadOutfit=dadOutfit;return {error:'Verwijderen is niet gelukt. Je ontwerp is behouden. Probeer opnieuw.'};}
+        if(!save()){Object.assign(P,previous);P.ski.outfit=skiOutfit;if(dadOutfit)P.parkour.dadOutfit=dadOutfit;return {error:'Verwijderen is niet gelukt. Je ontwerp is behouden. Probeer opnieuw.'};}
         ClothingDesigns.unregister(id);return {ok:true};
       },
       exit: () => {
-        if(from==='screen-fashion-room')openFashionRoom('atelier');
+        if (P.ski.wacht && !P.designDraft) { P.designDraft = P.ski.wacht; delete P.ski.wacht; save(); }
+        if (skiing) openSki(back);
+        else if(from==='screen-fashion-room')openFashionRoom('atelier');
         else if (from === 'screen-world') enterWorld(P);
         else { renderAll(); renderTabs(); showScreen('screen-game'); }
       },
@@ -271,15 +294,19 @@
         const id = existing?.id || `custom_${P.id}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 9)}`;
         const it = ClothingDesigns.item(draft, id, P.id);
         const previous = { customDesigns: P.customDesigns, owned: P.owned, outfit: P.outfit, designDraft: P.designDraft, designUsed: P.designUsed };
-        const dadOutfit = P.parkour?.dadOutfit;
+        const dadOutfit = P.parkour?.dadOutfit, skiOutfit = P.ski.outfit, before = ITEM_BY_ID[id];
         P.customDesigns = existing ? P.customDesigns.map(d => d.id === id ? it : d) : [...P.customDesigns.filter(d => d !== removed), it];
         P.owned = [...new Set([...P.owned.filter(i => i !== removed?.id), id])];
         const clean = outfit => Object.fromEntries(Object.entries(outfit).filter(([slot, itemId]) => itemId !== id || slot === it.cat));
-        P.outfit = ClothingDesigns.outfitWith(clean(P.outfit), it);
+        // In het skihuis kleed je je om voor de piste; je gewone outfit blijft dan zoals hij was.
+        P.outfit = skiing && SkiGear.isSki(it) ? clean(P.outfit) : ClothingDesigns.outfitWith(clean(P.outfit), it);
         if (dadOutfit) P.parkour.dadOutfit = clean(dadOutfit);
         delete P.designDraft;
+        ITEM_BY_ID[id] = it;
+        P.ski.outfit = SkiGear.isSki(it) || skiing && SkiGear.allowed(P, it.cat, id) ? SkiGear.wear(P, clean(skiOutfit), it.cat, id) : SkiGear.tidy(P, clean(skiOutfit));
         if (!save()) {
-          Object.assign(P, previous); if (dadOutfit) P.parkour.dadOutfit = dadOutfit;
+          if (before) ITEM_BY_ID[id] = before; else delete ITEM_BY_ID[id];
+          Object.assign(P, previous); P.ski.outfit = skiOutfit; if (dadOutfit) P.parkour.dadOutfit = dadOutfit;
           return { error: 'Opslaan is niet gelukt. Je ontwerp staat nog hier. Maak ruimte in je browser en probeer opnieuw.' };
         }
         ClothingDesigns.register(it);
@@ -995,6 +1022,7 @@
     $('#btn-world-thuis').onclick = () => openHouse('thuis');
     $('#btn-world-gezin').onclick = openFamily;
     $('#btn-world-boomhuis').onclick = () => openHouse('kerstboomhuis');
+    $('#btn-world-ski').onclick = () => openSki();
     $('#btn-world-parkour').onclick = openParkour;
     $('#btn-world-speeltuin').onclick = openSpeeltuin;
     $('#btn-parkour').onclick = openParkour;

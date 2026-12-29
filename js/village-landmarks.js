@@ -3,9 +3,9 @@ const VillageLandmarks=(()=>{
  const T=THREE,cone=new T.ConeGeometry(1,1,12),ring=new T.TorusGeometry(1,.12,6,24);
  const starShape=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.45:1;i?starShape.lineTo(Math.cos(a)*r,Math.sin(a)*r):starShape.moveTo(Math.cos(a)*r,Math.sin(a)*r);}starShape.closePath();
  const star=new T.ExtrudeGeometry(starShape,{depth:.16,bevelEnabled:false});
- const palettes={keuken:['#e7b380','#8baea0'],supermarkt:['#a3c8ad','#e8b967'],kleedkamer:['#e6accb','#a38ac9'],atelier:['#efceb1','#78aaa7'],winkel:['#e8cb80','#8d88bf'],leshuis:['#a8d5dc','#7f9cc6'],race:['#dba28d','#546d83'],salon:['#d1b9e4','#8cbab5'],puzzel:['#c1d6aa','#e8b280'],speeltuin:['#9cd4ce','#d78eae'],foto:['#c5c0d4','#707d98'],knuffel:['#e4c3a3','#9fb77c'],disco:['#a69aca','#6a608f'],balzaal:['#ebc1cc','#b989a9'],thuis:['#d98f7d','#9d4a55'],kerstboomhuis:['#387c5b','#2f6d50']};
+ const palettes={keuken:['#e7b380','#8baea0'],supermarkt:['#a3c8ad','#e8b967'],kleedkamer:['#e6accb','#a38ac9'],atelier:['#efceb1','#78aaa7'],winkel:['#e8cb80','#8d88bf'],leshuis:['#a8d5dc','#7f9cc6'],race:['#dba28d','#546d83'],salon:['#d1b9e4','#8cbab5'],puzzel:['#c1d6aa','#e8b280'],speeltuin:['#9cd4ce','#d78eae'],foto:['#c5c0d4','#707d98'],knuffel:['#e4c3a3','#9fb77c'],disco:['#a69aca','#6a608f'],balzaal:['#ebc1cc','#b989a9'],thuis:['#d98f7d','#9d4a55'],kerstboomhuis:['#387c5b','#2f6d50'],ski:['#c98f63','#e9f2fa']};
  function build(g,h,y,{box,ball,cyl,shape}){
-  const w=h.w/100,z=-(h.h-20)/200,cream='#fff0d5',gold='#e8c67b',ink='#596279',accent=palettes[h.id][1];
+  const w=h.w/100;let z=-(h.h-20)/200;const cream='#fff0d5',gold='#e8c67b',ink='#596279',accent=palettes[h.id][1];
   const roof=new T.Group();roof.userData.landmark=true;g.add(roof);
   const badge=(x,yy,zz,size=.3,color=gold)=>shape(roof,star,color,x,yy,zz,size,size,size);
   const hoop=(x,yy,zz,r,color=gold)=>shape(roof,ring,color,x,yy,zz,r,r,r);
@@ -39,6 +39,19 @@ const VillageLandmarks=(()=>{
    ball(roof,.53,'#aac8db',0,y+.55,z);for(let i=0;i<16;i++){const a=i*Math.PI/8;box(roof,.12,.12,.07,i%2?cream:'#e5bad9',Math.sin(a)*.52,y+.55+(i%3-1)*.22,z+Math.cos(a)*.52);}for(const x of [-.76,.76]){box(roof,.26,.8,.26,ink,x,y+.4,z);for(const dy of [.2,.55])ball(roof,.11,'#ba9cc9',x,y+dy,z+.13);}
   }else if(h.id==='balzaal'){
    turret(-w*.39,z,'#c693ab');turret(w*.39,z,'#c693ab');hoop(0,y+.55,z,.55,gold);for(let i=0;i<9;i++){const a=i*Math.PI/8;ball(roof,.13,'#dc9fb6',Math.cos(a)*.55,y+.55+Math.sin(a)*.55,z+.1);}badge(0,y+1.35,z,.22);
+  }else if(h.id==='ski'){
+   // Een echte berg achter het skihuis: rotsen, sneeuwtoppen, een piste met vlaggetjes en een stoeltjeslift.
+   const snow='#f8fcff',rock='#8ba3bd',dark='#738ca8',back=-2.42;z=-.725;
+   for(const [x,dz,r,t,c] of [[-1.15,.05,.8,3.1,dark],[1.12,.1,.82,3.5,rock],[0,0,1.12,4.9,rock]]){
+    shape(roof,cone,c,x,t/2,back+dz,r,t,r*.66);shape(roof,cone,snow,x,t*.745,back+dz,r*.54,t*.52,r*.37);
+    for(let i=0;i<9;i++){const a=i/9*Math.PI*2+x;shape(roof,cone,snow,x+Math.cos(a)*r*.47,t*.47,back+dz+Math.sin(a)*r*.32,.13,-.3-(i%3)*.16,.1);}
+   }
+   for(let i=0;i<5;i++)for(const s of [-1,1]){const yy=2.7+i*.36,zz=back+1.12*(1-yy/4.9)*.66+.06,x=s*(.2-i*.02)+Math.sin(i*1.3)*.07;cyl(roof,.012,.3,ink,x,yy+.12,zz);box(roof,.14,.1,.02,s>0?'#4a86c8':'#e2506a',x+.07,yy+.22,zz);}
+   // Gekruiste ski's boven de deur en sneeuw op de dakrand.
+   for(const s of [-1,1]){const plank=box(roof,.11,1.12,.05,s>0?'#e2506a':'#ffd25e',0,y+.22,.2+s*.03);plank.rotation.z=s*.55;}
+   for(let i=0;i<9;i++)ball(roof,.12+(i%3)*.025,snow,-w*.46+i*w*.115,y-.24,.1);
+   cyl(g,.045,2.3,ink,w*.44,1.2,-.1);box(g,.5,.05,.05,ink,w*.44,2.32,-.1);for(const s of [-1,1]){cyl(g,.014,.34,ink,w*.44+s*.2,2.13,-.1);box(g,.27,.05,.2,'#e2506a',w*.44+s*.2,1.95,-.1);box(g,.27,.2,.04,'#e2506a',w*.44+s*.2,2.05,-.19);}
+   for(const [i,c] of ['#e2506a','#4a86c8','#ffd25e'].entries()){const x=-w*.42+i*.13,ski=box(g,.075,.95,.04,c,x,.56,.02);ski.rotation.x=-.12;}
   }else if(h.id==='thuis'){
    box(g,.42,1.25,.42,'#b86a5a',-w*.3,y+.5,z-.35);box(g,.54,.1,.54,cream,-w*.3,y+1.14,z-.35);for(let i=0;i<3;i++)ball(roof,.1+i*.035,'#f3eee6',-w*.3+i*.1,y+1.35+i*.25,z-.35);
    box(g,w*.62,.1,.6,cream,0,1.36,.12);for(const x of [-.55,.55])cyl(g,.045,1.25,cream,x,.72,.36);hoop(0,y+.62,-.02,.24,cream);ball(roof,.2,'#ffdf9e',0,y+.62,-.06);

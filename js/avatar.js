@@ -253,7 +253,11 @@ const Avatar = (() => {
   };
   const BOTTOM_KEY = { pants: 'B0', joggers: 'B0', shorts: 'B1', sportshorts: 'B1', legging: 'B3', skirt: 'B4', pleated: 'B5', tutu: 'B6' };
   const BOTTOM_BY_ID = { bot_rok_spijker: 'B7', bot_baggy: 'B2', bot_jogging_grijs: 'B2', bot_jogging_zwart: 'B2', bot_jogging_roze: 'B2' };
-  const bottomRecipe = it => it.shape === 'wideleg' ? [{ k: 'Bwide', d: designOf(it), custom: 'wideleg' }] : [{ k: BOTTOM_BY_ID[it.id] || BOTTOM_KEY[it.shape] || 'B0', d: designOf(it) }];
+  // Skispullen hebben hun eigen tekeningen (js/ski-art.js).
+  // Losse pagina's laden soms alleen dit bestand; zonder ski-art.js zijn er gewoon geen skispullen.
+  const SKI = typeof SkiArt === 'undefined' ? { HATS: {}, HAND: {}, SUITS: [], BOTTOMS: [], BOOTS: [], clip: () => null } : SkiArt.install({ fab, blob, clayFill, rrect, ellipse, light, dark, TOP, starPath, heartPath, designOf, paintStickers, drawLayer, isRainbow, FEET });
+  const isSki = it => !!it && SKI.BOTTOMS.includes(it.shape);
+  const bottomRecipe = it => isSki(it) ? SKI.bottom(it) : it.shape === 'wideleg' ? [{ k: 'Bwide', d: designOf(it), custom: 'wideleg' }] : [{ k: BOTTOM_BY_ID[it.id] || BOTTOM_KEY[it.shape] || 'B0', d: designOf(it) }];
   const DRESS_RECIPES = {
     aline: it => [{ k: 'D', d: designOf(it) }],
     fitted: it => [{ k: 'D', d: designOf(it), custom: 'fitted', hem: fittedHem(it) }],
@@ -267,6 +271,7 @@ const Avatar = (() => {
     overall: it => [{ k: 'B0', d: designOf(it) }, { k: 'T0', d: second(it) }],
     swimsuit: it => [{ k: 'B1', d: designOf(it) }, { k: 'T0', d: designOf(it) }],
   };
+  for (const shape of SKI.SUITS) DRESS_RECIPES[shape] = SKI.suit;
   for(const shape of ['bare_left','bare_right','bare_both']){
     TOP_RECIPES[shape]=it=>[{k:'T0',d:designOf(it),custom:'shoulders'}];
     DRESS_RECIPES[shape]=it=>[{k:'D',d:designOf(it),custom:'shoulders'}];
@@ -276,13 +281,14 @@ const Avatar = (() => {
   const dressSteps = it => (DRESS_RECIPES[it.shape] || DRESS_RECIPES.aline)(it).map(s => DRESS_HEM[it.len] && STRETCH[s.k] && s.custom !== 'fitted' ? { ...s, hem: dressHem(it, s.custom ? 335 : STRETCH[s.k][1]) } : s);
   const SHOE_KEY = { sneaker: 'S0', boot: 'S1', rainboot: 'S1', snowboot: 'S1', monster: 'S1', bunny: 'S1', pirateboot: 'S2', spaceboot: 'S2', heels: 'S3', dress: 'S3', ballet: 'S3', flipflop: 'S3', clog: 'S3', sandal: 'S3', elf: 'S3', platform: 'S3' };
   const SHOE_BY_ID = { sh_rijlaarzen: 'S2', sh_cowboy: 'S2', sh_boots: 'S2', sh_hightops: 'S1' };
-  const shoeRecipe = it => ['pumps', 'heels', 'strappy', 'bowheels'].includes(it.shape) ? [{ k: 'Spumps', d: designOf(it), custom: 'pumps' }] : [{ k: SHOE_BY_ID[it.id] || SHOE_KEY[it.shape] || 'S0', d: designOf(it) }];
+  const shoeRecipe = it => SKI.BOOTS.includes(it.shape) ? SKI.shoes(it) : ['pumps', 'heels', 'strappy', 'bowheels'].includes(it.shape) ? [{ k: 'Spumps', d: designOf(it), custom: 'pumps' }] : [{ k: SHOE_BY_ID[it.id] || SHOE_KEY[it.shape] || 'S0', d: designOf(it) }];
   const coatStep = it => ({ k: 'coat', d: designOf(it), it, custom: 'coat' });
   const SUBLAYERS = { T: ['skin', 'fab', 'keep'], B: ['skin', 'fab', 'keep'], D: ['skin', 'fab', 'keep'], J: ['fab', 'skin'], S: ['fab', 'keep'] };
 
   // Eigen silhouetten, gedeeld door de miniaturen en het aangeklede model.
   function drawTailored(ctx, step, skin) {
     const color = step.d.c[0];
+    if (step.custom === 'ski') { SKI.draw(ctx, step, skin); return; }
     if(step.custom==='shoulders'){
       const dress=step.k==='D',shape=step.d.shape,left=shape==='bare_left'||shape==='bare_both',right=shape==='bare_right'||shape==='bare_both';
       if(!step.fab){drawLayer(ctx,dress?'D_skin':'T0_skin',skin);ctx.beginPath();ctx.moveTo(165,180);ctx.quadraticCurveTo(200,168,235,180);ctx.lineTo(237,243);ctx.lineTo(163,243);ctx.closePath();clayFill(ctx,skin,160,174,240,245);}
@@ -405,6 +411,7 @@ const Avatar = (() => {
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const line = (c, w, pts) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y)); ctx.stroke(); }, first = def.lapels ? 226 : 190, last = Math.min(hem - 8, 300), edge = y => y < 240 ? 20 + (y - 180) * .05 : 25 + (y - 240) * .09;
     if (!open) line(dark(cloth, .35), 1.4, [[200, first - 6], [200, hem + 2]]);
+    if (def.ski) SKI.coat(ctx, it, def, hem);
     if (def.zip && !open) { line(c1, 3.2, [[200, first - 6], [200, hem]]); line(dark(c1, .35), 1, [[200, first - 6], [200, hem]]); blob(ctx, 200, first - 1, 2.6, 4.2, '#d9dce4'); }
     if (def.buttons) for (let y = first; y <= last; y += 17) (open ? [edge(y) + 4] : def.buttons === 2 ? [-9, 9] : [4]).forEach(x => blob(ctx, 200 + x, y, 3, 3, c1));
     if (def.toggles) for (let y = first + 4; y <= Math.min(last, 278); y += 23) {
@@ -431,7 +438,7 @@ const Avatar = (() => {
     subs.forEach(s => { if (s === 'fab' && step.hem) drawLonger(ctx, `${step.k}_fab`, step.d, ...STRETCH[step.k], step.hem); else drawLayer(ctx, `${step.k}_${s}`, s === 'skin' ? skin : s === 'fab' ? step.d : null); });
     ctx.restore();
   }
-  const stepBox = step => step.custom === 'coat' ? [112, 164, 288, coatHem(step.it) + 6] : step.custom === 'fitted' ? [155, 168, 245, step.hem + 5] : step.hem && step.custom !== 'shoulders' ? [118, 168, 283, step.hem + 2] : step.custom==='shoulders' ? (step.k==='D'?[136,175,264,(step.hem||335)+15]:[138,175,262,250]) : step.custom === 'wideleg' ? [138, 239, 260, 375] : step.custom === 'pumps' ? [152, 357, 247, 394] : union(SUBLAYERS[step.k[0]].map(s => layerBox(`${step.k}_${s}`)));
+  const stepBox = step => step.custom === 'ski' ? SKI.box(step) : step.custom === 'coat' ? [112, 164, 288, coatHem(step.it) + 6] : step.custom === 'fitted' ? [155, 168, 245, step.hem + 5] : step.hem && step.custom !== 'shoulders' ? [118, 168, 283, step.hem + 2] : step.custom==='shoulders' ? (step.k==='D'?[136,175,264,(step.hem||335)+15]:[138,175,262,250]) : step.custom === 'wideleg' ? [138, 239, 260, 375] : step.custom === 'pumps' ? [152, 357, 247, 394] : union(SUBLAYERS[step.k[0]].map(s => layerBox(`${step.k}_${s}`)));
 
   /* ---------- hoofd ---------- */
   const headIndex = hairItem => HAIR_SPRITE[(hairItem || {}).shape] ?? 5;
@@ -735,6 +742,7 @@ const Avatar = (() => {
     return [150,240,250,255];
   }
   const WAIST={belt:waistArt,beltbag:waistArt,leash:waistArt};
+  Object.assign(HATS, SKI.HATS); Object.assign(HAND, SKI.HAND);
   const ACC = { waist:WAIST, apron:APRONS, back: BACK, hat: HATS, glasses: GLASSES, ears: EARS, neck: NECKS, hand: HAND, pet: PETS, mk_eyes: MAKEUP, mk_lips: MAKEUP, mk_blush: MAKEUP, mk_face: MAKEUP };
   function drawAcc(ctx, it, geo) {
     if (!it) return null;
@@ -764,7 +772,7 @@ const Avatar = (() => {
     if (bagOf(bag)?.back) { ctx.save(); bagOf(bag).back(ctx, bag, geo); ctx.restore(); }
     // 2. hoofd (boven de nek), daarna kleding eroverheen zodat kragen de hals bedekken
     // Een eigen muts houdt het haar binnen; in de knuffelkap past zelfs je lange haar helemaal.
-    const tucked = KnitArt.hairClip(get('hat'), geo), hood = !!tucked && get('hat').shape === 'hood';
+    const tucked = KnitArt.hairClip(get('hat'), geo) || SKI.clip(get('hat'), geo), hood = !!tucked && get('hat').shape === 'hood';
     if(look.hairParts&&!hood)HairParts.paint(ctx,look,'back');
     drawHead(ctx, geo, look, { hat: tucked });
     // 3. het lijf: schaal voor het postuur
@@ -783,17 +791,19 @@ const Avatar = (() => {
     if (dress && steps.some(s => s.hem)) {
       // Een lange jurk valt over de schoenen: eerst de benen, dan de schoenen, dan de stof.
       drawLayer(ctx, 'D_skin', skin); shoeSteps.forEach(s => drawStep(ctx, s, skin)); bottomSteps.forEach(s => drawStep(ctx, s, skin));
-    } else if (bottom && bottom.shape === 'wideleg' && !dress) {
+    } else if (dress ? SKI.SUITS.includes(dress.shape) : bottom && (bottom.shape === 'wideleg' || isSki(bottom))) {
       shoeSteps.forEach(s => drawStep(ctx, s, skin));
       bottomSteps.forEach(s => drawStep(ctx, s, skin));
     } else {
       bottomSteps.forEach(s => drawStep(ctx, s, skin));
       shoeSteps.forEach(s => drawStep(ctx, s, skin));
     }
-    rest.forEach(s => drawStep(ctx, s, skin));
-    if (!dress) {
+    if (dress) rest.forEach(s => drawStep(ctx, s, skin));
+    else {
       if (top) (TOP_RECIPES[top.shape] || TOP_RECIPES.tshirt)(top).forEach(s => drawStep(ctx, s, skin));
       else drawStep(ctx, { k: 'T0', d: { c: ['#ffffff'] } }, skin);
+      // De bretels van een skibroek lopen over je trui.
+      rest.forEach(s => drawStep(ctx, s, skin));
     }
     if (get('coat')) drawStep(ctx, coatStep(get('coat')), dress ? null : skin);
     ctx.restore();
