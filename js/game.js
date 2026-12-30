@@ -142,10 +142,12 @@
     else if (!P.skiNieuws) { P.skiNieuws = true; save(); toast('⛷️ Nieuw: ga skiën op de Skipiste en ontwerp je eigen skikleding! Je vindt hem in het menu.', 6000); }
   }
   // De iPhone kan een 3D-beeld weggooien, bijvoorbeeld als de app lang op de achtergrond stond. Komt het
-  // niet vanzelf terug, dan gaat de kamer opnieuw open. De paskamer en ontwerpschermen tekenen dan in 2D.
+  // niet vanzelf terug, dan gaat de kamer opnieuw open. In de paskamer en op de ontwerpschermen begint
+  // alleen het poppetje opnieuw, zodat je outfit of ontwerp gewoon blijft staan.
   if (typeof Render3D !== 'undefined') Render3D.bijVerlies(() => {
     const scherm = document.body.dataset.screen;
-    if (!P || ['screen-game','screen-designer','screen-create'].includes(scherm)) return;
+    if (['screen-game','screen-designer','screen-create'].includes(scherm)) { FashionPreview.restart(); return; }
+    if (!P) return;
     if (scherm === 'screen-thuis') openHouse('thuis');
     else if (scherm === 'screen-boomhuis') openHouse('kerstboomhuis');
     else if (scherm === 'screen-world') enterWorld(P);
@@ -344,7 +346,7 @@
     const box = $('#profiles'); box.innerHTML = '';
     DB.profiles.forEach(p => {
       const card = h('div', { class: 'profile card', role: 'button', tabindex: '0' });
-      card.innerHTML = `<div class="pav">${Avatar.render(p.look, p.outfit, { bg: false })}</div><b>${esc(p.name)}</b><small>Level ${p.level} · ⭐ ${p.stars} · 🪙 ${p.coins}</small><span class="del" role="button" title="Speler verwijderen" aria-label="Speler ${esc(p.name)} verwijderen">✕</span>`;
+      card.innerHTML = `<div class="pav">${SterFoto.html(p, { w: 280, h: 280 })}</div><b>${esc(p.name)}</b><small>Level ${p.level} · ⭐ ${p.stars} · 🪙 ${p.coins}</small><span class="del" role="button" title="Speler verwijderen" aria-label="Speler ${esc(p.name)} verwijderen">✕</span>`;
       card.addEventListener('click', e => { if (e.target.classList.contains('del')) { confirmDelete(p); } else enterWorld(p); });
       card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enterWorld(p); } });
       box.appendChild(card);
@@ -413,7 +415,7 @@
       const wear=document.createElement('button');wear.type='button';wear.className='btn ghost';wear.dataset.hairWear=entry.id;
       const selected=!!t.hairParts&&(t.activeHairId?t.activeHairId===entry.id:JSON.stringify(HairParts.normalize(t.hairParts))===JSON.stringify(entry.parts));
       wear.setAttribute('aria-pressed',selected);
-      wear.innerHTML=Avatar.render({...t,hairParts:entry.parts},outfit,{bg:false});
+      wear.innerHTML=SterFoto.html({look:{...t,hairParts:entry.parts},outfit:{...outfit,hat:null}},{stand:'haar',w:200,h:200});
       const label=document.createElement('span');label.textContent=entry.name;wear.append(label);
       wear.onclick=()=>{t.hairParts={...entry.parts};t.customHair={...entry.parts};t.activeHairId=entry.id;renderCreate();};
       const edit=document.createElement('button');edit.type='button';edit.className='btn ghost sm';edit.dataset.hairEdit=entry.id;edit.textContent='✎ Aanpassen';edit.setAttribute('aria-label',entry.name+' aanpassen');edit.onclick=()=>editHair(entry);
@@ -583,7 +585,7 @@
 
   function renderStage() {
     FashionPreview.mount($('#stage'),{look:P.look,outfit:outfitForStage()});
-    $('#hud-avatar').innerHTML = Avatar.render(P.look, P.outfit, { head: true });
+    $('#hud-avatar').innerHTML = SterFoto.html(P, { stand: 'hoofd' });
   }
 
   function renderTabs() {
@@ -875,11 +877,11 @@
     const res = evaluate(P.outfit, theme);
     const gained = award(P, res, theme);
     const ov = openOverlay(`
-      <div class="runway"><div class="spot a"></div><div class="spot b"></div><div class="walker">${Avatar.render(P.look, P.outfit, { expr: res.stars === 3 ? 'grin' : 'smile', bg: false })}</div></div>
+      <div class="runway"><div id="jury-model-3d"></div></div>
       <h2 class="h center" id="jury-title">De jury kijkt… 👀</h2>
       <div class="judges">${JUDGES.map(j => `<div class="judge"><div class="j-emoji">${j.emoji}</div><b>${j.name}</b><small>${j.title}</small><div class="score">–</div><p class="comment"></p></div>`).join('')}</div>
       <div class="result" id="result" hidden></div>`, 'jury');
-    const runway=ov.querySelector('.runway');runway.innerHTML='<div id="jury-model-3d"></div>';FashionPreview.mount($('#jury-model-3d'),P,{runway:true});
+    FashionPreview.mount($('#jury-model-3d'),P,{runway:true});
     const cards = [...ov.querySelectorAll('.judge')];
     let t = 1500;
     res.judges.forEach((r, i) => {
@@ -918,11 +920,11 @@
   }
   function fashionShow() {
     const ov = openOverlay(`
-      <div class="runway big"><div class="spot a"></div><div class="spot b"></div><div class="walker">${Avatar.render(P.look, P.outfit, { expr: 'grin', bg: false })}</div></div>
+      <div class="runway big"><div id="jury-model-3d"></div></div>
       <h2 class="h center">👏 Wat een show, ${esc(P.name)}! 👏</h2>
       <p class="center">Het publiek juicht en de camera's flitsen!</p>
       <div class="row center"><button class="btn ghost" id="show-photo" type="button">📸 Foto maken</button><button class="btn big" id="show-close" type="button">Dankjewel! 💖</button></div>`, 'show');
-    const runway=ov.querySelector('.runway');runway.innerHTML='<div id="jury-model-3d"></div>';FashionPreview.mount($('#jury-model-3d'),P,{runway:true});
+    FashionPreview.mount($('#jury-model-3d'),P,{runway:true});
     confetti(ov, 90);
     Sound.play('applaus'); setTimeout(() => Sound.play('tada'), 900);
     $('#show-close').onclick = closeOverlay;
@@ -952,8 +954,8 @@
     let data = renderedPhoto || '';
     // In the 3D fitting room the photo shows the star exactly as she stands there.
     if(!data&&document.body.dataset.screen==='screen-game')try { data = FashionPreview.snapshot({look:P.look,outfit:{...P.outfit,bg}},bg)?.toDataURL('image/png')||''; } catch (e) { data = ''; }
-    if(!data)try { data = Avatar.stage(P.look, P.outfit, bg).toDataURL('image/png'); } catch (e) { data = ''; }
-    if (!data) { toast('De foto kan alleen opgeslagen worden als het spel via een website draait (niet vanaf een los bestand).'); return; }
+    if(!data)try { data = SterFoto.foto(P, bg)?.toDataURL('image/png')||''; } catch (e) { data = ''; }
+    if (!data) { toast('De foto lukt nu niet. Probeer het zo nog eens. Een los bestand kan geen foto\'s maken; de website wel.'); return; }
     const fname = `catwalk-${P.name.replace(/[^\w-]+/g, '_')}.png`;
     openOverlay(`<h2 class="h center">📸 Jouw foto</h2><div class="photo"><img src="${data}" alt="Foto van het model van ${esc(P.name)}"></div><p class="center small">Op een tablet: houd de foto lang ingedrukt om hem op te slaan.</p><div class="row center"><button class="btn ghost" id="photo-close" type="button">Sluiten</button><a class="btn" id="photo-dl" href="${data}" download="${fname}">⬇️ Opslaan</a></div>`, 'photo-modal');
     $('#photo-close').onclick = closeOverlay;

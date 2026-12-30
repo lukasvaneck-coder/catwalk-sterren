@@ -279,19 +279,14 @@ svg, canvas.doll, canvas.bg-thumb { display: block; }
 }
 
 .geen-3d { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; font-weight: 800; color: var(--ink); background: #f9f2e8; }
+.geen-3d.klein { position: static; height: 100%; padding: 8px; font-size: 13px; }
+
 /* ---------- overlay / jury ---------- */
 .overlay { position: fixed; inset: 0; background: var(--overlay); display: grid; place-items: safe center; padding: 16px; z-index: 50; overflow-y: auto; }
-.modal { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 30px; padding: 26px; max-width: 800px; width: 100%; box-shadow: 0 7px 0 #e8dff1; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+.modal { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 30px; padding: 26px; max-width: 800px; width: 100%; box-shadow: 0 7px 0 #e8dff1; display: flex; flex-direction: column; gap: 16px; overflow: hidden auto; overscroll-behavior: contain; }
 .modal p { margin: 0; }
-.runway { position: relative; height: 240px; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #eee0ff 0%, #d9c6f3 55%, #f6e7ff 55%, #ffffff 100%); }
+.runway { position: relative; flex: none; height: 240px; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #eee0ff 0%, #d9c6f3 55%, #f6e7ff 55%, #ffffff 100%); }
 .runway.big { height: 320px; }
-.runway .spot { position: absolute; top: -40px; width: 160px; height: 300px; background: radial-gradient(ellipse at top, rgba(255, 255, 255, .8), transparent 70%); animation: sway 2.4s ease-in-out infinite alternate; }
-.runway .spot.a { left: 10%; } .runway .spot.b { right: 10%; animation-delay: -1.2s; }
-.runway .walker { position: absolute; inset: 10px 0; display: flex; justify-content: center; animation: walk 1.6s cubic-bezier(.2, .8, .2, 1) both; }
-.runway .walker canvas { height: 100%; aspect-ratio: 400 / 490; animation: bob .5s ease-in-out infinite alternate; }
-@keyframes walk { from { transform: translateX(-45%) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes bob { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-6px) rotate(1.5deg); } }
-@keyframes sway { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
 .judges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .judge { background: var(--cream); border: 1px solid #f4d97e; border-radius: 22px; padding: 16px 12px; text-align: center; opacity: 0; transform: translateY(20px) scale(.9); transition: opacity .5s, transform .5s cubic-bezier(.34, 1.56, .64, 1); }
 .judge:nth-child(2) { background: var(--mint); border-color: #acd6ae; }
@@ -394,6 +389,7 @@ svg, canvas.doll, canvas.bg-thumb { display: block; }
 
 /* ---------- poppetje (canvas) ---------- */
 canvas.doll { max-width: 100%; }
+canvas.ster-foto { display: block; max-width: 100%; }
 .pav canvas, .profile .pav canvas { object-fit: contain; }
 .profile .pav { width: 140px; height: 140px; }
 .pick-players .profile .pav { width: 110px; height: 110px; }
@@ -415,15 +411,6 @@ canvas.doll { max-width: 100%; }
 .village-hud strong { font-size: 19px; display: block; margin-top: 2px; font-weight: 900; }
 .village-hud button { pointer-events: auto; box-shadow: 0 3px 8px rgba(36,51,28,.13); }
 .village-status { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.94); border-radius: 20px; padding: 8px 16px; z-index: 10; font-size: 14px; font-weight: bold; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 8px rgba(36,51,28,.13); max-width: 90%; overflow: hidden; text-overflow: ellipsis; }
-.village-avatar { position: absolute; width: 7.5%; aspect-ratio: 400 / 490; transform: translate(-50%, -97%); pointer-events: none; z-index: 6; }
-.village-avatar::after { content: ''; position: absolute; bottom: 1%; left: 32%; width: 36%; height: 6%; background: rgba(71,53,72,.35); border-radius: 50%; z-index: -1; }
-.village-avatar .avatar-turn { width: 100%; height: 100%; }
-.village-avatar canvas { display: block; width: 100%; height: 100%; }
-.village-avatar.walking .avatar-turn canvas { animation: walking .27s ease-in-out infinite alternate; }
-@keyframes walking { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-6%) rotate(3deg); } }
-.avatar-name { position: absolute; bottom: 96%; left: 50%; transform: translateX(-50%); background: #fff; border: 2px solid var(--lilac-line); border-radius: 15px; padding: 2px 10px; font-weight: 900; font-size: 12px; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
-.overview .village-avatar { width: 5%; }
-.overview .avatar-name { font-size: 10px; }
 .village-door {
   position: absolute; transform: translate(-50%, 0); display: inline-flex; align-items: center; gap: 8px; min-height: 48px;
   background: rgba(255,250,242,.96); color: #574270; padding: 7px 12px; border: 2px solid #fff; border-radius: 17px; box-shadow: 0 4px 0 rgba(54,34,76,.2);
@@ -452,7 +439,6 @@ canvas.doll { max-width: 100%; }
   .village-viewport { height: 52vh; }
   .village-destinations { grid-template-columns: repeat(2, 1fr); }
   .keyboard-hint { display: none; }
-  .village-avatar { width: 11%; }
   .village-door { font-size: 12px; padding: 5px 9px; min-height: 40px; }
   .village-door small { display: none; }
 }
@@ -488,5 +474,4 @@ canvas.doll { max-width: 100%; }
   .world-action .btn { pointer-events: auto; font-size: 13px; padding: 10px; min-height: 44px; white-space: normal; }
   .world-action .btn small { display: none; }
   .village-status { top: calc(max(10px, env(safe-area-inset-top)) + 54px); bottom: auto; font-size: 11px; padding: 5px 10px; max-width: 85%; }
-  .village-avatar { width: 7.5%; }
 }

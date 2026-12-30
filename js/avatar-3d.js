@@ -1,4 +1,4 @@
-/* Shared articulated 3D doll. Profiles and the 2D wardrobe remain the source of truth. */
+/* Shared articulated 3D doll. The saved profile and the catalogue remain the source of truth. */
 const Avatar3D=(()=>{
  const T=THREE,TAU=Math.PI*2;
  function create(){

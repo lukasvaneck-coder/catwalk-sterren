@@ -1,21 +1,20 @@
 /* The 3D star inside the design screens: the same doll as in the fitting room, wearing the
-   unsaved design. DesignMirror decides which profile to show and keeps the 2D drawing as fallback. */
+   unsaved design. DesignMirror decides which profile to show and where on the screen. */
 const DesignDoll=(()=>{
  const K=DressingKit,{T,PI,TAU,mix,clamp,mesh}=K,reduced=matchMedia('(prefers-reduced-motion: reduce)');
  // Which part of the star to show up close: [lowest, highest (null = top of the hat), half width].
  const CLOSE={head:[1.5,null,.95],hat:[1.7,null,.9],ears:[1.75,null,.85],glasses:[1.86,2.86,.72],neck:[.6,2.5,.85],top:[1,2.1,.8],dress:[.35,2.1,.95],coat:[.35,2.15,.95],apron:[.45,2.05,.85],bottom:[-.05,1.6,.75],waist:[.75,1.7,.65],shoes:[-.08,.75,.62]};
- let wanted='3d';
  const svg=d=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`;
  const ICON={spin:svg('M6 9C-2 11 -1 18 12 18C26 18 26 9 16 9H11M15 5L11 9L15 13'),in:svg('M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L22 22M7 10H13M10 7V13'),out:svg('M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L22 22M7 10H13')};
 
  function attach(host,{changed}){
   const controls=document.createElement('div');controls.className='design-view';
-  controls.innerHTML=`<div class="dv-switch" role="group" aria-label="Weergave"><button type="button" data-view="2d">2D</button><button type="button" data-view="3d">3D</button></div><div class="dv-actions"><button type="button" data-do="spin" aria-label="Draai rond" title="Draai rond">${ICON.spin}</button><button type="button" data-do="zoom"></button></div><div class="dv-notice" role="status" hidden></div>`;
+  controls.innerHTML=`<div class="dv-actions"><button type="button" data-do="spin" aria-label="Draai rond" title="Draai rond">${ICON.spin}</button><button type="button" data-do="zoom"></button></div><div class="dv-notice" role="status" hidden></div>`;
   const $=s=>controls.querySelector(s);
-  let renderer=null,scene,camera,doll,shade,bag=null,bagKey='',ratio=1,failed=false,lost=false,missing=[],key='',box=null,W=0,H=0,updated=0,drawn=0,last=0,dirty=true;
+  let renderer=null,scene,camera,doll,shade,bag=null,bagKey='',ratio=1,failed=false,lost=false,key='',box=null,W=0,H=0,updated=0,drawn=0,last=0,dirty=true;
   let angle=-.12,previous=angle,base=0,goal=null,velocity=0,drag=null,spin=null,closeUp=null,zoom=0,focus='',bounds=null;
-  const blocked=()=>failed?'3D werkt niet in deze browser. Je ziet je ontwerp in 2D.':lost?'3D is even gestopt. Je ziet je ontwerp in 2D.':missing.length?'Dit kledingstuk is er alleen in 2D.':'';
-  const active=()=>wanted==='3d'&&!blocked()&&start();
+  // Without 3D the design itself keeps working; only the star waits until it can start again.
+  const active=()=>!failed&&start();
 
   function start(){
    if(renderer)return true;if(failed)return false;
@@ -33,42 +32,40 @@ const DesignDoll=(()=>{
     c.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;e.preventDefault();spin=goal=null;velocity=0;angle=e.key==='Home'?base:angle+(e.key==='ArrowRight'?.2:-.2);dirty=true;});
     c.addEventListener('webglcontextlost',()=>{if(renderer?.domElement!==c)return;lost=true;changed();});c.addEventListener('webglcontextrestored',()=>{if(renderer?.domElement!==c)return;lost=false;changed();});
     key=bagKey='';dirty=true;return true;
-   }catch(e){console.warn('3D-ontwerp',e);failed=true;stop();return false;}
+   }catch(e){console.warn('3D-ontwerp',e);failed=true;stop();labels();return false;}
   }
   // Leaving the screen returns the 3D canvas and frees geometry and textures.
   function stop(){
    if(!renderer)return;const old=renderer;renderer=null;lost=false;doll?.dispose();doll=null;K.release(bag?.part);bag=null;K.release(shade);shade=null;key=bagKey='';drag=spin=null;velocity=0;Render3D.sluit(old);
   }
+  // The phone threw the picture away: begin again with a fresh one, wearing the same design.
+  function restart(){if(renderer&&(lost||renderer.getContext().isContextLost())){stop();changed();}}
   controls.addEventListener('click',e=>{
    const b=e.target.closest('button');if(!b||b.disabled)return;
-   if(b.dataset.view){wanted=b.dataset.view;changed();}
+   if(b.dataset.do==='again'){failed=false;changed();}
    if(b.dataset.do==='zoom'){closeUp=!closeUp;labels();}
    if(b.dataset.do==='spin'){goal=null;velocity=0;if(reduced.matches)angle+=PI/2;else spin={start:performance.now(),from:angle};}
    dirty=true;
   });
   function labels(){
-   const on=active(),why=blocked(),z=$('[data-do=zoom]');for(const b of controls.querySelectorAll('[data-view]')){b.setAttribute('aria-pressed',String(b.dataset.view===(on?'3d':'2d')));if(b.dataset.view==='3d'){b.disabled=!!why;b.title=why;}}
-   $('.dv-actions').hidden=!on;z.hidden=!CLOSE[focus];z.innerHTML=closeUp?ICON.out:ICON.in;z.title=closeUp?'Uitzoomen':'Inzoomen';z.setAttribute('aria-label',z.title);z.setAttribute('aria-pressed',String(!!closeUp));
-   const note=$('.dv-notice');note.textContent=why;note.hidden=!why;
+   const z=$('[data-do=zoom]');$('.dv-actions').hidden=failed||lost;z.hidden=!CLOSE[focus];z.innerHTML=closeUp?ICON.out:ICON.in;z.title=closeUp?'Uitzoomen':'Inzoomen';z.setAttribute('aria-label',z.title);z.setAttribute('aria-pressed',String(!!closeUp));
+   Render3D.bericht($('.dv-notice'),{failed,lost});
   }
-  /* The switch sits between the two header buttons, the round buttons in a strip beside the star. */
-  function place(area,header){
-   W=area.w;H=area.h;const o=host.getBoundingClientRect(),[a,b]=header.map(s=>s&&document.querySelector(s)?.getBoundingClientRect()),from=(a?.width?a.right-o.left:0)+6,to=(b?.width?b.left-o.left:W)-6;
-   const s=$('.dv-switch').style,mid=clamp((W/2-52-from)/Math.max(1,to-from-104))*Math.max(0,to-from-104)+from;s.left=mid+'px';s.top=(a?.height?a.top-o.top+(a.height-44)/2:8)+'px';
+  /* The round buttons stand in a strip beside the star. */
+  function place(area){
+   W=area.w;H=area.h;
    const n=$('.dv-actions').style;n.left=Math.max(8,area.left-54)+'px';n.top=area.top+'px';const q=$('.dv-notice').style;q.top=area.top+'px';q.left=area.left+'px';q.width=area.right-area.left+'px';
   }
   // Small knitted things start close up; the next garment then shows the whole star again.
   let started=false;
   function setFocus(name,start){if(name===focus&&!!start===started)return;const first=!focus;focus=name;closeUp=first||start||started?!!start:closeUp&&!!CLOSE[name];started=!!start;if(first)zoom=closeUp?1:0;labels();}
   function dress(p,items,t){
-   const next=JSON.stringify([p.look,p.outfit,items]);if(next===key)return true;if(key&&t-updated<90)return false;key=next;updated=t;
-   missing=DressingDoll.missing(p.outfit,items);if(missing.length){changed();return false;}
+   const next=JSON.stringify([p.look,p.outfit,items]);if(next===key)return;if(key&&t-updated<90)return;key=next;updated=t;
    doll.update(p,items);bounds=doll.bounds();dirty=true;
    const it=Object.values(items).find(i=>i.bag),turn=it&&BagArt.carry(it)==='back'?PI-.55:0;
    if(turn!==base){base=turn;spin=null;velocity=0;goal=turn-.12+TAU*Math.round((angle-turn)/TAU);if(reduced.matches){angle=goal;goal=null;}}
    const k=it?JSON.stringify(it):'';
    if(k!==bagKey){bagKey=k;K.release(bag?.part);bag=null;if(it){const root=new T.Group();root.name='loose-bag';scene.add(root);const part=K.record(s=>BagModel.build({body:root},s,it,true));root.updateMatrixWorld(true);bag={root,part,box:new T.Box3().setFromObject(root)};part.objects.push(root);}}
-   return true;
   }
   /* Returns the star's rectangle on screen. */
   function render(area,t,dt){
@@ -78,13 +75,14 @@ const DesignDoll=(()=>{
    const l=area.left,r=area.right,h=Math.max(60,area.bottom-area.top),w=Math.max(60,r-l),u=Math.max((y1-y0)/h,2*side/w),x=(l+r)/2,y=(area.top+area.bottom)/2,yc=(y0+y1)/2,cy=yc+(y-H/2)*u;
    camera.left=-x*u;camera.right=(W-x)*u;camera.top=H*u/2;camera.bottom=-H*u/2;camera.position.set(0,cy+1.04,12);camera.lookAt(0,cy,0);camera.updateProjectionMatrix();
    if(bag){
-    const spot=area.bag,b=bag.box,size=Math.max(b.max.x-b.min.x,b.max.y-b.min.y),k=spot?spot.size*u*.86/size:1,g=bag.root;g.visible=!!spot;
+    const spot=bag.spot=area.bag,b=bag.box,size=Math.max(b.max.x-b.min.x,b.max.y-b.min.y),k=spot?spot.size*u*.86/size:1,g=bag.root;g.visible=!!spot;
     if(spot){g.scale.setScalar(k);g.rotation.y=angle-base-.2;g.position.set((spot.left+spot.size/2-x)*u,yc-(spot.top+spot.size/2-y)*u-(b.max.y+b.min.y)/2*k,0);for(const tick of bag.part.ticks)tick(reduced.matches?0:t,Math.max(-.6,Math.min(.6,speed*.1)),0);}
    }
    renderer.render(scene,camera);c.dataset.ok='true';dirty=false;
    return {x:x-side/u,y:y-h/2,width:2*side/u,height:h};
   }
   function frame(area,t){
+   if(!bounds)return null;
    const raw=Math.max(0,(t-last)*.001),dt=Math.min(.05,raw),target=closeUp?1:0;last=t;const place=JSON.stringify(area);if(place!==box){box=place;dirty=true;}
    if(zoom!==target){zoom=reduced.matches||Math.abs(zoom-target)<.004?target:mix(zoom,target,1-Math.exp(-13*dt));dirty=true;}
    if(spin){const f=clamp((t-spin.start)/2100);angle=spin.from+TAU*(.5-.5*Math.cos(PI*f));if(f===1){spin=null;angle-=TAU;previous-=TAU;}dirty=true;}
@@ -94,8 +92,8 @@ const DesignDoll=(()=>{
    if(!dirty&&(reduced.matches||t-drawn<31)||lost||renderer.getContext().isContextLost())return null;
    const step=Math.min(.05,(t-drawn)*.001);drawn=t;return render(area,t,step);
   }
-  return {controls,active,labels,place,setFocus,dress,frame,stop,get canvas(){return renderer?.domElement;},check(p,items){missing=DressingDoll.missing(p.outfit,items);},
-   debug:()=>({wanted,running:!!renderer,lost,failed,angle,base,closeUp:!!closeUp,zoom,bag:!!bag,missing:missing.map(i=>i.id),avatar:doll?.debug()||{ready:false},memory:renderer?{...renderer.info.memory}:null})};
+  return {controls,active,labels,place,setFocus,dress,frame,stop,restart,get canvas(){return renderer?.domElement;},
+   debug:()=>({running:!!renderer,lost,failed,angle,base,closeUp:!!closeUp,zoom,bag:!!bag&&(bag.spot||true),avatar:doll?.debug()||{ready:false},memory:renderer?{...renderer.info.memory}:null})};
  }
  return {attach};
 })();

@@ -22,5 +22,5 @@ const HairStudio=(()=>{
   resize=()=>mirror?.layout();
   panel('');
  }
- return {open,close,debug:()=>({open:!!dialog,mode:'2d',look:appearance,draft,avatar:{ready:!!mirror?.ready}})};
+ return {open,close,debug:()=>({open:!!dialog,look:appearance,draft,avatar:{ready:!!mirror?.ready}})};
 })();

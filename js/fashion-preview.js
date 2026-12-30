@@ -10,19 +10,11 @@ const FashionPreview=(()=>{
     renderer.domElement.style.touchAction='none';renderer.domElement.setAttribute('aria-label','3D-paspop. Veeg om te draaien.');renderer.domElement.dataset.ok='true';
     let start=null;renderer.domElement.addEventListener('pointerdown',e=>{start=e.clientX;renderer.domElement.setPointerCapture(e.pointerId);});renderer.domElement.addEventListener('pointermove',e=>{if(start!==null){v.angle+=(e.clientX-start)*.015;start=e.clientX;}});for(const name of ['pointerup','pointercancel','lostpointercapture'])renderer.domElement.addEventListener(name,()=>start=null);
     renderer.domElement.addEventListener('webglcontextlost',()=>{v.lost=true;});renderer.domElement.addEventListener('webglcontextrestored',()=>{v.lost=false;});
-   }catch(e){host.innerHTML=Avatar.render(profile.look,profile.outfit,{bg:false,items});return;}
+   }catch(e){console.warn('3D-paspop',e);Render3D.melding(host,()=>mount(host,profile,{items,runway,beside,focus,close}));host.firstChild.classList.add('klein');return;}
   }
   v.host=host;v.profile=profile;v.items=items;v.runway=runway;v.observer?.disconnect();cancelAnimationFrame(v.frame);host.replaceChildren(v.renderer.domElement);host.classList.add('fashion-preview');
-  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;v.renderer.setSize(w,h);const aspect=w/h;let half=Math.max(1.18,.65/aspect),cx=0,cy=0;
-    if(host.id==='stage'||host.id==='design-model'||host.id==='create-preview'&&document.querySelector('#screen-create.salon-editor')){
-      v.camera.position.set(0,.78,5);v.camera.lookAt(0,.78,0);
-      const wardrobe=host.id==='stage',salon=host.id==='create-preview',panel=document.querySelector(wardrobe?'#wardrobe-panel':salon?'#screen-create .options':'#design-workspace'),dock=document.querySelector(wardrobe?'#wardrobe-dock':salon?'#screen-create .salon-dock':'.design-dock'),rect=host.getBoundingClientRect(),edge=dock?.getBoundingClientRect().top-rect.top||h-76;
-      let left=12,right=w-12,top=62,bottom=edge-10;
-      if(panel&&!panel.hidden&&(!salon||panel.classList.contains('salon-tray-open'))){const b=panel.getBoundingClientRect();if(w>h||w>760)right=b.left-rect.left-16;else bottom=b.top-rect.top-10;}
-      const usableH=Math.max(100,bottom-top),usableW=Math.max(120,right-left);half=Math.max(.95*h/usableH,.55*h/usableW);
-      cx=(1-(left+right)/w)*half*aspect;cy=((top+bottom)/h-1)*half;
-    }
-    v.camera.left=cx-half*aspect;v.camera.right=cx+half*aspect;v.camera.top=cy+half;v.camera.bottom=cy-half;v.camera.updateProjectionMatrix();};v.resize=resize;v.observer=new ResizeObserver(resize);v.observer.observe(host);resize();
+  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;v.renderer.setSize(w,h);const aspect=w/h;let half=Math.max(1.18,.65/aspect);
+    v.camera.left=-half*aspect;v.camera.right=half*aspect;v.camera.top=half;v.camera.bottom=-half;v.camera.updateProjectionMatrix();};v.resize=resize;v.observer=new ResizeObserver(resize);v.observer.observe(host);resize();
   const loop=now=>{if(!host.isConnected)return;v.frame=requestAnimationFrame(loop);if(!host.getClientRects().length||document.hidden||v.lost)return;
    const bg=v.profile.outfit.bg||null;
    if(v.backgroundId!==bg){
@@ -33,6 +25,14 @@ const FashionPreview=(()=>{
   };v.frame=requestAnimationFrame(loop);
  }
  function pause(){DressingRoom.dispose();DesignMirror.pause();for(const v of instances.values()){cancelAnimationFrame(v.frame);v.observer?.disconnect();v.avatar.dispose();v.backgroundTexture?.dispose();Render3D.sluit(v.renderer);}instances.clear();}
+ // The phone threw a picture away and did not give it back: every star on this screen starts again.
+ function restart(){
+  DressingRoom.restart();DesignMirror.restart();
+  for(const [id,v] of [...instances])if(v.renderer.getContext().isContextLost()){
+   cancelAnimationFrame(v.frame);v.observer?.disconnect();v.avatar.dispose();v.backgroundTexture?.dispose();Render3D.sluit(v.renderer);instances.delete(id);
+   if(v.host.isConnected)mount(v.host,v.profile,{items:v.items,runway:v.runway});
+  }
+ }
  function dispose(){pause();DesignMirror.dispose();}
- return {mount,pause,dispose,snapshot:(profile,bg)=>DressingRoom.snapshot(profile,bg),layout:id=>{if(id==='stage')return DressingRoom.layout();DesignMirror.layout(id);instances.get(id)?.resize?.();},debug:()=>DressingRoom.debug().concat(DesignMirror.debug().filter(v=>v.id!=='stage'),Array.from(instances,([id,v])=>({id,angle:v.angle,avatar:v.avatar.debug()})))};
+ return {mount,pause,restart,dispose,snapshot:(profile,bg)=>DressingRoom.snapshot(profile,bg),layout:id=>{if(id==='stage')return DressingRoom.layout();DesignMirror.layout(id);instances.get(id)?.resize?.();},debug:()=>DressingRoom.debug().concat(DesignMirror.debug(),Array.from(instances,([id,v])=>({id,angle:v.angle,avatar:v.avatar.debug()})))};
 })();

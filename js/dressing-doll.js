@@ -444,7 +444,8 @@ const DressingDoll=(()=>{
   r.outline=y=>{const c=r.coat?.shell?.(y);if(c)return c;const low=r.rows[r.rows.length-1][0],a=y>=low?at(r.rows,y):at(HIPS,y),b=skirtAt(r.skirt,y)||[0,0];return [Math.max(a[0],b[0]),Math.max(a[1],b[1])];};
   const sections=new Map(),keys=new Map();let builds=0,rebuilt=[],pose=0,poseTime=0,flutter=0,size=null,profileNow=null;
   function part(name,key,fn){if(keys.get(name)===key)return;K.release(sections.get(name));sections.set(name,K.record(fn));keys.set(name,key);builds++;rebuilt.push(name);size=null;}
-  const getter=(p,items)=>slot=>{const id=p.outfit?.[slot];return id?items?.[id]||ITEM_BY_ID[id]||null:null;};
+  // An item without a 3D form is left off, so one odd piece never makes the whole star disappear.
+  const getter=(p,items)=>slot=>{const id=p.outfit?.[slot],it=id&&(items?.[id]||ITEM_BY_ID[id]);return it&&supports(it)?it:null;};
   function update(p,items={}){
    const get=getter(p,items),all=slots=>slots.map(get),key=(...v)=>JSON.stringify(v);rebuilt=[];profileNow=p;
    r.skinColor=(SKINS.find(k=>k.id===p.look.skin)||SKINS[1]).c;r.taken={neck:!!get('neck')||!!get('apron'),waist:!!get('waist')||!!get('apron')};
@@ -487,7 +488,7 @@ const DressingDoll=(()=>{
   function dispose(){for(const s of sections.values())K.release(s);sections.clear();keys.clear();root.removeFromParent();}
   return {root,rig:r,sections,update,animate,play,bounds,dispose,debug:()=>({ready:sections.size>0,builds,rebuilt:[...rebuilt],pose,flutter,objects:[...sections.values()].reduce((n,s)=>n+s.objects.length,0),appearance:profileNow?[profileNow.look,profileNow.outfit]:null})};
  }
- /* Items without their own 3D model; the mirror then shows the complete 2D outfit instead. */
+ /* Items without their own 3D model; the star simply does not wear them. The tests keep this list empty. */
  const missing=(outfit,items={})=>Object.entries(outfit||{}).filter(([slot,id])=>id&&slot!=='bg').map(([,id])=>items[id]||ITEM_BY_ID[id]).filter(it=>it&&!supports(it));
  return {create,supports,missing,HAT_COVERS};
 })();

@@ -96,7 +96,6 @@ const WorldDoll=(()=>{
     if(p.lijf){doll=Familie.maak(DETAIL);doll.update({...p.lijf,look:p.look,outfit:p.outfit});maat=doll.bakklaar();scaler.scale.setScalar(SCALE*maat.schaal);kit=bake(doll);scaler.add(doll.root);return;}
     scaler.scale.setScalar(SCALE);
     const known=Object.fromEntries(Object.values(p.outfit||{}).filter(id=>p.items?.[id]).map(id=>[id,p.items[id]]));
-    if(DressingDoll.missing(p.outfit,known).length)throw Error('no 3D part');
     DressingKit.detail(DETAIL,()=>{doll=DressingDoll.create();doll.update({look:p.look,outfit:p.outfit},known);});kit=bake(doll);scaler.add(doll.root);
    }catch(e){console.warn('Eenvoudig poppetje',e);doll?.dispose();doll=kit=null;plan=simple();scaler.add(plan.root);}
   }

@@ -10,18 +10,12 @@ const TownActivities = (() => {
   const isDance=()=>['disco','balzaal'].includes(place);
   const is3D=()=>['disco','knuffel','balzaal','foto'].includes(place);
   function hide(){ActivityRoom3D.hide();active=false;cancelAnimationFrame(frame);state=null;window.removeEventListener('keydown',keyDown);window.removeEventListener('blur',autoPause);document.removeEventListener('visibilitychange',visibility);}
-  function doll(){
-    if(is3D())return;
-    const bg=place==='foto'?photoBg:place==='knuffel'?'park':place;
-    $('#activity-scene').style.backgroundImage=`url("assets/bg/${bg}.jpg")`;
-    $('#activity-model').innerHTML=Avatar.render(P.look,P.outfit,{bg:false});
-  }
   function render(){
-    $('#town-activities').innerHTML=`<header class="activity-header"><button class="btn ghost sm" id="activity-exit" type="button">← Dorp</button><div><p class="eyebrow">EVEN LEKKER BINNEN</p><h1 class="h">${names[place]}</h1></div></header><main class="activity-layout"><div class="activity-scene" id="activity-scene"><div class="activity-room-sign">${place==='disco'?'DE DANSVLOER IS VAN JOU':place==='balzaal'?'EEN FEEST VOOR HET HELE DORP':place==='knuffel'?'ALLE VRIENDJES ZIJN WELKOM':'LAAT JOUW STIJL ZIEN'}</div><div id="activity-model"></div><div id="activity-cue" class="activity-cue" hidden></div></div><section class="activity-panel card" id="activity-panel"></section></main>`;
+    $('#town-activities').innerHTML=`<header class="activity-header"><button class="btn ghost sm" id="activity-exit" type="button">← Dorp</button><div><p class="eyebrow">EVEN LEKKER BINNEN</p><h1 class="h">${names[place]}</h1></div></header><main class="activity-layout"><div class="activity-scene" id="activity-scene"><div class="activity-room-sign">${place==='disco'?'DE DANSVLOER IS VAN JOU':place==='balzaal'?'EEN FEEST VOOR HET HELE DORP':place==='knuffel'?'ALLE VRIENDJES ZIJN WELKOM':'LAAT JOUW STIJL ZIEN'}</div><div id="activity-cue" class="activity-cue" hidden></div></div><section class="activity-panel card" id="activity-panel"></section></main>`;
     const sound=document.createElement('button');sound.type='button';sound.className='btn ghost sm activity-sound';sound.id='activity-sound';
     const soundLabel=()=>{sound.textContent=Sound.isOn()?'🔊':'🔇';sound.setAttribute('aria-label',Sound.isOn()?'Geluid uit':'Geluid aan');};
     soundLabel();sound.onclick=()=>{Sound.toggle();soundLabel();};$('.activity-header').appendChild(sound);
-    $('#activity-exit').onclick=()=>cb.exit();doll();if(place==='knuffel')petPanel();else if(place==='foto')photoPanel();else danceLobby();
+    $('#activity-exit').onclick=()=>cb.exit();if(place==='knuffel')petPanel();else if(place==='foto')photoPanel();else danceLobby();
     $('#town-activities').classList.toggle('activity-3d',is3D());$('#town-activities').dataset.place=place;
     if(is3D()){
       $('#activity-scene').insertAdjacentHTML('beforeend','<p id="activity-walk-status" role="status">Tik op de vloer om te lopen of op een speelplek.</p>');
@@ -48,7 +42,7 @@ const TownActivities = (() => {
     let good=false;
     if(place==='disco')good=R.rhythmPress(state,pad);
     else{const result=R.memoryPress(state,pad);good=['ok','round','finish'].includes(result);if(result==='retry'){$('#activity-instruction').textContent='Bijna! Kijk nog een keer en probeer opnieuw.';$('#activity-replay').hidden=false;}if(result==='finish'){ActivityRoom3D.pose(pad);$('#activity-score').textContent=`Ronde 4 / 4 · ${state.sequence.length}/${state.sequence.length} passen`;finish();return;}}
-    if(good){if(isDance())ActivityRoom3D.pose(pad);Sound.play('pop');$('#activity-model').classList.remove('activity-hop');void $('#activity-model').offsetWidth;$('#activity-model').classList.add('activity-hop');}
+    if(good){if(isDance())ActivityRoom3D.pose(pad);Sound.play('pop');}
     updateGame();
   }
   function setPaused(value){if(!state||state.finished)return;if(isDance()&&!ActivityRoom3D.setPaused(value))return;paused=value;$('#activity-pause').textContent=paused?'▶ Verder dansen':'Ⅱ Pauze';$('#activity-cue').classList.toggle('paused',paused);if(paused){$('#activity-instruction').textContent='Even pauze. Tik op Verder dansen als je klaar bent.';$('#activity-cue').textContent='Ⅱ';}shownCue=-2;}
@@ -102,8 +96,8 @@ const TownActivities = (() => {
     const select=(id,list,current)=>`<select id="${id}">${list.map(it=>`<option value="${it.id}" ${current===it.id?'selected':''}>${esc(it.name)}</option>`).join('')}</select>`;
     $('#activity-panel').innerHTML=`<p class="eyebrow">KLEINE VRIENDJES, GROOT PLEZIER</p><h2>Wie gaat er mee?</h2><label class="activity-field">Huisdier${select('activity-pet',pets,P.outfit.pet)}</label><label class="activity-field">Knuffel${select('activity-plush',[{id:'',name:'Geen knuffel'},...plush],P.outfit.hand)}</label><p>Verzorg je huisdier. Na drie verschillende lieve dingen krijg je een cadeautje, één keer per huisdier.</p><div class="activity-care">${[['aaien','💗','Aaien'],['water','💧','Water geven'],['spelen','🎾','Samen spelen']].map(([id,icon,name])=>`<button class="btn ghost" data-care="${id}" type="button">${icon} ${name}</button>`).join('')}</div><p id="activity-pet-status" role="status">Je vriendje is blij dat je er bent!</p>`;
     $('#activity-pet').onchange=e=>{ActivityRoom3D.cancelCare();P.outfit.pet=e.target.value;care=[];cb.save();petPanel();};
-    $('#activity-plush').onchange=e=>{if(e.target.value)P.outfit.hand=e.target.value;else delete P.outfit.hand;cb.save();doll();};
-    document.querySelectorAll('[data-care]').forEach(b=>{b.disabled=!P.outfit.pet||care.includes(b.dataset.care);b.onclick=()=>ActivityRoom3D.visit(b.dataset.care);});cb.save();doll();
+    $('#activity-plush').onchange=e=>{if(e.target.value)P.outfit.hand=e.target.value;else delete P.outfit.hand;cb.save();};
+    document.querySelectorAll('[data-care]').forEach(b=>{b.disabled=!P.outfit.pet||care.includes(b.dataset.care);b.onclick=()=>ActivityRoom3D.visit(b.dataset.care);});cb.save();
   }
   function completeCare(id){
     if(!P.outfit.pet||care.includes(id))return;care.push(id);const b=document.querySelector('[data-care="'+id+'"]');if(b){b.disabled=true;b.textContent+=' ✓';}Sound.play('pop');
@@ -112,7 +106,7 @@ const TownActivities = (() => {
   }
   function photoPanel(){
     $('#activity-panel').innerHTML=`<p class="eyebrow">JOUW EIGEN FOTOSHOOT</p><h2>Kies je decor</h2><p>Neem je outfit, huisdier en knuffel mee op de foto. Je mag zoveel foto’s maken als je wilt.</p><div class="activity-photo-choices">${[['park','🌳','In het park'],['kamer','🛋️','In de studio'],['disco','🪩','Op de dansvloer'],['balzaal','💃','In de balzaal']].map(([id,icon,name])=>`<button type="button" class="btn ghost" data-photo-bg="${id}" aria-pressed="${photoBg===id}">${icon} ${name}</button>`).join('')}</div><button class="btn big" id="activity-photo" type="button">📸 Maak mijn foto</button><p class="small">Je kunt de foto daarna op je apparaat bewaren.</p>`;
-    document.querySelectorAll('[data-photo-bg]').forEach(b=>b.onclick=()=>{photoBg=b.dataset.photoBg;ActivityRoom3D.setDecor(photoBg);document.querySelectorAll('[data-photo-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b));doll();});
+    document.querySelectorAll('[data-photo-bg]').forEach(b=>b.onclick=()=>{photoBg=b.dataset.photoBg;ActivityRoom3D.setDecor(photoBg);document.querySelectorAll('[data-photo-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
     $('#activity-photo').onclick=()=>ActivityRoom3D.visit('photo');
     $('#activity-photo').insertAdjacentHTML('beforebegin','<div class="activity-photo-poses" aria-label="Fotohouding">'+[[-1,'🙂 Staan'],[3,'👋 Zwaaien'],[0,'🙇 Buigen']].map(([id,name])=>'<button class="btn ghost sm" type="button" data-photo-pose="'+id+'" aria-pressed="'+(id===-1)+'">'+name+'</button>').join('')+'</div>');
     document.querySelectorAll('[data-photo-pose]').forEach(b=>b.onclick=()=>{ActivityRoom3D.setPhotoPose(+b.dataset.photoPose);document.querySelectorAll('[data-photo-pose]').forEach(x=>x.setAttribute('aria-pressed',x===b));});

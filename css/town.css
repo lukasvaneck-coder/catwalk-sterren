@@ -15,8 +15,6 @@ body.in-world { overflow:hidden; }
 .town-building { position:absolute; pointer-events:none; }
 .town-route { overflow:visible; z-index:1; }
 .town-route polyline { fill:none; stroke:#9972b8; stroke-width:5; stroke-dasharray:2 15; stroke-linecap:round; opacity:.65; }
-.in-world .village-avatar { width:116px; height:142px; aspect-ratio:auto; }
-.in-world .avatar-name { font-size:12px; bottom:86%; }
 .in-world .village-door { min-height:40px; padding:7px 12px; font-size:13px; border-radius:13px; box-shadow:0 3px 0 #69533c22; background:#fff8e9ed; border:1px solid #e0ccaa; gap:7px; }
 .in-world .village-door > span:first-child { font-size:22px; }
 .in-world .village-door small { display:block; font-size:10px; color:#887862; }
@@ -94,4 +92,3 @@ body.in-world { overflow:hidden; }
   .in-world .world-controls { gap:5px; }.in-world .walk-key { width:42px; height:42px; }
   .in-world .village-status { bottom:86px; }.town-map-layout{grid-template-columns:1fr 1fr;}
 }
-@media(prefers-reduced-motion:reduce){.in-world .village-avatar.walking .avatar-turn canvas{animation:none;}}

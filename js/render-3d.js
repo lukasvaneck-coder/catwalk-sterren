@@ -48,11 +48,17 @@ const Render3D=(()=>{
   r.setRenderTarget(null);r.setPixelRatio(1);r.setSize(1,1,false);vrij[r.userData.alpha].push(r);
  }
  // Als 3D echt niet wil starten: een uitleg met een knop in plaats van een leeg scherm.
- function melding(host){
+ function melding(host,opnieuw=()=>location.reload()){
   const d=document.createElement('div'),p=document.createElement('p'),b=document.createElement('button');
   d.className='geen-3d';d.setAttribute('role','alert');p.textContent='Het 3D-beeld kan nu niet starten.';
-  b.type='button';b.className='btn';b.textContent='Opnieuw proberen';b.onclick=()=>location.reload();d.append(p,b);host.replaceChildren(d);
+  b.type='button';b.className='btn';b.textContent='Opnieuw proberen';b.onclick=opnieuw;d.append(p,b);host.replaceChildren(d);
  }
- return {open,sluit,melding,bijVerlies:f=>{opVerlies=f;},
+ // Hetzelfde nieuws in een klein kader naast de knoppen, zodat je ontwerp of outfit gewoon blijft staan.
+ function bericht(el,{failed,lost}){
+  const soort=failed?'failed':lost?'lost':'';el.hidden=!soort;if(el.dataset.soort===soort)return;el.dataset.soort=soort;
+  el.textContent=failed?'Het 3D-beeld kan nu niet starten.':lost?'Je poppetje komt zo terug…':'';
+  if(failed){const b=document.createElement('button');b.type='button';b.dataset.do='again';b.textContent='Opnieuw proberen';el.append(b);}
+ }
+ return {open,sluit,melding,bericht,bijVerlies:f=>{opVerlies=f;},
   debug:()=>({gemaakt,vrij:vrij.false.length+vrij.true.length,gebruikt:gebruikt.size,geheugen:[...gebruikt.keys(),...vrij.false,...vrij.true].map(r=>({alpha:r.userData.alpha,...r.info.memory})),renderers:[...gebruikt.keys()]})};
 })();

@@ -66,7 +66,7 @@ body[data-screen="screen-designer"] #app{max-width:none;padding:0;height:100dvh}
 #designer .design-layout{display:contents}
 #designer .design-preview{position:absolute;inset:0;width:100%;height:100%;display:block;padding:0;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 40%,#fff7ea 0%,#efdfd8 70%);box-shadow:none}
 #designer .design-preview::before{inset:8% 10% 8%;width:auto;height:auto;border:2px solid #ffffff88;border-radius:48% 48% 18px 18px;background:#fff9ef55}
-#designer .design-preview::after,#designer .design-preview-label,#designer #design-fabric,#designer .design-preview>p,#designer #design-preview-name{display:none}
+#designer .design-preview::after,#designer .design-preview-label,#designer .design-preview>p,#designer #design-preview-name{display:none}
 #designer #design-model{position:absolute;inset:0;width:100%;height:100%;max-height:none}
 #designer .design-header{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:20}
 #designer .design-header>div,#designer .design-free{display:none}
