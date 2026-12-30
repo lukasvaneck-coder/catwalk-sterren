@@ -10,8 +10,6 @@ body[data-screen="screen-town-activities"] #app { height:100dvh; min-height:0; p
 .activity-scene { position:relative; min-height:0; background-size:cover; background-position:center bottom; overflow:hidden; border-radius:25px; border:1px solid var(--line); box-shadow:var(--shadow); }
 .activity-scene::after { content:''; position:absolute; inset:0; box-shadow:inset 0 0 100px #3f204822; pointer-events:none; }
 .activity-room-sign { position:absolute; top:18px; left:50%; transform:translateX(-50%); font-weight:bold; font-size:10px; letter-spacing:2px; white-space:nowrap; background:#fffaf0ec; color:#725977; padding:10px 15px; border-radius:30px; z-index:2; }
-#activity-model { height:89%; width:90%; position:absolute; bottom:0; left:5%; transform-origin:center bottom; }
-#activity-model canvas { width:100%; height:100%; object-fit:contain; }
 .activity-panel { overflow-y:auto; padding:24px; overscroll-behavior:contain; min-height:0; }
 .activity-panel h2 { font-size:22px; line-height:1.25; }
 .activity-panel p { font-size:14px; line-height:1.6; }
@@ -34,7 +32,6 @@ body[data-screen="screen-town-activities"] #app { height:100dvh; min-height:0; p
 .activity-field select { width:100%; font:inherit; font-size:16px; padding:12px; border:1px solid var(--line); border-radius:13px; background:var(--surface2); color:var(--ink); }
 .activity-care,.activity-photo-choices { display:flex; flex-direction:column; gap:10px; margin:16px 0; }
 .activity-photo-choices [aria-pressed="true"] { background:var(--lilac); border-color:var(--primary); }
-.activity-hop { animation:town-dance .32s ease-in-out; }
 @keyframes town-dance { 40% { transform:translateY(-14px) rotate(-4deg); } 80% { transform:rotate(3deg); } }
 @media(max-width:760px){
   body[data-screen="screen-town-activities"] #app { padding:max(6px,env(safe-area-inset-top)) 8px max(6px,env(safe-area-inset-bottom)); }
@@ -43,7 +40,6 @@ body[data-screen="screen-town-activities"] #app { height:100dvh; min-height:0; p
   .activity-panel { padding:14px; border-radius:17px; }.activity-panel h2 { font-size:18px; margin:8px 0; }.activity-panel p { font-size:12px; margin:8px 0; }
   .activity-panel .btn.big { font-size:16px; padding:12px 20px; }
   .activity-room-sign { top:8px; padding:6px 10px; font-size:8px; letter-spacing:1px; }
-  #activity-model { height:95%; width:66%; left:2%; }
   .activity-cue { top:52px; left:auto; right:18px; transform:scale(var(--beat-scale,1)); width:82px; height:82px; font-size:31px; border-width:5px; }
   .activity-cue small { font-size:9px; }.activity-pads { grid-template-columns:repeat(4,1fr); gap:7px; margin:10px 0; }
   .activity-pad { padding:10px 2px; min-height:70px; font-size:28px; border-radius:14px; }.activity-pad small { font-size:9px; }
@@ -51,12 +47,12 @@ body[data-screen="screen-town-activities"] #app { height:100dvh; min-height:0; p
   .activity-care { gap:8px; }.activity-care .btn { padding:10px; }.activity-photo-choices { display:grid; grid-template-columns:1fr 1fr; }.activity-photo-choices .btn { font-size:12px; padding:11px; }
 }
 @media(max-height:470px) and (orientation:landscape){.activity-layout{grid-template-columns:1fr 1.2fr;grid-template-rows:minmax(0,1fr)}.activity-header .eyebrow{display:none}.activity-panel{padding:12px}.activity-pads{grid-template-columns:repeat(4,1fr);gap:6px}.activity-pad{min-height:66px;padding:8px 2px;font-size:28px}}
-@media(prefers-reduced-motion:reduce){.activity-hop{animation:none}.activity-cue{--beat-scale:1!important} }
+@media(prefers-reduced-motion:reduce){.activity-cue{--beat-scale:1!important} }
 
 /* The playable 3D view remains visible beside the compact touch controls. */
 .activity-3d .activity-scene { touch-action:none; background-image:none!important; }
 .activity-3d .activity-scene > canvas { display:block; width:100%; height:100%; }
-.activity-3d #activity-model,.activity-3d .activity-room-sign { display:none; }
+.activity-3d .activity-room-sign { display:none; }
 #activity-walk-status { position:absolute; bottom:6px; left:10px; right:10px; margin:0; text-align:center; font-size:12px; background:#fff8e8ed; border-radius:14px; padding:7px; pointer-events:none; }
 .activity-3d .activity-cue { top:10px; left:auto; right:12px; transform:scale(var(--beat-scale,1)); width:72px; height:72px; font-size:27px; border-width:4px; pointer-events:none; }
 .activity-3d .activity-cue small {font-size:9px;}

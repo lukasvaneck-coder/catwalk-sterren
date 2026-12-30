@@ -20,8 +20,8 @@ async page=>{
    // Omkleden laat niets achter.
    const mem=[];for(let i=0;i<12;i++){d.update({look,outfit:{...base,top:i%2?'top_tshirt_rood':'top_tshirt_blauw',hat:ITEMS.filter(q=>q.cat==='hat')[i].id}},o,{now:now+=16});R.render(S,C);mem.push(R.info.memory.geometries+R.info.memory.textures);}ok(Math.max(...mem.slice(6))<=Math.max(...mem.slice(0,6))+1,'Geheugen loopt op '+mem);
    d.dispose();R.render(S,C);const rest=R.info.memory.geometries;ok(rest===0,'Niet opgeruimd '+rest);
-   // Zonder 3D-model verschijnt het simpele poppetje.
-   const f=Avatar3D.create(),odd={id:'test_raar',cat:'hat',shape:'bestaat_niet',c:['#fff']};f.update({look,outfit:{...base,hat:odd.id},items:{[odd.id]:odd}},o,{now});ok(f.debug().simple&&f.debug().ready,'Terugval ontbreekt');f.dispose();R.dispose();R.forceContextLoss();
+   // Een onbekend kledingstuk wordt niet gedragen, maar het mooie poppetje blijft. Lukt het bouwen echt niet, dan komt het simpele poppetje.
+   const f=Avatar3D.create(),odd={id:'test_raar',cat:'hat',shape:'bestaat_niet',c:['#fff']};f.update({look,outfit:{...base,hat:odd.id},items:{[odd.id]:odd}},o,{now});ok(!f.debug().simple&&f.debug().ready,'Onbekend kledingstuk geeft het simpele poppetje');f.dispose();const maak=DressingDoll.create,g=Avatar3D.create();DressingDoll.create=()=>{throw Error('test');};g.update({look,outfit:base},o,{now});DressingDoll.create=maak;ok(g.debug().simple&&g.debug().ready,'Terugval ontbreekt');g.dispose();R.dispose();R.forceContextLoss();
    return {vormen:shapes.size,driehoeken:most,tekenopdrachten:calls,zool:+worst.toFixed(3),geheugen:mem.slice(-2)};
   });
   // Tempo op een vier keer vertraagde telefoon, met de buren in beeld.

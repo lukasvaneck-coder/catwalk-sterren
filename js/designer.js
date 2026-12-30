@@ -64,17 +64,11 @@ const Designer = (() => {
     // Oorbellen zitten verstopt onder een knuffelkap.
     if (it.cat === 'ears' && outfit.hat && D.typeOf(profile.customDesigns.find(d => d.id === outfit.hat))?.knit) delete outfit.hat;
     FashionPreview.mount($('#design-model'),{look:profile.look,outfit},{items:{[it.id]:it},beside:it.bag?besideBag:null,focus:it.cat,close:!!(it.knit||it.bril)});
-    if (it.bag) {
-      let canvas = $('#design-fabric canvas.bag-big');
-      if (!canvas) { canvas = document.createElement('canvas'); canvas.className = 'bag-big'; canvas.width = canvas.height = 720; $('#design-fabric').replaceChildren(canvas); }
-      BagArt.icon(canvas, it);
-    } else $('#design-fabric').innerHTML = Avatar.thumb(it, profile.look);
     $('#design-preview-name').textContent = draft.name;
   }
   // Links het poppetje, rechts de tas van dichtbij: allebei boven of naast het gereedschap.
   function besideBag(box) {
-    const w = box.right - box.left, h = box.bottom - box.top, size = Math.max(90, Math.min(w * .6, h * .92, 440)), group = Math.min(w, size + h * .55), start = box.left + (w - group) / 2, el = $('#design-fabric');
-    Object.assign(el.style, { left: `${start + group - size}px`, top: `${box.top + (h - size) / 2}px`, width: `${size}px`, height: `${size}px` });
+    const w = box.right - box.left, h = box.bottom - box.top, size = Math.max(90, Math.min(w * .6, h * .92, 440)), group = Math.min(w, size + h * .55), start = box.left + (w - group) / 2;
     return { ...box, left: start, right: start + group - size - 6, bag: { left: start + group - size, top: box.top + (h - size) / 2, size } };
   }
   function setShape(shape) {
@@ -162,7 +156,7 @@ const Designer = (() => {
       <div class="design-layout">
         <aside class="design-preview card" aria-label="Voorbeeld van jouw ontwerp">
           <span class="design-preview-label">${editingId ? 'ONTWERP AANPASSEN' : 'IN HET NAAIATELIER'}</span>
-          <div id="design-model"></div><div id="design-fabric" aria-label="Kledingstuk van dichtbij"></div>
+          <div id="design-model"></div>
           <b id="design-preview-name"></b><p>Jouw idee. Jouw stijl. ✨</p>
         </aside>
         <div class="design-workspace" id="design-workspace">

@@ -53,19 +53,19 @@ Het ontwerpscherm heeft een schermvullende 3D-paspop. Onderaan open je één ger
 
 Een **Jas** draag je over je andere kleding. Er zijn dertien modellen: dikke winterjas, parka, wollen mantel, houtje-touwtjejas, teddyjas, regenjas, trenchcoat, spijkerjas, motorjas, bomberjack, zomerjasje, strandjas en koninklijke mantel. Elk model kan kort, middellang of lang zijn, en open of dicht. In de kast staan ze bij **Jassen**. Een **Jurk** kan kort zijn, op de knie, over de knie of extra lang tot de enkels. De **Strakke jurk** volgt het lijf en heeft drie eigen lengtes: net boven de knie, net over de knie en heel lang; het riempje en het randje krijgen de tweede kleur. Ontwerp je iets dat onder een jas zit, dan gaat de jas in het atelier even uit. Kies je een ander soort kleding, dan begin je altijd een nieuw ontwerp.
 
-Winterjassen tellen als warme kleding bij de weeropdrachten, een regenjas bij regen. De modellen en lengtes staan in `js/clothing-designs.js` (`COATS`, `COAT_LENGTHS`, `DRESS_LENGTHS`, `FITTED_LENGTHS`), de 2D-tekening in `js/avatar.js` en het 3D-model in `js/dressing-coat.js`. `tools/test-jassen-jurken.js` controleert alle varianten in 2D, of er een 3D-model is, en ontwerpen, bewaren, samen dragen en herladen.
+Winterjassen tellen als warme kleding bij de weeropdrachten, een regenjas bij regen. De modellen en lengtes staan in `js/clothing-designs.js` (`COATS`, `COAT_LENGTHS`, `DRESS_LENGTHS`, `FITTED_LENGTHS`), het kleine kastplaatje in `js/avatar.js` en het 3D-model in `js/dressing-coat.js`. `tools/test-jassen-jurken.js` controleert of elke variant een eigen 3D-vorm heeft, en ontwerpen, bewaren, samen dragen en herladen.
 
 ### Mutsen en sjaals breien
 
 Kies in het atelier bij **Kleding** voor **Muts** of **Sjaal**. Er zijn acht mutsen (ronde muts, slobbermuts, vissersmuts, oorflapmuts, bontmuts, puntmuts, knuffelkap en gehaakt hoedje) en acht sjaals (omslagsjaal, losse sjaal, lussjaal, colsjaal, omslagdoek, zomersjaaltje, pluiskraag en vossensjaal). Je kiest het breisel, wat er bovenop zit, een versiering, de lengte, de uiteinden, drie kleuren en een ingebreid patroon. Kies je een ander model, dan blijft staan wat je zelf koos. Onder de **knuffelkap** past al je haar: alleen je pony is te zien, en een sjaal ligt over de kap heen.
 
-Alle mutsen behalve het gehaakte hoedje tellen als warme muts bij sneeuw; het gehaakte hoedje telt als zonnehoed. De modellen en keuzes staan in `js/clothing-designs.js` (`KNITS`, `KNIT_PARTS`), de 2D-tekening in `js/knit-art.js` en het 3D-model in `js/dressing-knit.js`. Lopende poppetjes krijgen een lichtere versie met minder steken. `tools/test-mutsen-sjaals.js` controleert alle modellen en keuzes, het haar onder de kap, en ontwerpen, bewaren, dragen en herladen.
+Alle mutsen behalve het gehaakte hoedje tellen als warme muts bij sneeuw; het gehaakte hoedje telt als zonnehoed. De modellen en keuzes staan in `js/clothing-designs.js` (`KNITS`, `KNIT_PARTS`), het kleine kastplaatje in `js/knit-art.js` en het 3D-model in `js/dressing-knit.js`. Lopende poppetjes krijgen een lichtere versie met minder steken. `tools/test-mutsen-sjaals.js` controleert alle modellen en keuzes, het haar onder de kap, en ontwerpen, bewaren, dragen en herladen.
 
 ### Eigen (zonne)brillen maken
 
 Kies in het atelier bij **Kleding** voor **Bril**. Er zijn twaalf vormen (rond, stoer, ovaal, kattenogen, piloot, zeshoek, sport, hart, ster, bloem, wolk en vlinder). In **Bouw je bril** kies je het glas (doorzichtig, gekleurd, donker, verlopend, spiegel of regenboog), een print op het glas, het montuur, de maat en een versiering zoals steentjes, strikjes of kattenoren. Bij **Kleur** kies je vier kleuren (montuur, print, glas en versiering) en een print op het montuur; panter en zebra zijn er alleen voor brillen. In de kledingkast staat je bril bij **Sieraden**.
 
-De keuzes staan in `js/clothing-designs.js` (`GLASSES`, `GLASSES_PARTS`), de vormen, het glas en de 2D-tekening in `js/glasses-art.js` en het 3D-model, dat dezelfde lijnen gebruikt, in `js/dressing-glasses.js`. Controleer met `tools/test-brillen-modellen.js` (alle vormen, keuzes en prints) en `tools/test-brillen.js` (ontwerpen, bewaren, dragen, herladen en de kast).
+De keuzes staan in `js/clothing-designs.js` (`GLASSES`, `GLASSES_PARTS`), de vormen, het glas en het kleine kastplaatje in `js/glasses-art.js` en het 3D-model, dat dezelfde lijnen gebruikt, in `js/dressing-glasses.js`. Controleer met `tools/test-brillen-modellen.js` (alle vormen, keuzes en prints) en `tools/test-brillen.js` (ontwerpen, bewaren, dragen, herladen en de kast).
 
 ### Skikleding ontwerpen
 
@@ -81,7 +81,7 @@ Kies in het atelier bij **Kleding** voor **Tas**. Het paneel **Bouw je tas** too
 - Voorvakken, sluitingen, randjes, stoffen, hangers, iets dat uit de tas kijkt en een eigen letter. **🎲 Verras me** maakt een willekeurige tas.
 - Vier kleuren (tas, patroon, vakjes en hengsel), alle patronen en maximaal vijf stickers.
 
-De tas staat groot naast je poppetje en loopt na het opslaan mee in het 3D-dorp en de paskamer. `js/bag-art.js` tekent de tas in 2D en levert dezelfde tekening als stof voor het 3D-model in `js/bag-model.js`. Controleer met `tools/test-eigen-tassen.js` (ontwerpen op vijf schermformaten) en `tools/test-eigen-tassen-3d.js` (zestig varianten in 3D).
+De tas staat groot naast je poppetje en loopt na het opslaan mee in het 3D-dorp en de paskamer. `js/bag-art.js` tekent het kleine kastplaatje en levert dezelfde tekening als stof voor het 3D-model in `js/bag-model.js`. Controleer met `tools/test-eigen-tassen.js` (ontwerpen op vijf schermformaten) en `tools/test-eigen-tassen-3d.js` (zestig varianten in 3D).
 
 De ontwerpregels staan in `js/clothing-designs.js`, het atelier in `js/designer.js` en `css/designer.css`. Controleer regels en migratie met `node tools/test-designs.js`. Met een lokale server: `playwright-cli -s=atelier open http://127.0.0.1:4173 --browser=chrome`, daarna `playwright-cli -s=atelier run-code --filename=tools/test-designer-browser.js`. Deze test gebruikt een afzonderlijke browsercontext. `tools/preview-designs.html` toont alle nieuwe vriendjes en kledingvormen voor visuele controle; `tools/preview-accessories.html` toont de hoofdjes, oorbellen en hakjes op verschillende kapsels.
 
@@ -202,7 +202,7 @@ Open **🛝 Binnenspeeltuin** in het dorp. Er zijn vier spelletjes in een speelh
 
 Besturing: tik op Spring of op het speelveld. Stuur de trampoline met de schermknoppen, veeg of tik door het klimrek en veeg de bal omhoog in de ballenbak. De pauzeknop pauzeert; bij tab- of vensterwissel pauzeert het spel vanzelf. Sterren geven XP, munten en sterren via de bestaande levelcurve (`speeltuin_springbaan`, `speeltuin_trampoline`, `speeltuin_klimrek` en `speeltuin_ballenbak`); het record (meeste gevangen sterren, bij de glijbaan de glijsterren, bij de ballenbak de punten) wordt per speler bewaard. Bij de springbaan telt een record alleen als je de finish haalt.
 
-`js/speeltuin-rules.js` bevat de regels en simulatie, `js/speeltuin.js` de schermen, bediening en canvas. Het klimrek en de ballenbak hebben eigen regels in `js/klimrek-rules.js` en `js/ballenbak-rules.js`; `js/speeltuin-extra.js` tekent ze en regelt hun bediening. Papa, mama en de jongetjes zijn gewone poppetjes uit het spel. Optionele plaatjes (`klimrek.png`, `doelbak.png`, `ballenbak.jpg` in `assets/speeltuin/`) worden pas gebruikt als hun naam in `ASSETS` bovenin `speeltuin-extra.js` staat; tot die tijd tekent het spel alles zelf. `node tools/test-speeltuin.js` controleert sprongen, hartjes, timing, doolhoven (altijd bereikbaar, ook na het veranderen), de woordpuzzel, de glijbaan, de ballenregen en de sterrengrenzen met bots (een perfecte speler, een kind met slordige timing, alleen sturen en alleen rammelen: rammelen of alleen sturen levert hooguit één ster op). `tools/test-speeltuin-browser.js` speelt alle vier spelletjes echt uit in de browser en controleert beloning, opslag, de telefoonindeling, aanraken en pauze:
+`js/speeltuin-rules.js` bevat de regels en simulatie, `js/speeltuin.js` de schermen en bediening. Het klimrek en de ballenbak hebben eigen regels in `js/klimrek-rules.js` en `js/ballenbak-rules.js`; `js/speeltuin-extra.js` regelt hun teksten, toetsen en uitslag. Alle speelvelden en poppetjes tekent `js/speeltuin-3d.js`. De plaatjes in `assets/speeltuin/` staan alleen nog in de lobby. `node tools/test-speeltuin.js` controleert sprongen, hartjes, timing, doolhoven (altijd bereikbaar, ook na het veranderen), de woordpuzzel, de glijbaan, de ballenregen en de sterrengrenzen met bots (een perfecte speler, een kind met slordige timing, alleen sturen en alleen rammelen: rammelen of alleen sturen levert hooguit één ster op). `tools/test-speeltuin-browser.js` speelt alle vier spelletjes echt uit in de browser en controleert beloning, opslag, de telefoonindeling, aanraken en pauze:
 
 ```powershell
 playwright-cli -s=speeltuin open http://127.0.0.1:4173 --browser=chrome
@@ -236,7 +236,7 @@ Controle: `node tools/test-learning.js` (weercriteria, haalbaarheid per level, b
 
 ## Illustraties van het spel
 
-Het poppetje, het dorp en de decors komen uit de illustraties van *Sterreneiland* (`styling inspo.zip`). Het poppetje is een 3D-achtige pop die uit losse lagen wordt opgebouwd: elke laag is een grijze uitsnede uit `assets/doll.png` die in het spel met een kleur wordt vermenigvuldigd. Zo krijgen huid, ogen, haar en elk kledingstuk hun eigen kleur, met de schaduwen van de illustratie erin. Hoedjes, brillen, sieraden, tassen, spulletjes, vleugels en huisdieren zijn emoji (in de gekozen kleur) of kleine getekende vormpjes, geplaatst op de ogen-, mond- en handposities uit het manifest.
+Het poppetje, het dorp en de decors komen uit de illustraties van *Sterreneiland* (`styling inspo.zip`). Spelers zien het poppetje overal in 3D (`js/dressing-doll.js`). De kleine kledingplaatjes in kast en winkel komen nog uit grijze uitsneden van `assets/doll.png` die met een kleur worden vermenigvuldigd. Hoedjes, brillen, sieraden, tassen, spulletjes, vleugels en huisdieren zijn emoji (in de gekozen kleur) of kleine getekende vormpjes, in dezelfde kleine plaatjes.
 
 De decors zijn uitsneden uit de wereldillustraties (`assets/bg/`), soms met een sfeerlaag (nacht, regen, slingers), of worden in dezelfde zachte stijl getekend (`js/bg.js`). Het grotere dorp heeft een eigen SVG-illustratie met winkelpanden, bomen, paden, parkjes en een vijver. De illustratie en het loopraster gebruiken dezelfde gebouwcoördinaten; de oude kaart in `assets/village.jpg` blijft als oorspronkelijke referentie aanwezig.
 
@@ -275,6 +275,7 @@ De daaropvolgende mobiele indeling staat beschreven in `test-results/mobile-ui/r
 | `js/world-doll.js` | De paskamerpop als lichte, lopende figuur voor dorp, kamers, huizen, speeltuin, races en jury (`Avatar3D.create`). Test: `tools/test-wereld-poppen.js` |
 | `js/avatar-3d.js` | Eenvoudig 3D-personage; alleen nog reserve (`Avatar3D.simple`) als een kledingstuk geen 3D-model heeft |
 | `js/render-3d.js` | Leent 3D-beelden (WebGL) uit aan dorp, huizen en kamers. Maak nooit zelf een `WebGLRenderer`: een iPhone staat er maar een beperkt aantal toe en laat daarna een wit scherm zien. Test: `tools/test-render-3d.js` |
+| `js/star-photo.js` | Stilstaande plaatjes van het 3D-poppetje: spelerskaarten, gezichtjes, kapsels en make-up |
 | `js/bg.js` | De decors (settings) |
 | `js/world.js` | Het dorp: lopen, deuren, bewoners, kaart en dorpsboek |
 | `js/town-rules.js`, `js/village-art.js` | Dorpskaart, botsingen, routes, opdrachten, dansregels en illustraties |
@@ -292,7 +293,7 @@ De uitgebreide collectie bevat 6 extra haarkleuren, 72 kledingstukken in 12 comb
 
 1. Voeg in `js/data.js` een regel toe bij de juiste categorie met `id`, `shape`, `name`, kleuren `c`, `tags`, `glam`, `hue` en `lvl`.
 2. Kleding: kies een bestaande `shape` (bijv. `tshirt`, `sweater`, `hoodie`, `pants`, `skirt`, `tutu`, `aline`, `ballgown`, `sneaker`, `boot`). Elke shape is in `js/avatar.js` gekoppeld aan een of meer sprite-lagen (`TOP_RECIPES`, `BOTTOM_KEY`, `DRESS_RECIPES`, `SHOE_KEY`). Patronen (`stripes`, `dots`, `hearts`, `stars`, `checks`, `scales`, `flowers`, `glitter`, `rainbow`) worden over de stof gelegd.
-3. Accessoires: bestaat de `shape` nog niet? Voeg dan een tekenfunctie toe in `js/avatar.js` bij `HATS`, `GLASSES`, `NECKS`, `BAGS`, `HAND`, `BACK`, `PETS` of `MAKEUP`. Een emoji plaatsen kan met `E('🎩', x, y, grootte, { tint: 0 })`.
+3. Accessoires: bestaat de `shape` nog niet? Voeg dan een 3D-vorm toe (zie *3D-paskamer*) en een tekenfunctie voor het kastplaatje in `js/avatar.js` bij `HATS`, `GLASSES`, `NECKS`, `BAGS`, `HAND`, `BACK`, `PETS` of `MAKEUP`. Een emoji plaatsen kan met `E('🎩', x, y, grootte, { tint: 0 })`.
 4. Herlaad de pagina. Klaar.
 
 ## Assets opnieuw bouwen
@@ -373,7 +374,7 @@ De gezichtskenmerken staan iets lager op het hoofd, inclusief neus, make-up en b
 Het aankleden in het modehuis gebruikt nu een schermvullende 3D-paspop met een inklapbare kledingkast. De camera houdt het hele poppetje zichtbaar boven het paneel of ernaast in liggende stand. Alle kleding- en accessoirecategorieën blijven beschikbaar; foto, verrassen en uitkleden staan in het menu. Opdracht en jury blijven bereikbaar onderin. `tools/test-wardrobe-fullscreen.js` controleert vier schermformaten, haarlijnopslag, ponyvoorbeelden, kleding/accessoires en menu's.
 
 ### Blote schouders en heupaccessoires ontwerpen
-In het naaiatelier hebben **Top** en **Jurk** elk drie extra vormen: linkerschouder bloot, rechterschouder bloot en beide schouders bloot. Links/rechts is vanuit het poppetje gezien. De 3D-kleding heeft een aangepaste halslijn en alleen een mouw op de bedekte schouder; de 2D-miniaturen en foto's gebruiken dezelfde silhouetten.
+In het naaiatelier hebben **Top** en **Jurk** elk drie extra vormen: linkerschouder bloot, rechterschouder bloot en beide schouders bloot. Links/rechts is vanuit het poppetje gezien. De 3D-kleding heeft een aangepaste halslijn en alleen een mouw op de bedekte schouder; de kastplaatjes gebruiken dezelfde silhouetten.
 
 **Rond je heupen** bevat een heupriem, heuptasje en opgerolde hondenlijn aan de riem. Beide kleuren en stofpatronen zijn aanpasbaar; deze kleine accessoires hebben geen stickers. Ze gebruiken een eigen outfitplek, zodat ze kleding en handaccessoires niet vervangen, en staan in de kledingkast onder **Heupen**. De hondenlijn is een opgerold accessoire, geen nieuwe hond-uitlaatactiviteit.
 
@@ -381,28 +382,28 @@ Controles: `tools/test-shoulder-waist-designs.js` bewaart en herlaadt alle negen
 
 ### 3D-paskamer in het Modehuis
 
-De kledingkast in het Modehuis opent een verlichte 3D-paskamer. Je ster staat voor een spiegel met het decor van de opdracht en draagt je echte outfit, eigen ontwerpen, stickers en kapsel. Sleep over de ster of gebruik **Draai rond**, **Poseer** en het vergrootglas. Met **2D / 3D** wissel je direct naar de oorspronkelijke tekening; outfit, opdracht en voortgang blijven gelijk. De foto volgt de weergave die je op dat moment ziet.
+De kledingkast in het Modehuis opent een verlichte 3D-paskamer. Je ster staat voor een spiegel met het decor van de opdracht en draagt je echte outfit, eigen ontwerpen, stickers en kapsel. Sleep over de ster of gebruik **Draai rond**, **Poseer** en het vergrootglas. De foto toont dezelfde ster.
 
-`js/dressing-room.js` beheert kamer, bediening, wisselen en opruimen; `js/dressing-doll.js` maakt lichaam, gezicht, haar en kleding; `js/dressing-props.js` de hoeden, tassen, sieraden, handspullen, rugspullen en huisdieren; `js/dressing-kit.js` de gedeelde vormen en stoffen. De opmaak staat in `css/dressing-room.css`. Werkt 3D niet, of heeft een kledingstuk nog geen 3D-vorm, dan toont de paskamer de volledige outfit in 2D met een melding. Voeg voor een nieuwe `shape` in `data.js` of `clothing-designs.js` ook een 3D-vorm toe; `tools/test-paskamer-3d.js` meldt welke ontbreekt en controleert ook schermformaten, draaien, houdingen, verkleden, profielen, foto, jury en herstel.
+`js/dressing-room.js` beheert kamer, bediening en opruimen; `js/dressing-doll.js` maakt lichaam, gezicht, haar en kleding; `js/dressing-props.js` de hoeden, tassen, sieraden, handspullen, rugspullen en huisdieren; `js/dressing-kit.js` de gedeelde vormen en stoffen. De opmaak staat in `css/dressing-room.css`. Een kledingstuk zonder 3D-vorm wordt niet gedragen. Voeg voor een nieuwe `shape` in `data.js` of `clothing-designs.js` ook een 3D-vorm toe; `tools/test-paskamer-3d.js` meldt welke ontbreekt en controleert ook schermformaten, draaien, houdingen, verkleden, profielen, foto, jury en herstel.
 
 ### Ontwerpen op het 3D-poppetje
-Het naaiatelier, de salon, het kapsel- en gezichtsontwerp en **Maak je model** voor een nieuwe speler tonen je ster in 3D, met dezelfde pop als in de paskamer. Kleuren, patronen, stickers en kapsels zijn meteen op de pop te zien. Veeg om te draaien of gebruik de knoppen voor een rondje en inzoomen op het onderdeel dat je maakt. Bij een tas staat er ook een grote losse 3D-tas naast; draag je die op je rug, dan draait je ster zich om. Met **2D / 3D** wissel je naar de oorspronkelijke tekening. Werkt 3D niet, of heeft een kledingstuk nog geen 3D-vorm, dan verschijnt die tekening vanzelf met een melding.
+Het naaiatelier, de salon, het kapsel- en gezichtsontwerp en **Maak je model** voor een nieuwe speler tonen je ster in 3D, met dezelfde pop als in de paskamer. Kleuren, patronen, stickers en kapsels zijn meteen op de pop te zien. Veeg om te draaien of gebruik de knoppen voor een rondje en inzoomen op het onderdeel dat je maakt. Bij een tas staat er ook een grote losse 3D-tas naast; draag je die op je rug, dan draait je ster zich om.
 
-`js/design-doll.js` tekent de 3D-weergave en geeft het 3D-geheugen vrij als je het scherm verlaat; `js/design-mirror.js` kiest tussen 3D en 2D. `tools/test-ontwerp-3d.js` controleert vijf schermformaten, kleuren, draaien, zoomen, tassen, salon, nieuwe speler, geheugen en terugval.
+`js/design-doll.js` tekent de 3D-weergave en geeft het 3D-geheugen vrij als je het scherm verlaat; `js/design-mirror.js` bepaalt waar de ster staat en welk onbewaard ontwerp ze draagt. `tools/test-ontwerp-3d.js` controleert vijf schermformaten, kleuren, draaien, zoomen, tassen, salon, nieuwe speler, geheugen en een weggevallen 3D-beeld.
 
-### De 2D-weergave bij het ontwerpen
-De 2D-weergave gebruikt de oorspronkelijke illustraties van `Avatar`. De schermvullende mobiele spiegel en inklapbare bediening blijven behouden. Het kapselvoorbeeld toont hoofd en bovenlijf; de kledingvoorbeelden tonen de volledige outfit en passen zich aan open panelen aan.
+### Stilstaande plaatjes van de ster
+Spelerskaarten, het gezichtje bovenin, de kapsels en make-up in de kast, **Mijn kapsels** en de gezichten in het eigen huis zijn foto's van dezelfde 3D-ster. `js/star-photo.js` maakt ze één voor één met één geleend 3D-beeld en bewaart ze. Gebruik `SterFoto.html(profiel, { stand: 'heel' | 'hoofd' | 'haar' })` als je ergens een poppetje wilt laten zien; maak er geen aparte tekening voor.
 
-`DesignMirror` tekent de 2D-voorbeelden rechtstreeks uit dezelfde `look`, `outfit` en ontwerpgegevens die `Avatar3D` in de wereld gebruikt. Er is geen dubbele collectie of nieuwe opslagindeling. Haarstukken, gezichtskeuzes, kleuren, kledingvormen, patronen, stickers en heupaccessoires behouden hun gegevens. De wereld gebruikt de bijbehorende 3D-vormen en gedeelde stofschildering; dit is een gestileerde vertaling, geen identieke platte afbeelding op een 3D-model. De ontwerpers hebben daarom geen veegrotatie meer; lopen, draaien en de catwalk in de 3D-wereld blijven behouden.
+**Als het 3D-beeld wegvalt.** Een iPhone kan een 3D-beeld weggooien. Paskamer, atelier en salon tonen dan kort *Je poppetje komt zo terug…* en starten het beeld zelf opnieuw, met hetzelfde ontwerp. Lukt 3D echt niet, dan staat er *Het 3D-beeld kan nu niet starten* met de knop **Opnieuw proberen**; kiezen en bewaren werken gewoon door. Er is geen platte tekening meer als vangnet, dus op een apparaat zonder 3D is het poppetje niet te zien.
 
-`tools/test-2d-design-world.js` controleert drie mobiele schermformaten, vrij zicht bij open panelen, bewaren van kapsels en ontwerpen, en toepassing van die gegevens op het 3D-model. De test schakelt daarvoor eerst naar 2D.
+`tools/test-design-world.js` controleert drie mobiele schermformaten, vrij zicht bij open panelen, bewaren van kapsels en ontwerpen, en of het poppetje in het dorp ze draagt.
 
 ### Duidelijker snijden en controle van kapsels
 Tijdens een snijtaak toont de keuken één korte, aanklikbare aanwijzing: pak het benodigde ingrediënt, breng het naar de snijplank en wacht terwijl het poppetje snijdt. De hulpknop laat het poppetje zelf naar de juiste plek lopen. Zodra alle benodigde ingrediënten op de snijplank liggen begint het snijden automatisch, met een voortgangsbalk. Weglopen onderbreekt het werk; de bewaarde voortgang kan via de hulpknop weer worden hervat. Er is geen tijdsdruk en herhaald tikken is niet nodig.
 
-Alle 29 modulaire haaropties zijn gecontroleerd op behoud in de 3D-avatar. Golvend achterhaar heeft nu ook een eigen golvende 2D-vorm; een staart, vlecht of knot achterop staat centraal achter het hoofd in beide weergaven. De 2D-huid wordt onder modulaire kapsels aangevuld waar de atlas uitsparingen voor de oude pony had. Achterhaar kan van voren grotendeels achter hoofd en lijf verdwijnen, zoals in 3D.
+Alle 29 modulaire haaropties zijn gecontroleerd op behoud in de 3D-avatar. Een staart, vlecht of knot achterop staat centraal achter het hoofd. Achterhaar kan van voren grotendeels achter hoofd en lijf verdwijnen.
 
-Tests: `tools/test-easy-cutting.js` (mobiele pak/neerleg/snijd-route, voortgang en herladen) en `tools/test-hair-translation.js` (29 opties plus 2D/3D-voor-/achteraanzichten).
+Tests: `tools/test-easy-cutting.js` (mobiele pak/neerleg/snijd-route, voortgang en herladen) en `tools/test-hair-translation.js` (29 opties, een plaatje per optie en voor- en achteraanzichten).
 
 ### Hulpknop voor het hele kookproces
 De hulpknop volgt nu alle receptstappen: ingrediënten pakken, snijden, mengen, koken, bakken, oven/ijsmachine, een schoon bord pakken, opdienen en serveren. Elke tik laat het poppetje naar de juiste plek lopen en daar de aangegeven handeling uitvoeren. Zodra alle benodigdheden klaarliggen begint de bereiding vanzelf. Tijdens lopen of bereiden vertelt de knop wat er gebeurt; werk en warme pannen tonen voortgang zonder tijdsdruk. Na het eten helpt de knop ook met afwassen, en als er geen schoon bord is begeleidt hij eerst het schoonmaken.

@@ -1,7 +1,8 @@
 async page=>{
  const ctx=await page.context().browser().newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));const check=(v,m)=>{if(!v)throw Error(m);};const profile=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('catwalk-sterren-v1')).profiles[0]);
  async function enter(id){await p.evaluate(id=>{World.hide();const db=JSON.parse(localStorage.getItem('catwalk-sterren-v1')),h=TownRules.HOUSES.find(h=>h.id===id);db.profiles[0].town.pos={x:h.x,y:h.y};db.profiles[0].coins=500;db.profiles[0].xp=xpForLevel(2);localStorage.setItem('catwalk-sterren-v1',JSON.stringify(db));},id);await p.reload();await p.locator('#profiles .profile').first().tap();await p.locator(`[data-house=${id}]`).tap();await p.waitForFunction(()=>FashionRoom.debug().avatar?.ready);}
- const station=async id=>{await p.locator(`[data-fashion-station=${id}]`).tap();};
+ // De werkplekken zitten op een aanraakscherm in een uitklapmenu.
+ const station=async id=>{await p.locator('#fashion-room .mobile-drawer-toggle').tap();await p.locator(`[data-fashion-station=${id}]`).tap();};
  try{
   await p.goto('http://127.0.0.1:4173');await p.locator('#profiles .new').tap();await p.locator('#name-input').fill('Winkelster');await p.locator('#create-done').tap();await enter('winkel');
   for(const [w,h] of [[320,568],[667,375],[1280,800]]){await p.setViewportSize({width:w,height:h});await p.screenshot({path:`test-results/sterrenwinkel-${w}.png`});check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Room overflow');}await p.setViewportSize({width:390,height:844});

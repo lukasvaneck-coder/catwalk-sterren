@@ -1,7 +1,7 @@
 /* ============================================================
-   Catwalk Sterren — het model tekenen met de Sterreneiland-sprites
+   Catwalk Sterren — kleding en spullen tekenen met de Sterreneiland-sprites
 
-   Het poppetje is opgebouwd uit lagen uit assets/doll.png (zie
+   De kleding is opgebouwd uit lagen uit assets/doll.png (zie
    tools/build-assets.py). Elke laag is grijs en wordt hier met een
    kleur vermenigvuldigd: huid, ogen, haar en stof krijgen zo elk hun
    eigen kleur, met de schaduwen van de 3D-illustratie erin.
@@ -12,14 +12,11 @@
    of kleine getekende 'klei'-vormpjes, geplaatst op de ogen/mond/hand-
    posities uit het manifest.
 
-   API (dezelfde als vroeger, geeft HTML-strings terug):
-     Avatar.render(look, outfit, opts)  -> <canvas> met het hele model
-         opts.bg   : setting-id (decor erachter) of false
-         opts.head : alleen het hoofd (voor het HUD-rondje)
-         opts.items: losse items die niet in de catalogus staan
-     Avatar.thumb(item, look)           -> <canvas> met alleen dit item
-     Avatar.compose(look, outfit, opts) -> echt canvas-element (400x400) voor het dorp
-     Avatar.stage(look, outfit, bgId)   -> canvas met decor + model (voor de foto)
+   Hier komen alleen nog losse spullen vandaan: de plaatjes in kast, winkel en atelier, en de stof
+   voor de 3D-kleding. Het poppetje zelf is overal 3D (dressing-doll.js); plaatjes daarvan maakt
+   star-photo.js.
+     Avatar.thumb(item, look)            -> HTML van een <canvas> met alleen dit item
+     Avatar.fabric(item) / accessory(..) -> tekening die als stof op een 3D-model gaat
    De canvassen worden getekend zodra ze in de pagina staan (MutationObserver).
    ============================================================ */
 
@@ -31,8 +28,7 @@ const Avatar = (() => {
   };
   const HAND_R = [296, 296], HAND_L = [104, 296];
   const TOP = 90;                       // extra ruimte boven het frame voor hoge hoedjes
-  const CH = F + TOP;                   // hoogte van een model-canvas
-  const STAGE = { w: 480, h: 720, scale: 1.45, feet: 654 };
+  const CH = F + TOP;                   // hoogte van een tekenvel
   const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif';
 
   /* ---------- atlas ---------- */
@@ -255,7 +251,7 @@ const Avatar = (() => {
   const BOTTOM_BY_ID = { bot_rok_spijker: 'B7', bot_baggy: 'B2', bot_jogging_grijs: 'B2', bot_jogging_zwart: 'B2', bot_jogging_roze: 'B2' };
   // Skispullen hebben hun eigen tekeningen (js/ski-art.js).
   // Losse pagina's laden soms alleen dit bestand; zonder ski-art.js zijn er gewoon geen skispullen.
-  const SKI = typeof SkiArt === 'undefined' ? { HATS: {}, HAND: {}, SUITS: [], BOTTOMS: [], BOOTS: [], clip: () => null } : SkiArt.install({ fab, blob, clayFill, rrect, ellipse, light, dark, TOP, starPath, heartPath, designOf, paintStickers, drawLayer, isRainbow, FEET });
+  const SKI = typeof SkiArt === 'undefined' ? { HATS: {}, HAND: {}, SUITS: [], BOTTOMS: [], BOOTS: [] } : SkiArt.install({ fab, blob, clayFill, rrect, ellipse, light, dark, TOP, starPath, heartPath, designOf, paintStickers, drawLayer, isRainbow, FEET });
   const isSki = it => !!it && SKI.BOTTOMS.includes(it.shape);
   const bottomRecipe = it => isSki(it) ? SKI.bottom(it) : it.shape === 'wideleg' ? [{ k: 'Bwide', d: designOf(it), custom: 'wideleg' }] : [{ k: BOTTOM_BY_ID[it.id] || BOTTOM_KEY[it.shape] || 'B0', d: designOf(it) }];
   const DRESS_RECIPES = {
@@ -447,33 +443,6 @@ const Avatar = (() => {
     const [x0, y0, x1, y1] = H.box, [fx0, fy0, fx1, fy1] = H.face;
     return { hi, eyes: H.eyes, iris: H.iris, mouth: H.mouth, top: H.top, box: H.box, face: H.face, cx: (fx0 + fx1) / 2, faceW: fx1 - fx0, headW: x1 - x0, eyeY: (H.eyes[0][1] + H.eyes[1][1]) / 2 };
   }
-  function hairDesign(look) {
-    const hc = HAIR_COLORS.find(h => h.id === look.hairColor) || HAIR_COLORS[2];
-    return isRainbow(hc.c) ? { c: ['rainbow'] } : hc.c;
-  }
-  function drawHead(ctx, geo, look, o = {}) {
-    const skin = (SKINS.find(s => s.id === look.skin) || SKINS[1]).c;
-    const eye = (EYES.find(e => e.id === look.eyes) || EYES[0]).c;
-    const h = `H${geo.hi}_`;
-    const custom=Object.entries(FaceFeatures.normalize(look)).some(([key,value])=>key!=='hairline'&&value!==FaceFeatures.defaults[key]);
-    if(!custom){
-      if(look.hairParts){
-        // The atlas skin has cut-outs for its original fringe; fill a clean forehead under modular hair.
-        const [x0,y0,x1,y1]=geo.face;
-        ctx.save();ctx.beginPath();ctx.rect(x0,y0,x1-x0,geo.eyeY-12-y0);ctx.clip();
-        ctx.beginPath();ctx.ellipse((x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2,0,0,Math.PI*2);clayFill(ctx,skin,x0,y0,x1,y1);ctx.restore();
-      }
-      drawLayer(ctx,h+'skin',skin);drawLayer(ctx,h+'eye',eye);drawLayer(ctx,h+'keep',null);
-    }
-    else{
-      const [x0,y0,x1,y1]=geo.face,cx=(x0+x1)/2,cy=(y0+y1)/2,rx=(x1-x0)/2,ry=(y1-y0)/2,[sx,sy]=FaceFeatures.scale(look.face);
-      ctx.save();ctx.translate(cx,cy);ctx.scale(sx,sy);ctx.translate(-cx,-cy);
-      ctx.beginPath();for(let i=0;i<=64;i++){const a=i/64*Math.PI*2,y=Math.sin(a)*ry,x=Math.cos(a)*rx*FaceFeatures.jaw(look.face,-y/ry*.27);i?ctx.lineTo(cx+x,cy+y):ctx.moveTo(cx+x,cy+y);}ctx.closePath();clayFill(ctx,skin,x0,y0,x1,y1);
-      const ux=rx/.25,uy=ry/.27;FaceFeatures.paint(ctx,look,eye,x=>cx+x*ux,y=>cy-y*uy,ux,uy,{nose:true});ctx.restore();
-    }
-    if (!o.noHair) { ctx.save(); if (o.hat) ctx.clip(o.hat); if(look.hairParts)HairParts.paint(ctx,look,'cap');else drawLayer(ctx, h + 'hair', hairDesign(look)); ctx.restore(); }
-  }
-
   /* ---------- accessoires ---------- */
   // Elke tekenfunctie krijgt (ctx, item, geo) en geeft het kader [x0, y0, x1, y1] terug.
   const c0 = it => it.c[0] || '#ff5da2', c1 = it => it.c[1] || dark(it.c[0] || '#ff5da2', .25);
@@ -753,104 +722,16 @@ const Avatar = (() => {
     ctx.save(); const b = fn(ctx, it, geo); ctx.restore(); return b;
   }
 
-  /* ---------- het hele model samenstellen ---------- */
-  const buildScale = b => 0.88 + Math.max(0, Math.min(100, typeof b === 'number' ? b : 40)) / 100 * 0.3;
-  const cache = new Map();
-  function compose(look, outfit, opts = {}) {
-    const key = JSON.stringify([FaceFeatures.normalize(look),look.skin, look.eyes, look.hairColor, look.build, look.hairParts, outfit, opts.items ? Object.values(opts.items) : 0,
-      Object.values(outfit).map(id => ITEM_BY_ID[id]).filter(it => it?.custom)]);
-    if (cache.has(key)) return cache.get(key);
-    const get = slot => outfit[slot] ? ((opts.items && opts.items[outfit[slot]]) || ITEM_BY_ID[outfit[slot]]) : null;
-    const hi = look.hairParts ? 4 : headIndex(get('hair') || ITEM_BY_ID.hair_lang), geo = headGeo(hi);
-    const skin = (SKINS.find(s => s.id === look.skin) || SKINS[1]).c;
-    const c = mk(F, CH), ctx = c.getContext('2d');
-    ctx.translate(0, TOP);
-    const back = get('back'), bag = get('bag');
-    const dress = get('dress'), top = get('top'), bottom = get('bottom'), shoes = get('shoes');
-    // 1. achter het lijf
-    if (back && BACK[back.shape]) drawAcc(ctx, back, geo) || null;
-    if (bagOf(bag)?.back) { ctx.save(); bagOf(bag).back(ctx, bag, geo); ctx.restore(); }
-    // 2. hoofd (boven de nek), daarna kleding eroverheen zodat kragen de hals bedekken
-    // Een eigen muts houdt het haar binnen; in de knuffelkap past zelfs je lange haar helemaal.
-    const tucked = KnitArt.hairClip(get('hat'), geo) || SKI.clip(get('hat'), geo), hood = !!tucked && get('hat').shape === 'hood';
-    if(look.hairParts&&!hood)HairParts.paint(ctx,look,'back');
-    drawHead(ctx, geo, look, { hat: tucked });
-    // 3. het lijf: schaal voor het postuur
-    const sx = buildScale(look.build);
-    ctx.save(); ctx.translate(200, 0); ctx.scale(sx, 1); ctx.translate(-200, 0);
-    const steps = [];
-    if (dress) steps.push(...dressSteps(dress));
-    else {
-      if (bottom) steps.push(...bottomRecipe(bottom));
-      else if (top && top.full) steps.push({ k: 'B1', d: designOf(top) });
-      else steps.push({ k: 'B1', d: { c: ['#f4f4f8'] } });
-    }
-    const shoeSteps = shoes ? shoeRecipe(shoes) : [];
-    // schoenen vóór de top zodat lange jassen eroverheen vallen, maar ná broek/rok
-    const bottomSteps = steps.filter(s => s.k[0] === 'B' || s.k === 'D'), rest = steps.filter(s => !(s.k[0] === 'B' || s.k === 'D'));
-    if (dress && steps.some(s => s.hem)) {
-      // Een lange jurk valt over de schoenen: eerst de benen, dan de schoenen, dan de stof.
-      drawLayer(ctx, 'D_skin', skin); shoeSteps.forEach(s => drawStep(ctx, s, skin)); bottomSteps.forEach(s => drawStep(ctx, s, skin));
-    } else if (dress ? SKI.SUITS.includes(dress.shape) : bottom && (bottom.shape === 'wideleg' || isSki(bottom))) {
-      shoeSteps.forEach(s => drawStep(ctx, s, skin));
-      bottomSteps.forEach(s => drawStep(ctx, s, skin));
-    } else {
-      bottomSteps.forEach(s => drawStep(ctx, s, skin));
-      shoeSteps.forEach(s => drawStep(ctx, s, skin));
-    }
-    if (dress) rest.forEach(s => drawStep(ctx, s, skin));
-    else {
-      if (top) (TOP_RECIPES[top.shape] || TOP_RECIPES.tshirt)(top).forEach(s => drawStep(ctx, s, skin));
-      else drawStep(ctx, { k: 'T0', d: { c: ['#ffffff'] } }, skin);
-      // De bretels van een skibroek lopen over je trui.
-      rest.forEach(s => drawStep(ctx, s, skin));
-    }
-    if (get('coat')) drawStep(ctx, coatStep(get('coat')), dress ? null : skin);
-    ctx.restore();
-    drawAcc(ctx,get('apron'),geo);
-    drawAcc(ctx,get('waist'),geo);
-    // 4. haar dat over de schouders valt
-    if (!hood) { if(look.hairParts)HairParts.paint(ctx,look,'sides');else drawLayer(ctx, `H${hi}_low`, hairDesign(look)); }
-
-    // 5. voor het lijf
-    if (back && BACK_FRONT[back.shape]) { ctx.save(); BACK_FRONT[back.shape](ctx, back, geo); ctx.restore(); }
-    // Over een knuffelkap komt je sjaal als laatste.
-    const wrapped = hood && get('neck')?.knit;
-    if (!wrapped) drawAcc(ctx, get('neck'), geo);
-    if (bagOf(bag)?.front) { ctx.save(); bagOf(bag).front(ctx, bag, geo); ctx.restore(); }
-    drawAcc(ctx, get('hand'), geo);
-    // 6. make-up, bril, hoedje, huisdier
-    ['mk_blush', 'mk_eyes', 'mk_lips', 'mk_face'].forEach(s => drawAcc(ctx, get(s), geo));
-    if (!hood) drawAcc(ctx, get('ears'), geo);
-    drawAcc(ctx, get('glasses'), geo);
-    drawAcc(ctx, get('hat'), geo);
-    if (wrapped) { ctx.save(); ctx.translate(0, 6); drawAcc(ctx, get('neck'), geo); ctx.restore(); }
-    drawAcc(ctx, get('pet'), geo);
-    if (cache.size > 80) cache.delete(cache.keys().next().value);
-    cache.set(key, c);
-    return c;
-  }
-
   /* ---------- miniatuur van één item ---------- */
   function drawThumbInto(target, item, look) {
     if(item.bag){BagArt.icon(target,item);return;}
     if(item.knit){KnitArt.icon(target,item);return;}
     if(item.bril){GlassesArt.icon(target,item);return;}
-    if(item.cat==='hair')look={...look,hairParts:null};
     const c = mk(F, CH), ctx = c.getContext('2d');
     ctx.translate(0, TOP);
     let box = null;
-    const hairIt = look._hairItem || ITEM_BY_ID[look._hair] || ITEM_BY_ID.hair_lang;
-    if (item.cat === 'hair') {
-      const geo = headGeo(headIndex(item));
-      drawHead(ctx, geo, { ...look, hairColor: look.hairColor });
-      box = geo.box;
-    } else if (item.cat.startsWith('mk_')) {
-      const geo = headGeo(headIndex(hairIt));
-      drawHead(ctx, geo, look);
-      drawAcc(ctx, item, geo);
-      box = geo.face;
-    } else if (item.cat === 'top' || item.cat === 'bottom' || item.cat === 'dress' || item.cat === 'coat' || item.cat === 'shoes') {
+    const hairIt = ITEM_BY_ID[look._hair] || ITEM_BY_ID.hair_lang;
+    if (item.cat === 'top' || item.cat === 'bottom' || item.cat === 'dress' || item.cat === 'coat' || item.cat === 'shoes') {
       const skin = (SKINS.find(s => s.id === look.skin) || SKINS[1]).c;
       const steps = item.cat === 'top' ? (TOP_RECIPES[item.shape] || TOP_RECIPES.tshirt)(item) : item.cat === 'bottom' ? bottomRecipe(item)
         : item.cat === 'dress' ? dressSteps(item) : item.cat === 'coat' ? [coatStep(item)] : shoeRecipe(item);
@@ -876,21 +757,7 @@ const Avatar = (() => {
   function tag(spec, w, h, cls) { const id = ++uid; specs.set(id, spec); return `<canvas class="doll ${cls || ''}" data-doll="${id}" width="${w}" height="${h}" aria-hidden="true"></canvas>`; }
   function fill(canvas, spec) {
     const g = canvas.getContext('2d'); g.clearRect(0, 0, canvas.width, canvas.height);
-    if (spec.kind === 'thumb') { drawThumbInto(canvas, spec.item, spec.look); return true; }
-    const doll = compose(spec.look, spec.outfit, spec.opts);
-    if (spec.kind === 'head') {
-      const geo = headGeo(headIndex(spec.opts.items && spec.opts.items[spec.outfit.hair] || ITEM_BY_ID[spec.outfit.hair] || ITEM_BY_ID.hair_lang));
-      const [x0, y0, x1, y1] = geo.face, s = Math.max(x1 - x0, y1 - y0) * 1.25, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - 4 + TOP;
-      g.drawImage(doll, cx - s / 2, cy - s / 2, s, s, 0, 0, canvas.width, canvas.height); return true;
-    }
-    if (spec.kind === 'stage') {
-      const ok = Backgrounds.draw(g, spec.bg, canvas.width, canvas.height);
-      const S = STAGE.scale;
-      g.save(); g.fillStyle = 'rgba(40,20,60,.2)'; ellipse(g, canvas.width / 2, STAGE.feet + 2, 88, 13); g.fill(); g.restore();
-      g.drawImage(doll, canvas.width / 2 - 200 * S, STAGE.feet - (FEET + TOP) * S, F * S, CH * S);
-      return ok;
-    }
-    g.drawImage(doll, 0, 0, canvas.width, canvas.height); return true;
+    drawThumbInto(canvas, spec.item, spec.look); return true;
   }
   let scheduled = false;
   function mountAll() {
@@ -900,7 +767,7 @@ const Avatar = (() => {
       const spec = specs.get(+cv.dataset.doll); if (!spec) { cv.dataset.ok = '1'; return; }
       let ok = true;
       try { ok = fill(cv, spec); } catch (e) { console.warn('tekenen mislukt', e); }
-      if (ok) { cv.dataset.ok = '1'; if (spec.kind !== 'stage') specs.delete(+cv.dataset.doll); }
+      if (ok) { cv.dataset.ok = '1'; specs.delete(+cv.dataset.doll); }
     });
     // opruimen: specs van canvassen die niet meer in de pagina staan
     if (specs.size > 400) for (const id of specs.keys()) if (!document.querySelector(`canvas[data-doll="${id}"]`)) specs.delete(id);
@@ -909,21 +776,17 @@ const Avatar = (() => {
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
 
   /* ---------- publieke API ---------- */
-  function render(look, outfit, opts = {}) {
-    if (opts.head) return tag({ kind: 'head', look, outfit, opts }, 160, 160, 'doll-head');
-    if (opts.bg === false || !opts.bg && !outfit.bg) return tag({ kind: 'doll', look, outfit, opts }, F, CH, 'doll-only');
-    return tag({ kind: 'stage', look, outfit, opts, bg: opts.bg || outfit.bg }, STAGE.w, STAGE.h, 'doll-stage');
-  }
   function thumb(item, look) {
     if (item.cat === 'bg') return Backgrounds.thumb(item.shape || item.id);
-    return tag({ kind: 'thumb', item, look }, 160, 160, 'doll-thumb');
+    // Kapsels en make-up zie je op je eigen 3D-poppetje.
+    if (item.cat === 'hair' || item.cat.startsWith('mk_')) {
+      const { _hair, _level, hairCollection, customHair, activeHairId, hairStyle, ...own } = look, hair = item.cat === 'hair';
+      return SterFoto.html({ look: hair ? { ...own, hairParts: null } : own, outfit: { hair: hair ? item.id : _hair, top: 'top_tshirt_wit', [item.cat]: item.id } }, { stand: hair ? 'haar' : 'hoofd', items: { [item.id]: item } });
+    }
+    return tag({ item, look }, 160, 160, 'doll-thumb');
   }
-  function stage(look, outfit, bg) {
-    const c = mk(STAGE.w, STAGE.h); fill(c, { kind: 'stage', look, outfit, opts: {}, bg }); return c;
-  }
-  const headThumb = () => '';
   // The 3D wardrobe shares the exact fabric painter and saved sticker coordinates.
   function fabric(item){const c=mk(256,256),g=c.getContext('2d'),b=({apron:[145,195,110,145],top:[145,168,110,85],bottom:[140,239,120,140],coat:[145,175,110,coatHem(item)-175],dress:[130,168,140,170+dressExtra(item)],shoes:[150,350,100,45]})[item.cat]||[0,0,128,128];g.scale(256/b[2],256/b[3]);paintDesign(g,designOf(item),b[2],b[3],b[0],b[1]);g.translate(-b[0],-b[1]);paintStickers(g,designOf(item));return c;}
   function accessory(item,look,hair){const c=mk(F,CH),g=c.getContext('2d');g.translate(0,TOP);const geo=headGeo(headIndex(hair||ITEM_BY_ID.hair_lang));if(item.bag)BagArt.wear(g,{...item,bag:{...item.bag,handle:BagArt.carry(item)==='hand'?item.bag.handle:'short'}},'front');else if(item.cat==='bag'){BAGS[item.shape]?.back?.(g,item,geo);BAGS[item.shape]?.front?.(g,item,geo);}else{drawAcc(g,item,geo);if(item.cat==='back')BACK_FRONT[item.shape]?.(g,item,geo);}return c;}
-  return { render, thumb, headThumb, compose, stage, mountAll, light, dark, emoji, blob, paintDesign, fabric, accessory, dressExtra, isReady: () => ready, FRAME: F, TOP, HEIGHT: CH, STAGE };
+  return { thumb, mountAll, light, dark, emoji, blob, paintDesign, fabric, accessory, dressExtra, isReady: () => ready };
 })();

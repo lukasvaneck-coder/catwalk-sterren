@@ -54,10 +54,9 @@ const SkiArt = (() => {
     }
 
     /* ---------- helmen ---------- */
-    // De omtrek van de schaal; ook je haar blijft er netjes binnen (clip).
+    // De omtrek van de schaal.
     const fit = g => ({ ...g, cx: (g.eyes[0][0] + g.eyes[1][0]) / 2, top: Math.min(g.top, g.eyeY - 78) });
     function shell(p, g) { const w = 67, top = g.top - 12, low = g.eyeY - 27; p.moveTo(g.cx - w - 6, low + 12); p.bezierCurveTo(g.cx - w - 10, top + 8, g.cx - w * .55, top, g.cx, top); p.bezierCurveTo(g.cx + w * .55, top, g.cx + w + 10, top + 8, g.cx + w + 6, low + 12); p.quadraticCurveTo(g.cx, low - 14, g.cx - w - 6, low + 12); }
-    function clip(it, g) { if (!HELMETS.includes(it?.shape)) return null; const p = new Path2D(), low = g.eyeY - 20; shell(p, fit(g)); p.rect(0, low, 400, 400); return p; }
     function helmet(ctx, it, g) {
       g = fit(g);
       const two = c1(it), w = 67, top = g.top - 12, low = g.eyeY - 27, box = [g.cx - w - 13, top - 8, g.cx + w + 13, g.eyeY + 44], ear = s => g.cx + s * (w + 1);
@@ -103,7 +102,7 @@ const SkiArt = (() => {
     const pants = (it, k = 'Bski') => ({ k, d: designOf(it), it, custom: 'ski', part: 'trousers' }), part = (it, name) => ({ k: 'Tski', d: designOf(it), it, custom: 'ski', part: name });
     const draw = { trousers, bib, suit, boots };
     return {
-      clip, HATS: Object.fromEntries(HELMETS.map(s => [s, helmet])), HAND: Object.fromEntries(SKIS.map(s => [s, skis])), coat,
+      HATS: Object.fromEntries(HELMETS.map(s => [s, helmet])), HAND: Object.fromEntries(SKIS.map(s => [s, skis])), coat,
       bottom: it => it.shape === 'skibib' ? [pants(it), part(it, 'bib')] : [pants(it)],
       suit: it => [pants(it), { k: 'T2', d: designOf(it) }, part(it, 'suit')],
       shoes: it => [{ k: 'Sski', d: designOf(it), it, custom: 'ski', part: 'boots' }],

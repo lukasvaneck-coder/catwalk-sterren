@@ -35,7 +35,7 @@ const HouseUI=(()=>{
   const hint=(t,ms=3800)=>{if(!leeft)return;const h=$('.th-hint');h.textContent=t;h.classList.remove('weg');clearTimeout(ht);if(ms)ht=setTimeout(()=>h.classList.add('weg'),ms);};
   const knop=(t,f,k='')=>{const b=document.createElement('button');b.type='button';b.className='kn '+k;b.innerHTML=t;b.onclick=f;return b;};
   const staal=(c,aan,naam,f)=>{const b=document.createElement('button');b.type='button';b.className='th-staal'+(aan?' aan':'');b.style.background=c;b.setAttribute('aria-label',naam);b.setAttribute('aria-pressed',String(!!aan));b.onclick=f;return b;};
-  const gezicht=p=>Avatar.render(p.look,p.outfit,{head:true});
+  const gezicht=p=>SterFoto.html(p,{stand:'hoofd'});
   function feest(x,y,n=36,kleuren=['#f6c65b','#d8434f','#4d9d6b','#fff','#8fb7ea']){if(rustig())n=Math.min(n,8);for(let i=0;i<n;i++){const a=Math.random()*6.28,v=2+Math.random()*6;vonken.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4,l:1,c:kleuren[i%kleuren.length],r:3+Math.random()*4,s:Math.random()*6});}}
   const WEER={kerst:[60,['rgba(255,255,255,.8)'],1],lente:[22,['#f6c4d6','#fbe0ea'],1.6],herfst:[20,['#d0742f','#b5512e','#e0a94a'],2],feest:[26,['#e2607a','#f0b93f','#7f8fd8','#5aa9a0'],1.7]};
   function zetWeer(k){weer=WEER[k]||null;vlokken=weer&&!rustig()?Array.from({length:weer[0]},(_,i)=>({x:Math.random(),y:Math.random(),r:(1+Math.random()*2.2)*weer[2],s:.05+Math.random()*.09,f:Math.random()*6,c:weer[1][i%weer[1].length]})):[];}

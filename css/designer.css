@@ -14,8 +14,6 @@ body[data-screen="screen-designer"] #app { height: 100dvh; min-height: 0; paddin
 .design-preview-label { font-size: 10px; color: #795d53; letter-spacing: 2px; font-weight: bold; text-align: center; }
 #design-model { width: 100%; min-height: 0; flex: 1; }
 #design-model canvas { height: 100%; width: 100%; object-fit: contain; }
-#design-fabric { position: absolute; left: 12px; bottom: 65px; width: 105px; height: 105px; padding: 6px; background: #fffbf2ee; border: 1px dashed #b38e80; border-radius: 18px; transform: rotate(-5deg); }
-#design-fabric canvas { width: 100%; height: 100%; }
 #design-preview-name { font-size: 18px; text-align: center; overflow-wrap: anywhere; line-height: 1.3; }
 .design-preview p { font-size: 12px; color: #795d53; margin: 7px 0 0; }
 .design-workspace { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 2px 8px 6px 2px; }
@@ -75,7 +73,6 @@ body[data-screen="screen-designer"] #app { height: 100dvh; min-height: 0; paddin
   .design-preview::before { height: 120%; width: 50%; top: 5%; left: 0; }
   .design-preview-label { grid-column: 2; font-size: 8px; letter-spacing: 1px; }
   #design-model { grid-column: 1; grid-row: 1 / -1; height: 100%; }
-  #design-fabric { position: static; grid-column: 2; grid-row: 2; width: 80px; height: 80px; margin: auto; border-radius: 12px; padding: 3px; }
   #design-preview-name { grid-column: 2; grid-row: 3; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .design-preview p { display: none; }
   .design-workspace { padding-right: 3px; scrollbar-gutter: auto; }
@@ -99,13 +96,10 @@ body[data-screen="screen-designer"] #app { height: 100dvh; min-height: 0; paddin
   .design-layout { grid-template-columns: minmax(170px, .65fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .design-preview { display: flex; padding: 6px; }
   #design-model { flex: 1; }
-  #design-fabric { display: none; }
   .design-footer { flex-direction: row; align-items: center; }
 }
 
 /* Tassenbouwer: de tas staat groot naast het poppetje. */
-#designer[data-cat="bag"] #design-fabric { display: block; position: absolute; bottom: auto; margin: 0; padding: 0; background: none; border: 0; transform: none; border-radius: 0; pointer-events: none; }
-#designer[data-cat="bag"] #design-fabric canvas { display: block; width: 100%; height: 100%; filter: drop-shadow(0 6px 7px #6a496533); }
 #designer:is([data-panel="bag"], [data-panel="knit"], [data-panel="bril"]) #design-panel-close { margin-bottom: -48px; }
 #designer .design-panel:is([data-tool="bag"], [data-tool="knit"], [data-tool="bril"]) h2 { margin: 4px 52px 6px 0; }
 #bag-surprise { margin-left: 8px; min-height: 44px; }

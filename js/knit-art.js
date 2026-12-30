@@ -131,14 +131,6 @@ const KnitArt = (() => {
   }
   const FACE = () => { const p = new Path2D(); p.ellipse(0, -6, 69, 60, 0, 0, TAU); return p; };
   const AROUND = () => { const p = new Path2D(); p.rect(-400, -400, 800, 800); p.ellipse(0, -6, 69, 60, 0, 0, TAU, true); return p; };
-  /* Haar onder een muts: wat boven de rand zit is weg, en in een kap verdwijnt alles behalve je pony.
-     Geeft null als er niets te knippen valt. */
-  function hairClip(it, geo) {
-    if (!it?.knit) return null; const x = (geo.eyes[0][0] + geo.eyes[1][0]) / 2, y = geo.eyeY, p = new Path2D();
-    if (it.shape === 'hood') { p.ellipse(x, y - 6, 69, 60, 0, 0, TAU); return p; }
-    p.moveTo(0, 500); p.lineTo(0, y - 38); p.quadraticCurveTo(x - 100, y - 74, x - 72, y - 58); p.lineTo(x + 72, y - 58); p.quadraticCurveTo(x + 100, y - 74, 400, y - 38); p.lineTo(400, 500); p.closePath(); return p;
-  }
-
   /* ================= sjaals: midden op x = 200, je kin zit op y = 180 ================= */
   const LOW = { short: 246, mid: 278, long: 326 };
   function scarf(g, it) {
@@ -195,5 +187,5 @@ const KnitArt = (() => {
     const [x0, y0, x1, y1] = draw(o, it), size = max(x1 - x0, y1 - y0) * 1.08, g = canvas.getContext('2d'); g.clearRect(0, 0, canvas.width, canvas.height);
     g.drawImage(c, ((x0 + x1) / 2 - size / 2) * s, ((y0 + y1) / 2 - size / 2) * s, size * s, size * s, 0, 0, canvas.width, canvas.height);
   }
-  return { stitchColour, hat, scarf, hairClip, icon };
+  return { stitchColour, hat, scarf, icon };
 })();

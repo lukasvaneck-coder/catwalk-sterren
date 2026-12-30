@@ -13,6 +13,13 @@ async page => {
     await p.evaluate(({id,type})=>{const db=JSON.parse(localStorage.getItem('catwalk-sterren-v1'));const t=(type==='house'?TownRules.HOUSES:type==='node'?TownRules.NODES:TownRules.NPCS).find(t=>t.id===id);db.profiles[0].town.pos={x:t.x,y:t.y};localStorage.setItem('catwalk-sterren-v1',JSON.stringify(db));},{id,type});
     await p.reload();await p.locator('#profiles .profile').first().click();await world();await p.locator(`[data-${type}="${id}"]`).click();
   };
+  // De meeste deuren komen eerst in een ruimte met werkplekken; op een aanraakscherm zitten die in een uitklapmenu.
+  const room=()=>p.waitForFunction(()=>document.body.dataset.screen==='screen-fashion-room'&&FashionRoom.debug().avatar?.ready);
+  const station=async id=>{await room();const toggle=p.locator('#fashion-room .mobile-drawer-toggle');if(await toggle.isVisible())await toggle.click();await p.locator(`[data-fashion-station="${id}"]`).click();};
+  const leave=async()=>{await room();await p.locator('#fashion-exit').click();await world();};
+  const panel=async()=>{if(!await p.locator('#activity-panel').isVisible())await p.locator('.activity-layout>.mobile-drawer-toggle').click();};
+  // Verzorgen duurt even: je poppetje doet het echt.
+  const careAll=async()=>{for(const id of ['aaien','water','spelen']){await panel();await p.locator(`[data-care="${id}"]`).click();await p.waitForFunction(id=>document.querySelector(`[data-care="${id}"]`).disabled,id,{timeout:15000});}};
   try{
     await p.goto(page.url().split('/').slice(0,3).join('/')+'/');
     await p.locator('#profiles .new').click();await p.locator('#name-input').fill('Dorpsspeeltest');await p.locator('#create-done').click();await world();
@@ -24,31 +31,33 @@ async page => {
     await p.locator('[data-destination="kleedkamer"]').click();
     const before=await p.evaluate(()=>World._state().pos);
     await p.waitForFunction(start=>Math.hypot(World._state().pos.x-start.x,World._state().pos.y-start.y)>60,before);
-    await p.waitForFunction(()=>document.body.dataset.screen==='screen-game',null,{timeout:15000});
+    await p.waitForFunction(()=>document.body.dataset.screen==='screen-fashion-room',null,{timeout:15000});
     assert((await profile()).town.visited.includes('kleedkamer'),'Walking through a door did not stamp passport');
-    await p.locator('#btn-world').click();await world();
-    assert(Math.abs((await p.evaluate(()=>World._state().pos.x))-400)<40,'Returning from building lost location');
+    await station('closet');await p.waitForFunction(()=>document.body.dataset.screen==='screen-game');
+    if(!await p.locator('#btn-world').isVisible()){await p.locator('#game-menu-toggle').click();await p.locator('#btn-world').waitFor({timeout:5000}).catch(()=>{throw new Error('Menu button does nothing: #game-menu-toggle');});}await p.locator('#btn-world').click();await world();
+    assert(await p.evaluate(()=>TownRules.dist(World._state().pos,TownRules.HOUSES.find(h=>h.id==='kleedkamer')))<40,'Returning from building lost location');
     checks.push('Large map, actual walking route, automatic entry, passport and returning to the same door');
 
     await at('keuken');await p.locator('#food-exit').click();await world();await at('supermarkt');await p.locator('#food-exit').click();await world();
-    await at('atelier');assert(await p.locator('#design-shape').isVisible(),'Atelier door failed');await p.locator('#design-back').click();await world();
-    await at('race');assert(await p.locator('#pk-start').isVisible(),'Race door failed');await p.locator('#pk-exit').click();await world();
-    await at('speeltuin');assert(await p.locator('#st-exit').isVisible(),'Playground door failed');await p.locator('#st-exit').click();await world();
-    await at('winkel');assert(await p.locator('#shop-close').isVisible(),'Shop door failed');await p.locator('#shop-close').click();
-    await at('puzzel');assert(await p.locator('[data-color-rule]').count()===3,'Color house failed');await p.locator('#colors-close').click();
-    await at('leshuis');assert(await p.locator('[data-lesson]').count()===10,'Learning house failed');await p.locator('#learning-close').click();
+    await at('atelier');await station('sew');await p.locator('[data-design-panel=type]').click();assert(await p.locator('#design-shape').isVisible(),'Atelier door failed');await p.locator('#design-back').click();await leave();
+    await at('race');await station('race_school');await p.locator('#pk-start').waitFor({timeout:15000});await p.locator('#pk-exit').click();await leave();
+    await at('speeltuin');await station('play_trampoline');await p.locator('#st-exit').waitFor({timeout:15000});await p.locator('#st-exit').click();await leave();
+    await at('winkel');await station('shop_clothes');await p.locator('#shop-close').waitFor({timeout:15000});await p.locator('#shop-close').click();await leave();
+    await at('puzzel');for(const rule of ['mono','buren','tegenover']){await station('color_'+rule);await p.locator(`[data-color-rule="${rule}"]`).waitFor({timeout:15000});await p.locator('#colors-close').click();}await leave();
+    await at('leshuis');const lessons=new Set();for(const group of ['weather','budget']){await station('lesson_'+group);await p.locator('#learning-close').waitFor({timeout:15000});for(const id of await p.locator('[data-lesson]').evaluateAll(list=>list.map(b=>b.dataset.lesson)))lessons.add(id);await p.locator('#learning-close').click();}assert(lessons.size===10,'Learning house failed');await leave();
     for(const id of ['thuis','kerstboomhuis']){await at(id);await p.waitForSelector('.th-laden.weg',{state:'attached'});await p.locator('.th-terug').click();await world();}
-    await at('salon');assert(await p.locator('#create-done').isVisible(),'Salon failed');await p.locator('#create-cancel').click();await world();
-    checks.push('Doors for atelier, races, playground, shop, colors, weather/budget, salon');
+    await at('salon');await station('mirror');await p.locator('#create-done').waitFor({timeout:15000});await p.locator('#create-cancel').click();await leave();
+    await at('ski');await p.locator('#ski-exit').click();await world();
+    checks.push('Doors for atelier, races, playground, shop, colors, weather/budget, salon and ski slope');
 
-    await at('foto');await p.locator('[data-photo-bg="disco"]').click();await p.locator('#activity-photo').click();
+    await at('foto');await panel();await p.locator('[data-photo-bg="disco"]').click();await p.locator('#activity-photo').click();
     assert((await p.locator('#photo-dl').getAttribute('href')).startsWith('data:image/png'),'Photo did not produce a saveable image');
     await p.locator('#photo-close').click();await p.locator('#activity-exit').click();await world();
     await at('knuffel');const coinsBefore=(await profile()).coins;
-    for(const id of ['aaien','water','spelen'])await p.locator(`[data-care="${id}"]`).click();
+    await careAll();
     const cared=await profile();assert(cared.coins>coinsBefore&&cared.town.cared.length===1,'Pet care did not award');
     await p.locator('#activity-exit').click();await world();await at('knuffel');
-    for(const id of ['aaien','water','spelen'])await p.locator(`[data-care="${id}"]`).click();
+    await careAll();
     assert((await profile()).coins===cared.coins,'Same pet awarded twice');await p.locator('#activity-exit').click();
     checks.push('Photo studio, companions and one care reward per pet');
 
@@ -64,7 +73,7 @@ async page => {
     await p.locator('#activity-exit').click();await world();
     await at('balzaal');await p.locator('#activity-start').click();
     for(let round=0;round<4;round++){
-      await p.waitForFunction(()=>TownActivities._state().phase==='input');
+      await p.waitForFunction(()=>TownActivities._state()?.phase==='input');
       const sequence=await p.evaluate(()=>TownActivities._state().sequence.slice(0,TownActivities._state().round+3));
       if(round===0)await p.screenshot({path:'test-results/town/ballroom.png'});
       for(const pad of sequence)await p.locator(`[data-pad="${pad}"]`).click();
