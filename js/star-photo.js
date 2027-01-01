@@ -9,7 +9,7 @@ const SterFoto=(()=>{
  const T=THREE,K=DressingKit,bewaard=new Map(),wacht=new Map();let nummer=0,bezig=false,studio=null,stuk=0;
  const maten=o=>({stand:'heel',items:{},...o,w:o.w||(o.stand&&o.stand!=='heel'?160:280),h:o.h||(o.stand&&o.stand!=='heel'?160:343)});
  const kleren=(p,items)=>Object.entries(p.outfit||{}).filter(([slot,id])=>id&&slot!=='bg').map(([,id])=>items[id]||ITEM_BY_ID[id]);
- const sleutel=(p,o)=>JSON.stringify([p.look,kleren(p,o.items),o.stand,o.w,o.h]);
+ const sleutel=(p,o)=>JSON.stringify([p.look,kleren(p,o.items),o.stand,o.w,o.h,o.turn]);
  function open(){
   if(studio)return studio;
   const R=Render3D.open({alpha:true}),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,80),doll=DressingDoll.create();
@@ -22,10 +22,10 @@ const SterFoto=(()=>{
  function teken(p,o,g,ruimte=0){
   const {R,scene,camera,doll}=open(),{w,h,stand}=o;
   K.detail(stand==='heel'&&h<500?.55:.75,()=>doll.update({look:p.look,outfit:p.outfit},o.items));doll.animate(0,.01,0,true);
-  doll.root.rotation.y={hoofd:-.12,haar:-.42,heel:-.12}[stand];
+  doll.root.rotation.y=o.turn??{hoofd:-.12,haar:-.42,heel:-.12}[stand];
   let y,half;
   if(stand==='heel'){const b=doll.bounds();half=Math.max((Math.max(3.25,b.top)+.16+ruimte)/2,b.side*1.05*h/w);y=half-.1-ruimte*.12;}
-  else{y=stand==='haar'?2.38:2.5;half=stand==='haar'?1.12:.86;}
+  else{y=stand==='haar'?2.4:2.5;half=stand==='haar'?1.23:.86;}
   camera.top=half;camera.bottom=-half;camera.left=-half*w/h;camera.right=half*w/h;camera.position.set(0,y+1.04,12);camera.lookAt(0,y,0);camera.updateProjectionMatrix();
   R.setSize(w,h,false);R.render(scene,camera);const heel=!R.getContext().isContextLost();
   if(heel)g.drawImage(R.domElement,0,0,w,h);return heel;

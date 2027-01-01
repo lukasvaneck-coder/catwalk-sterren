@@ -29,17 +29,23 @@ const Avatar3D=(()=>{
    const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();const face=mesh(head,geometry,m);face.name='face-surface';face.castShadow=false;
   }
   function hairModel(shape,color,parts,hairline='rounded'){
-   const hair=material(color),vertices=[],indices=[];
+   const p=parts&&HairParts.normalize(parts),vertices=[],indices=[],paints=new Map();
+   function paint(key){
+    const c=HAIR_COLORS.find(t=>t.id===p?.colors?.[key])?.c||color;
+    if(!paints.has(c))paints.set(c,material(c));
+    return paints.get(c);
+   }
+   const hair=paint('top');
    // A raised forehead, lower temples and a full nape instead of a hemispherical fringe.
    for(let row=0;row<=16;row++)for(let col=0;col<=48;col++){const phi=col/48*TAU,front=Math.max(0,Math.cos(phi)),limit=1.92-(1.92-(hairline==='high'?.85:1.02))*Math.pow(front,.45)+(hairline==='peak'?.16*Math.pow(front,16):0),theta=row/16*limit;vertices.push(.267*Math.sin(theta)*Math.sin(phi),.286*Math.cos(theta),.249*Math.sin(theta)*Math.cos(phi)-.015);if(row<16&&col<48){const a=row*49+col;indices.push(a,a+49,a+1,a+1,a+49,a+50);}}
    const capGeometry=new T.BufferGeometry();capGeometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));capGeometry.setIndex(indices);capGeometry.computeVertexNormals();const cap=mesh(head,capGeometry,hair);cap.name='hair-cap';cap.material.side=T.DoubleSide;
    sphere(head,hair,0,-.025,-.17,.225,.235,.105);
    // A thin curved sheet grows from the crown onto the forehead, following the skull.
-   function fringe(kind){
-    if(!['fringe','swept','curls'].includes(kind))return;
+   function fringe(kind,hair=paint('front')){
+    if(!['fringe','swept','curls','reverse','curtain'].includes(kind))return;
     const positions=[],triangles=[];
     for(let row=0;row<=12;row++)for(let col=0;col<=32;col++){
-     const u=col/32,phi=(u-.5)*1.8,end=kind==='swept'?1.28-.35*u:kind==='curls'?1.12:1.24-.035*Math.cos(u*Math.PI*8),theta=.48+(end-.48)*row/12;
+     const u=col/32,phi=(u-.5)*1.8,end=kind==='swept'?1.28-.35*u:kind==='reverse'?.93+.35*u:kind==='curtain'?.9+Math.abs(phi)*.58:kind==='curls'?1.12:1.24-.035*Math.cos(u*Math.PI*8),theta=.48+(end-.48)*row/12;
      positions.push(.27*Math.sin(theta)*Math.sin(phi),.289*Math.cos(theta),.252*Math.sin(theta)*Math.cos(phi)-.009);
      if(row<12&&col<32){const a=row*33+col;triangles.push(a,a+33,a+1,a+1,a+33,a+34);}
     }
@@ -47,25 +53,37 @@ const Avatar3D=(()=>{
     if(kind==='curls')for(let i=0;i<7;i++){const phi=(i/6-.5)*1.7;sphere(head,hair,.27*Math.sin(1.1)*Math.sin(phi),.127,.252*Math.sin(1.1)*Math.cos(phi)-.009,.035,.037,.035);}
    }
 
-   if(parts){
-    const p=HairParts.normalize(parts);
+   if(p){
     fringe(p.front);
-    for(const [key,side] of [['left',-1],['right',1]]){const id=p[key],x=side*.23;
+    for(const [key,side] of [['left',-1],['right',1]]){const id=p[key],x=side*.23,hair=paint(key),base=p.layers?.[key]||id;
      if(id==='short')sphere(head,hair,x,-.045,-.06,.065,.14,.1);
-     if(id==='long')sphere(head,hair,x,-.17,-.085,.075,.29,.12);
-     if(id==='wavy')for(let i=0;i<4;i++)sphere(head,hair,x+Math.sin(i*2)*.015,-.05-i*.1,-.085,.078,.12,.11);
-     if(id==='braid')for(let i=0;i<6;i++)sphere(head,hair,x+Math.sin(i*2)*.015,-.015-i*.075,-.06,.055-i*.003,.065,.07);
+     if(base==='bob')sphere(head,hair,x,-.08,-.085,.075,.19,.12);
+     if(base==='long')sphere(head,hair,x,-.17,-.085,.075,.29,.12);
+     if(base==='wavy')for(let i=0;i<4;i++)sphere(head,hair,x+Math.sin(i*2)*.015,-.05-i*.1,-.085,.078,.12,.11);
+     if(base==='curls')for(let i=0;i<9;i++)sphere(head,hair,x+.025*Math.cos(i*2),-.04*i,-.05+.05*Math.sin(i*2),.086);
+     if(id==='braid'||id==='sideBraid')for(let i=0;i<6;i++)sphere(head,hair,x+Math.sin(i*2)*.015,-.015-i*.075,id==='braid'?.055:-.105+i*.05,.055-i*.003,.065,.07);
      if(id==='tail')sphere(head,hair,side*.29,-.08,-.09,.10,.23,.11);
+     if(id==='lowTail')sphere(head,hair,side*.29,-.25,-.05,.10,.21,.11);
      if(id==='bun')sphere(head,hair,side*.27,.1,-.03,.115);
+     if(id==='puff')sphere(head,hair,side*.28,.01,-.05,.14);
     }
     if(p.top==='bun')sphere(head,hair,0,.29,-.07,.13);
+    if(p.top==='half')sphere(head,hair,0,.18,-.21,.1,.16,.12);
+    if(p.top==='crop')for(let i=-3;i<=3;i++)sphere(head,hair,.058*i,.25-i*i*.008,.05,.074,.067,.11);
+    if(p.top==='afro')for(let i=0;i<18;i++)sphere(head,hair,.26*Math.sin(i/18*TAU),.07+.21*Math.cos(i/18*TAU),-.065,.119);
+    if(p.crown)for(let i=-8;i<=8;i++)sphere(head,hair,.259*Math.sin(i*.18),.01+.29*Math.cos(i*.18),.106,.039);
     if(['buns','puffs'].includes(p.top))for(const side of [-1,1])sphere(head,hair,side*.23,.22,-.05,p.top==='puffs'?.16:.12);
     if(p.top==='curls')for(let i=0;i<12;i++){const a=i/12*TAU;sphere(head,hair,Math.sin(a)*.2,.19+Math.cos(a)*.055,Math.cos(a)*.14-.04,.08);}
-    if(p.back==='long')sphere(head,hair,0,-.16,-.2,.22,.30,.10);
-    if(p.back==='wavy')for(let i=0;i<4;i++)sphere(head,hair,Math.sin(i*2)*.015,-.04-i*.1,-.205,.22,.14,.1);
-    if(p.back==='tail')sphere(head,hair,0,-.11,-.31,.11,.25,.12);
-    if(p.back==='braid')for(let i=0;i<6;i++)sphere(head,hair,Math.sin(i*2)*.015,-i*.075,-.28,.065-i*.004,.07,.075);
-    if(p.back==='bun')sphere(head,hair,0,-.035,-.29,.13);
+    const back=paint('back'),base=p.layers?.back||p.back;
+    if(base==='bob')sphere(head,back,0,-.08,-.2,.22,.19,.1);
+    if(base==='long')sphere(head,back,0,-.16,-.2,.22,.30,.10);
+    if(base==='wavy')for(let i=0;i<4;i++)sphere(head,back,Math.sin(i*2)*.015,-.04-i*.1,-.205,.22,.14,.1);
+    if(base==='curls')for(let i=0;i<20;i++)sphere(head,back,(i%5-2)*.087,-Math.floor(i/5)*.1,-.225+.021*Math.sin(i),.09);
+    if(p.back==='tail')sphere(head,back,0,-.11,-.31,.11,.25,.12);
+    if(p.back==='high')sphere(head,back,0,.025,-.29,.11,.27,.12);
+    if(p.back==='braid')for(let i=0;i<6;i++)sphere(head,back,Math.sin(i*2)*.015,-i*.075,p.layers?.back?-.34:-.28,.065-i*.004,.07,.075);
+    if(p.back==='bun')sphere(head,back,0,-.035,-.29,.13);
+    if(p.back==='twist')sphere(head,back,.14,-.095,-.23,.12);
    }else{
    const long=['lang','lang_pony','golvend','krullen','halfop','vlechten','zijvlecht','kroonvlecht'].includes(shape),bob=['bob','bob_pony'].includes(shape);
    if(long||bob)for(const side of [-1,1]){const length=bob?.19:.29;for(let i=0;i<(shape==='golvend'?3:1);i++)sphere(head,hair,side*(.218+Math.sin(i)*.02),(bob?-.08:-.17)-i*.09,-.085,.075,length/(shape==='golvend'?2:1),.12);}
@@ -78,7 +96,7 @@ const Avatar3D=(()=>{
    if(['knot','opgestoken','spacebuns','afro_puffs','halfop'].includes(shape)){const sides=['spacebuns','afro_puffs'].includes(shape)?[-1,1]:[0];sides.forEach(side=>sphere(head,hair,side*.24,shape==='opgestoken'?0:.25,side?-.04:-.13,.13));}
    if(['krullen','kort_krul','afro','afro_puffs','kroonvlecht'].includes(shape)){for(let i=0;i<18;i++){const a=i/18*TAU,r=shape==='afro'?.28:.24;sphere(head,hair,Math.sin(a)*r,.06+Math.cos(a)*.17,-.05+(i%3-1)*.09,shape==='afro'?.12:.075);}}
    }
-   if(color==='rainbow'){let i=0;head.children.filter(m=>m.material===hair).forEach(m=>{m.material=material(['#ef8eae','#edc769','#86bd9b','#80b6d7','#aa93cd'][i++%5]);});}
+   if(paints.has('rainbow')){let i=0;head.children.filter(m=>m.material===paints.get('rainbow')).forEach(m=>{m.material=material(['#ef8eae','#edc769','#86bd9b','#80b6d7','#aa93cd'][i++%5]);});}
   }
   // Reuse the catalogue illustration, but mount its volume on a real anatomical anchor.
   function accessoryMesh(item,source,clip=null){
