@@ -4,14 +4,21 @@ const World = (() => {
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   let P,cb={},pos={...R.START},path=[],goal=null,frame=0,last=0,lastSave=0,active=false,facing=1,els={},actionKey='';
   const keys=new Set();
+  let family=[],walk=null;
   function show(profile,callbacks){
     if(active)hide();P=profile;cb=callbacks||{};R.migrate(P);pos={...P.town.pos};path=[];goal=null;keys.clear();actionKey='';active=true;
-    document.body.classList.add('in-world');build();
+    const players=cb.spelers?.()||[];
+    family=GezinsRegels.migrate(P).leden.flatMap(member=>{
+      if(member.rol!=='speler')return [{member,person:HouseUI.lid(member),portrait:member}];
+      const other=players.find(p=>p.id===member.speler);
+      return other?[{member,person:HouseUI.bewoner(other),portrait:GezinsRegels.alsLid(other,member.id)}]:[];
+    });
+    document.body.classList.add('in-world');build();startWalk();
     window.addEventListener('keydown',onKey);window.addEventListener('keyup',onKeyUp);window.addEventListener('blur',clearKeys);window.addEventListener('resize',layout);window.addEventListener('pagehide',savePosition);
     last=performance.now();layout();updateHud();frame=requestAnimationFrame(tick);
   }
   function hide(){
-    active=false;World3D.detach();cancelAnimationFrame(frame);frame=0;keys.clear();path=[];goal=null;
+    active=false;World3D.detach();walk=null;family=[];cancelAnimationFrame(frame);frame=0;keys.clear();path=[];goal=null;
     window.removeEventListener('keydown',onKey);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('blur',clearKeys);window.removeEventListener('resize',layout);window.removeEventListener('pagehide',savePosition);
     document.querySelectorAll('.town-dialog[open]').forEach(d=>d.close());document.body.classList.remove('in-world');
     if(P){P.town.pos={...pos};cb.save?.();}
@@ -23,6 +30,7 @@ const World = (() => {
     const menu=$('#world-menu');menu.classList.remove('is-open');$('#world-menu-toggle').setAttribute('aria-expanded','false');
     const setMenu=open=>{menu.classList.toggle('is-open',open);$('#world-menu-toggle').setAttribute('aria-expanded',String(open));if(open)keys.clear();};
     $('#world-menu-toggle').onclick=()=>setMenu(!menu.classList.contains('is-open'));
+    $('#btn-world-walk').onclick=openWalk;
     menu.onclick=e=>{if(e.target.closest('.world-top button'))setMenu(false);};
     $('#world').innerHTML=`<div class="village-viewport" id="village-viewport">
       <div class="village-hud"><div><small>${S.icoon} ${S.naam.toUpperCase()} IN HET DORP</small><strong id="village-region">Modeplein</strong></div><div class="town-hud-buttons"><button class="btn ghost sm" id="village-weather" type="button" hidden></button><button class="btn ghost sm" id="village-journal" type="button">📖 Dorpsboek</button><button class="btn ghost sm" id="village-overview" type="button">🗺️ Kaart</button></div></div>
@@ -73,7 +81,8 @@ const World = (() => {
   function tick(now){
     if(!active)return;const dt=Math.min(Math.max((now-last)/1000,0),.05);last=now;
     let next={...pos},arrived=null;
-    if(!blocked()){
+    const paused=blocked();
+    if(!paused){
       const direction=World3D.direction(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'))),dx=direction.x,dy=direction.y;
       if(dx||dy){const len=Math.hypot(dx,dy),x=pos.x+dx/len*dt*R.SPEED,y=pos.y+dy/len*dt*R.SPEED;
         if(R.walkable(x,y))next={x,y};else if(R.walkable(x,pos.y))next.x=x;else if(R.walkable(pos.x,y))next.y=y;
@@ -81,7 +90,8 @@ const World = (() => {
     }
     const moving=R.dist(pos,next)>.01;if(moving&&Math.abs(next.x-pos.x)>.01)facing=next.x>pos.x?1:-1;pos=next;
     if(moving){P.town.pos={...pos};if(now-lastSave>5000){lastSave=now;cb.save?.();}}
-    World3D.update(P,{pos,moving,facing,path});updateHud();if(arrived)activate(arrived);if(active)frame=requestAnimationFrame(tick);
+    if(!paused)walk.update(pos,moving,dt);
+    World3D.update(P,{pos,moving,facing,path,walkers:walk.walkers,paused});updateHud();if(arrived)activate(arrived);if(active)frame=requestAnimationFrame(tick);
   }
   function updateHud(){
     const t=nearby(),weer=VillageSeasons.neerslag(),key=t?`${t.kind}_${t.id}_${P.town.collected.includes(t.id)}`:`none_${weer?.aan}`;
@@ -105,5 +115,42 @@ const World = (() => {
     document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{const id=b.dataset.claim,stars=R.claim(P.town,id);if(!stars)return;const gain=cb.reward?.(stars,id);cb.save?.();refreshNodes();openJournal(only);$('#town-quest-result').innerHTML=`<p class="town-earned">${'⭐'.repeat(stars)} Dank je wel! ${gain?`+${gain.xp} XP · +${gain.coins} munten`:''}</p>${gain?.extra||''}`;Sound.play('tada');});
     document.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>{const t=R.nextTarget(P.town,b.dataset.guide);if(!t)return;$('#town-dialog').close();goTo(HOUSES.some(h=>h.id===t.id)?'house':R.NPCS.some(n=>n.id===t.id)?'npc':'node',t.id);});
   }
-  return {show,hide,HOUSES,_tick:tick,_state:()=>({active,pos:{...pos},path:[...path],goal})};
+  function startWalk(){
+    const group=family.filter(f=>f.member.wandelt).map(f=>f.person);
+    walk=FamilyWalk.create(pos,group.length);
+    World3D.setFamily(group);
+    $('#btn-world-walk').textContent='👣 Samen wandelen'+(group.length?' ('+group.length+')':'');
+  }
+  function openWalk(){
+    if(!active)return;
+    if(!family.length){
+      const d=dialog('👣 Samen wandelen','<p>Kies eerst wie er bij je gezin hoort. Daarna kun je samen op pad.</p><button class="btn" id="walk-create">Mijn gezin maken</button>');
+      $('#walk-create').onclick=()=>{d.close();cb.gezin?.();};
+      return;
+    }
+    const selected=family.map(f=>!!f.member.wandelt);
+    if(!selected.some(Boolean))selected.fill(true);
+    const d=dialog('Wie loopt er mee?',`
+      <p class="town-dialog-intro">Tik op de gezinsleden die je mee wilt nemen.</p>
+      <div class="walk-group">${family.map(({person})=>`<button class="walk-person" type="button"><canvas width="160" height="160" aria-hidden="true"></canvas><span>${esc(person.name)}</span></button>`).join('')}</div>
+      <div class="walk-actions"><button class="btn ghost sm" id="walk-all">Iedereen</button><button class="btn ghost sm" id="walk-alone">Niemand</button><button class="btn" id="walk-start">Wandelen</button></div>`);
+    const cards=[...d.querySelectorAll('.walk-person')];
+    function refresh(){
+      cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(selected[i])));
+      $('#walk-start').textContent=selected.some(Boolean)?'Samen op pad':'Alleen lopen';
+    }
+    cards.forEach((card,i)=>{
+      card.onclick=()=>{selected[i]=!selected[i];refresh();Sound.play('klik');};
+      card.querySelector('canvas').getContext('2d').drawImage(Familie.portret(family[i].portrait),0,0);
+    });
+    $('#walk-all').onclick=()=>{selected.fill(true);refresh();};
+    $('#walk-alone').onclick=()=>{selected.fill(false);refresh();};
+    $('#walk-start').onclick=()=>{
+      family.forEach(({member},i)=>{if(selected[i])member.wandelt=true;else delete member.wandelt;});
+      d.close();startWalk();Sound.play('ding');
+      if(cb.save?.()===false)cb.toast?.('Je wandelkeuze kon niet worden bewaard.');
+    };
+    refresh();
+  }
+  return {show,hide,openWalk,HOUSES,_tick:tick,_state:()=>({active,pos:{...pos},path:[...path],goal,walkers:walk?.walkers.map(w=>({...w.pos,moving:w.moving}))||[]})};
 })();

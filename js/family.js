@@ -6,7 +6,7 @@ const Gezin=(()=>{
  const HTML=`<div class="gz-scene" id="gz-scene" aria-label="Woonkamer met je gezin. Tik op iemand om diegene te veranderen."></div>
 <header class="gz-top"><button class="gz-kn" id="gz-terug" type="button" aria-label="Terug naar je huis">←<span>Huis</span></button><h1>Mijn gezin</h1><button class="gz-kn" id="gz-foto" type="button" aria-label="Gezinsfoto maken"><i>📷</i><span>Foto</span></button><button class="gz-kn" id="gz-opnieuw" type="button" aria-label="Opnieuw beginnen"><i>↺</i></button><button class="gz-kn" id="gz-geluid" type="button"></button></header>
 <p class="gz-hint weg" id="gz-hint" role="status"></p>
-<footer class="gz-onder" id="gz-onder"><div class="gz-start" id="gz-start" hidden></div><nav class="gz-leden" id="gz-leden" aria-label="Gezinsleden"></nav></footer>
+<footer class="gz-onder" id="gz-onder"><div class="gz-start" id="gz-start" hidden></div><button class="gz-kn hoofd" id="gz-wandel" type="button" hidden>👣 Samen wandelen</button><nav class="gz-leden" id="gz-leden" aria-label="Gezinsleden"></nav></footer>
 <section class="gz-paneel" id="gz-paneel" aria-label="Gezinslid veranderen" hidden></section>
 <dialog class="gz-dialoog" id="gz-kies" aria-labelledby="gz-kies-titel"></dialog>
 <dialog class="gz-dialoog foto" id="gz-fotokader" aria-label="Gezinsfoto"></dialog>
@@ -22,9 +22,9 @@ const Gezin=(()=>{
 
  /* ---------- wie is erbij: eerst de speler zelf, dan het bewaarde gezin ---------- */
  const anderen=cb.spelers(),ster=GezinsRegels.alsLid(P,'ster');
- const uitOpslag=l=>{if(l.rol!=='speler')return l;const p=anderen.find(q=>q.id===l.speler);return p?GezinsRegels.alsLid(p,l.id):null;};
+ const uitOpslag=l=>{if(l.rol!=='speler')return l;const p=anderen.find(q=>q.id===l.speler);return p?{...GezinsRegels.alsLid(p,l.id),wandelt:l.wandelt}:null;};
  let staat={leden:[ster,...P.gezin.leden.map(uitOpslag).filter(Boolean)],foto:P.gezin.foto||null};
- function bewaar(){P.gezin={v:1,leden:staat.leden.slice(1).map(l=>l.rol==='ster'?{id:l.id,rol:'speler',speler:l.speler}:l),...(staat.foto?{foto:staat.foto}:{})};if(cb.save()===false)hint('Bewaren lukt nu niet. Er is geen ruimte meer op dit apparaat.',5000);}
+ function bewaar(){P.gezin={v:1,leden:staat.leden.slice(1).map(l=>l.rol==='ster'?{id:l.id,rol:'speler',speler:l.speler,wandelt:l.wandelt}:l),...(staat.foto?{foto:staat.foto}:{})};if(cb.save()===false)hint('Bewaren lukt nu niet. Er is geen ruimte meer op dit apparaat.',5000);}
  const nieuwLid=rol=>GezinsRegels.nieuw(P,rol),spelerLid=p=>GezinsRegels.alsLid(p,GezinsRegels.schoonLid({rol:'speler',speler:p.id},P,P.gezin.leden)?.id);
 
  /* ---------- 3D ---------- */
@@ -98,6 +98,8 @@ const Gezin=(()=>{
   const n=$('#gz-leden'),alleen=staat.leden.length===1;n.replaceChildren(...staat.leden.map(l=>el('button',{type:'button',className:'gz-lid','aria-label':l.name+(l.rol==='ster'?' bekijken':' veranderen'),klik:()=>kies(l.id)},plaatje(l,'hoofd'),el('span',{tekst:l.name}))),staat.leden.length<=MAX?el('button',{type:'button',className:'gz-lid',id:'gz-erbij',klik:kiesNieuw},el('b',{tekst:'+','aria-hidden':'true'}),el('span',{tekst:'Erbij'})):'');
   const s=$('#gz-start');s.hidden=!alleen;if(alleen)s.replaceChildren(el('button',{type:'button',className:'gz-kn hoofd',klik:kiesNieuw},el('i',{tekst:'＋'}),'Gezinslid erbij'),el('button',{type:'button',className:'gz-kn',klik:voorbeeld},el('i',{tekst:'👨‍👩‍👧‍👦'}),'Voorbeeldgezin'));
   $('#gz-foto').disabled=alleen;
+  $('#gz-wandel').hidden=alleen||!cb.wandelen;
+  $('#gz-wandel').onclick=cb.wandelen;
   // Op een telefoon kan het nieuwe gezichtje achter de vaste plusknop vallen.
   if(naarEind)n.scrollLeft=n.scrollWidth;
  }

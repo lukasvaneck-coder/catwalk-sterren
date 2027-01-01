@@ -57,6 +57,24 @@ async page=>{
   const laatste=await p.locator('.gz-lid',{hasText:'Zusje 2'}).boundingBox(),plus=await p.locator('#gz-erbij').boundingBox();
   check(laatste.x>=0&&laatste.x+laatste.width<=plus.x,'Nieuw zusje achter de plusknop');
   await foto('zusjes');ok.push('twee zusjes op telefoon');
+  await kaart('Ster');await p.locator('#gz-wandel').tap();await dorp();
+  await p.locator('#walk-alone').tap();
+  for(const name of ['Papa','Zusje 2','Ster'])await p.getByRole('button',{name,exact:true}).tap();
+  await foto('wandelkeuze');await p.locator('#walk-start').tap();
+  const samen=()=>p.waitForFunction(()=>World3D.debug().family.filter(f=>f.ready).map(f=>f.name).join()==='Papa,Zusje 2,Ster');
+  await samen();await foto('wandelen');
+  const begin=await p.evaluate(()=>World._state().pos);
+  await p.keyboard.down('ArrowLeft');
+  await p.waitForFunction(b=>TownRules.dist(b,World._state().pos)>170&&World._state().walkers.some(w=>w.moving),begin);
+  await p.keyboard.up('ArrowLeft');
+  await p.waitForFunction(()=>World._state().walkers.every(w=>!w.moving));
+  await menu('#btn-world-thuis');await huis();check(await p.evaluate(()=>!World3D.debug().family.length),'Wandelaars blijven in het dorp actief');
+  await p.locator('.th-terug').tap();await dorp();await samen();
+  await p.reload();await p.locator('#profiles .profile').nth(1).click();await dorp();await samen();
+  await menu('#btn-world-walk');check(await p.locator('.walk-person[aria-pressed=true]').count()===3,'Wandelkeuze kwijt');
+  await p.locator('#walk-alone').tap();await p.locator('#walk-start').tap();
+  check(!(await save(1)).gezin.leden.some(l=>l.wandelt)&&await p.evaluate(()=>!World._state().walkers.length),'Alleen lopen mislukt');
+  ok.push('samen wandelen, thuiskomen, herladen en alleen lopen');
   check(!errors.length,errors.join('; '));return {ok};
  }catch(e){await p.screenshot({path:'test-results/gezin/fout.png'}).catch(()=>{});return {FOUT:e.message,ok,errors};}finally{await ctx.close();}
 }

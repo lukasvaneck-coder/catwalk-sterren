@@ -111,6 +111,10 @@ const WorldDoll=(()=>{
     if(moving&&step>.0001&&step<.5){const target=Math.atan2(dx,dz),diff=Math.atan2(sin(target-angle),cos(target-angle)),d=diff*min(1,dt*14);angle+=d;turn=dt?d/dt:0;}
     if(dt)speed+=((step<.5?step/dt:0)-speed)*min(1,dt*6);
    }
+   if(!moving&&Number.isFinite(options.idleAngle)){
+    const diff=options.idleAngle-angle;
+    angle+=Math.atan2(sin(diff),cos(diff))*(1-exp(-5*dt));
+   }
    root.position.copy(position);root.rotation.set(0,angle,0);previous=position.clone();if(moving)phase+=dt*11;
    if(plan){plan.root.scale.setScalar(1/SCALE);plan.update(p,position,options);plan.root.position.set(0,0,0);plan.root.rotation.set(0,0,0);return;}
    if(kit)pose(dt,now,turn,{moving,working,carrying,sitting,dance,ground:position.y});

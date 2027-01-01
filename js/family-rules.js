@@ -11,11 +11,12 @@ const GezinsRegels=(()=>{
   return r;}
  function schoonLid(l,p,leden){
   if(!l||typeof l!=='object')return null;
-  if(l.rol==='speler')return typeof l.speler==='string'&&l.speler!==p.id&&!leden.some(q=>q.speler===l.speler)?{id:nieuwId(leden),rol:'speler',speler:l.speler}:null;
+  const mee=l.wandelt===true?{wandelt:true}:{};
+  if(l.rol==='speler')return typeof l.speler==='string'&&l.speler!==p.id&&!leden.some(q=>q.speler===l.speler)?{id:nieuwId(leden),rol:'speler',speler:l.speler,...mee}:null;
   const rol=typeof l.rol==='string'&&Object.hasOwn(GezinsKast.ROLLEN,l.rol)?GezinsKast.ROLLEN[l.rol]:null;if(!rol)return null;
   const q={id:nieuwId(leden),rol:l.rol,name:(typeof l.name==='string'?l.name.trim().slice(0,NAAM):'')||rol.naam,man:l.rol==='baby'?l.man===true:rol.man,leeftijd:OUD.includes(l.rol)?'groot':['baby','peuter','kind','tiener'].includes(l.leeftijd)?l.leeftijd:rol.leeftijd,lengte:getal(l.lengte,50)};
   q.kapsel=Familie.KAPSELS.some(([id])=>id===l.kapsel)||ITEM_BY_ID[l.kapsel]?.cat==='hair'?l.kapsel:rol.kapsel;q.baard=q.man&&['groot','tiener'].includes(q.leeftijd)&&Familie.BAARDEN.some(([id])=>id===l.baard)?l.baard:'geen';if(l.speen===false)q.speen=false;
-  const k=l.look||{};q.look={...FaceFeatures.normalize(k),skin:uit(SKINS,k.skin,'s2'),eyes:uit(EYES,k.eyes,'e2'),hairColor:uit(HAIR_COLORS,k.hairColor,'bruin'),build:getal(k.build,40)};q.outfit=schoonOutfit(l.outfit,q,p);return q;}
+  const k=l.look||{};q.look={...FaceFeatures.normalize(k),skin:uit(SKINS,k.skin,'s2'),eyes:uit(EYES,k.eyes,'e2'),hairColor:uit(HAIR_COLORS,k.hairColor,'bruin'),build:getal(k.build,40)};q.outfit=schoonOutfit(l.outfit,q,p);return Object.assign(q,mee);}
  function migrate(p){const g=p.gezin&&typeof p.gezin==='object'?p.gezin:{},leden=[];for(const l of (Array.isArray(g.leden)?g.leden:[])){if(leden.length>=MAX)break;const q=schoonLid(l,p,leden);if(q)leden.push(q);}
   p.gezin={v:1,leden,...(typeof g.foto==='string'&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(g.foto)&&g.foto.length<150000?{foto:g.foto}:{})};return p.gezin;}
  /* Een nieuw gezinslid lijkt op de speler: zelfde huid, ogen en haarkleur. */
