@@ -20,7 +20,12 @@ const GezinsRegels=(()=>{
   p.gezin={v:1,leden,...(typeof g.foto==='string'&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(g.foto)&&g.foto.length<150000?{foto:g.foto}:{})};return p.gezin;}
  /* Een nieuw gezinslid lijkt op de speler: zelfde huid, ogen en haarkleur. */
  const NATUUR=['blond','platina','honing','lichtbruin','bruin','donker','zwart','rood','koper','zilver'];
- function nieuw(p,rol){const r=GezinsKast.ROLLEN[rol],zelfde=p.gezin.leden.filter(l=>l.rol===rol).length;return schoonLid({rol,name:r.naam+(zelfde?' '+(zelfde+1):''),man:r.man,leeftijd:r.leeftijd,lengte:r.lengte,kapsel:r.kapsel,baard:r.baard,look:{skin:p.look.skin,eyes:p.look.eyes,hairColor:r.haar||(NATUUR.includes(p.look.hairColor)?p.look.hairColor:'bruin'),...r.look},outfit:r.outfit||setje(r.kleding)},p,p.gezin.leden);}
+ function nieuw(p,rol){
+  const r=GezinsKast.ROLLEN[rol],leden=p.gezin.leden;
+  let name=r.naam,n=1;
+  while(leden.some(l=>l.name===name))name=r.naam+' '+(++n);
+  return schoonLid({rol,name,man:r.man,leeftijd:r.leeftijd,lengte:r.lengte,kapsel:r.kapsel,baard:r.baard,look:{skin:p.look.skin,eyes:p.look.eyes,hairColor:r.haar||(NATUUR.includes(p.look.hairColor)?p.look.hairColor:'bruin'),...r.look},outfit:r.outfit||setje(r.kleding)},p,leden);
+ }
  /* Een speler uit het spel als figuur in het gezin: alleen lezen, altijd zoals die nu is. */
  const alsLid=(p,id)=>({id,rol:'ster',speler:p.id,name:p.name,leeftijd:'ster',man:false,kapsel:p.outfit.hair||'hair_lang',baard:'geen',lengte:50,look:p.look,outfit:Object.fromEntries(Object.entries(p.outfit).filter(([k,v])=>{const it=ITEM_BY_ID[v];return it&&k!=='hair'&&k!=='pet'&&(k.startsWith('mk_')||DressingDoll.supports(it));}))});
  return {MAX,NAAM,OUD,NATUUR,migrate,schoonLid,nieuw,alsLid,setje};

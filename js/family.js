@@ -94,14 +94,23 @@ const Gezin=(()=>{
 
  /* ---------- onderste rij ---------- */
  function hint(t,ms=3600){const h=$('#gz-hint');h.textContent=t;h.classList.remove('weg');clearTimeout(hint.t);hint.t=setTimeout(()=>h.classList.add('weg'),ms);}
- function ledenrij(){
+ function ledenrij(naarEind=false){
   const n=$('#gz-leden'),alleen=staat.leden.length===1;n.replaceChildren(...staat.leden.map(l=>el('button',{type:'button',className:'gz-lid','aria-label':l.name+(l.rol==='ster'?' bekijken':' veranderen'),klik:()=>kies(l.id)},plaatje(l,'hoofd'),el('span',{tekst:l.name}))),staat.leden.length<=MAX?el('button',{type:'button',className:'gz-lid',id:'gz-erbij',klik:kiesNieuw},el('b',{tekst:'+','aria-hidden':'true'}),el('span',{tekst:'Erbij'})):'');
   const s=$('#gz-start');s.hidden=!alleen;if(alleen)s.replaceChildren(el('button',{type:'button',className:'gz-kn hoofd',klik:kiesNieuw},el('i',{tekst:'＋'}),'Gezinslid erbij'),el('button',{type:'button',className:'gz-kn',klik:voorbeeld},el('i',{tekst:'👨‍👩‍👧‍👦'}),'Voorbeeldgezin'));
   $('#gz-foto').disabled=alleen;
+  // Op een telefoon kan het nieuwe gezichtje achter de vaste plusknop vallen.
+  if(naarEind)n.scrollLeft=n.scrollWidth;
  }
  const harten=id=>{if(rustig)return;const f=figuren.get(id),p=new T.Vector3(f.px,f.maat.top*.9,f.pz).project(camera),x=(p.x+1)/2*innerWidth,y=(1-p.y)/2*innerHeight;for(let i=0;i<5;i++){const h=el('span',{className:'gz-hart',tekst:['💛','💜','⭐','💗','✨'][i]});h.style.cssText=`left:${x}px;top:${y}px;--x:${(i-2)*34}px;animation-delay:${i*.07}s`;root.append(h);setTimeout(()=>h.remove(),1900);}};
- function voegtoe(l,stil){$('#gz-hint').classList.add('weg');staat.leden.push(l);const f=erbij(l);opstelling();f.x=f.px;f.z=f.pz;bewaar();if(!stil){ledenrij();Sound.play('tada');}later(()=>{if(figuren.has(l.id)){f.pop.play(performance.now()/1000+f.ronde);harten(l.id);}},rustig?0:520);return f;}
- function voorbeeld(){['papa','mama','broer'].forEach((r,i)=>later(()=>{voegtoe(nieuwLid(r),true);if(i===2){ledenrij();hint('Tik op iemand om kapsel, gezicht en kleding te kiezen');}Sound.play('pop');},i*(rustig?0:330)));$('#gz-start').hidden=true;}
+ function voegtoe(l,stil){$('#gz-hint').classList.add('weg');staat.leden.push(l);const f=erbij(l);opstelling();f.x=f.px;f.z=f.pz;bewaar();if(!stil){ledenrij(true);Sound.play('tada');}later(()=>{if(figuren.has(l.id)){f.pop.play(performance.now()/1000+f.ronde);harten(l.id);}},rustig?0:520);return f;}
+ function voorbeeld(){
+  const rollen=['papa','mama','broer','zus'];
+  $('#gz-start').hidden=true;$('#gz-erbij').disabled=true;
+  rollen.forEach((r,i)=>later(()=>{
+   voegtoe(nieuwLid(r),true);Sound.play('pop');
+   if(i===rollen.length-1){ledenrij(true);hint('Tik op iemand om kapsel, gezicht en kleding te kiezen');}
+  },i*(rustig?0:330)));
+ }
  function kiesNieuw(){
   Sound.play('klik');const d=$('#gz-kies'),al=staat.leden.filter(l=>l.rol==='ster').map(l=>l.speler),kaart=(l,naam,doe)=>el('button',{type:'button',className:'gz-tegel hoog',klik:()=>{d.close();doe();}},plaatje(l,'heel',true),el('span',{tekst:naam}));
   d.replaceChildren(el('header',{},el('h2',{id:'gz-kies-titel',tekst:'Wie komt erbij?'}),el('button',{type:'button',className:'gz-kn','aria-label':'Sluiten',tekst:'✕',klik:()=>d.close()})),el('div',{className:'gz-kaarten'},...Object.entries(ROLLEN).map(([rol,r])=>{const l=nieuwLid(rol);return kaart({...l,name:''},r.kaart,()=>{voegtoe(l);hint(`Tik op ${l.name} om alles te veranderen`);});}),...anderen.filter(p=>!al.includes(p.id)).map(p=>{const l=spelerLid(p);return kaart(l,p.name,()=>voegtoe(l));})));d.showModal();
@@ -137,9 +146,11 @@ const Gezin=(()=>{
   b.append(...schuif('Lengte','Klein','Groot',l.lengte??50,(q,v)=>{q.lengte=v;}),...schuif('Figuur','Slank','Stevig',l.look.build??40,(q,v)=>{q.look.build=v;}),weg(l));
  }
  const haarkleuren=()=>[...NATUUR.map(id=>HAIR_COLORS.find(h=>h.id===id)),...HAIR_COLORS.filter(h=>!NATUUR.includes(h.id))];
- const LANG='hair_kort hair_bob hair_bob_pony hair_lang hair_lang_pony hair_golvend hair_staart hair_zijstaart hair_knot hair_halfop hair_opgestoken hair_staartjes hair_vlechten hair_zijvlecht hair_kroonvlecht hair_spacebuns hair_kort_krul hair_krullen hair_afro hair_afro_puffs'.split(' ');
+ const LANG='hair_bob hair_bob_pony hair_lang hair_lang_pony hair_golvend hair_staart hair_zijstaart hair_knot hair_halfop hair_opgestoken hair_staartjes hair_vlechten hair_zijvlecht hair_kroonvlecht hair_spacebuns hair_krullen hair_afro hair_afro_puffs'.split(' ');
  function tabHaar(b,l){
-  const kaal=q=>({...q,outfit:zonder(q.outfit,'hat')}),t=(id,n)=>tegel(plaatje(kaal({...l,kapsel:id}),'haar'),n,l.kapsel===id,()=>verander(q=>{q.kapsel=id;})),kort=Familie.KAPSELS.map(([id,n])=>t(id,n)),lang=LANG.filter(id=>ITEM_BY_ID[id]).map(id=>t(id,ITEM_BY_ID[id].name));
+  const kaal=q=>({...q,outfit:zonder(q.outfit,'hat')}),t=(id,n)=>tegel(plaatje(kaal({...l,kapsel:id}),'haar'),n,l.kapsel===id,()=>verander(q=>{q.kapsel=id;}));
+  const uitKast=ids=>ids.filter(id=>ITEM_BY_ID[id]).map(id=>t(id,ITEM_BY_ID[id].name));
+  const kort=[...Familie.KAPSELS.map(([id,n])=>t(id,n)),...uitKast(['hair_kort','hair_kort_krul'])],lang=uitKast(LANG);
   b.append(kop('Haarkleur'),kleuren(haarkleuren(),l.look.hairColor,(q,v)=>{q.look.hairColor=v;},'Haarkleur'));
   const blokken=[[kop('Kort en stoer'),el('div',{className:'gz-rooster'},...kort)],[kop('Halflang, lang en opgestoken'),el('div',{className:'gz-rooster'},...lang)]];if(!l.man)blokken.reverse();b.append(...blokken.flat());
  }
