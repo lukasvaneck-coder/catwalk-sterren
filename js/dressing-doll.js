@@ -94,7 +94,7 @@ const DressingDoll=(()=>{
   const hairItem=get('hair')||ITEM_BY_ID.hair_lang;
   if(!p.skipHair)hairModel(r,s,head,p,hairItem,get('hat'));
   // Bands, clips and crowns rest on top of voluminous hair instead of inside it.
-  r.volume=look.hairParts?HairParts.normalize(look.hairParts).top==='curls'?1.06:1:{kort:1.07,kort_krul:1.1,krullen:1.14,afro:1.27}[hairItem.shape]||1;
+  r.volume=look.hairParts?({curls:1.06,crop:1.07,afro:1.27}[look.hairParts.top]||1):{kort:1.07,kort_krul:1.1,krullen:1.14,afro:1.27}[hairItem.shape]||1;
   for(const slot of ['hat','ears','glasses'])if(get(slot)&&(slot!=='ears'||get('hat')?.shape!=='hood'))DressingProps.build(r,s,head,get(slot));
  }
  function mouth(head,v,item,fz){
@@ -133,8 +133,19 @@ const DressingDoll=(()=>{
  const RAINBOW=['#ef6f9b','#f5a34f','#f2d14c','#6cc58c','#5ba7e0','#9a78d8'];
  const HAT_COVERS=['cap','beanie','sunhat','bucket','swimcap','rainhat','bandana','witchhat','helmet','spacehelmet','santa','beret','piratehat','chefhat','hennin','classic','slouch','fisher','flaps','fur','gnome','hood','crochet',...DressingSki.HELMETS];
  function hairModel(r,s,head,p,item,hat){
-  const look=p.look,color=(HAIR_COLORS.find(h=>h.id===look.hairColor)||HAIR_COLORS[2]).c,rainbow=color==='rainbow',covered=HAT_COVERS.includes(hat?.shape),bald=hat?.shape==='swimcap';let nr=0;
-  const tone=(a,rough=.45)=>mat(tint(rainbow?RAINBOW[nr++%6]:color,a),rough),fixed={hair:tone(-.18),light:tone(-.055)},hair=()=>rainbow?tone(-.1):fixed.hair,light=()=>rainbow?tone(-.03):fixed.light,ties=mat('#f595be',.42),gold=mat('#ffca55',.3,.22);
+  const look=p.look,h=look.hairParts&&HairParts.normalize(look.hairParts),covered=HAT_COVERS.includes(hat?.shape),bald=hat?.shape==='swimcap';
+  let color,rainbow,nr=0;
+  function paint(part){
+   const id=h?.colors?.[part]||look.hairColor;
+   color=(HAIR_COLORS.find(c=>c.id===id)||HAIR_COLORS[2]).c;rainbow=color==='rainbow';
+  }
+  paint('top');
+  const tones=new Map(),tone=a=>{
+   const c=tint(rainbow?RAINBOW[nr++%6]:color,a);
+   if(!tones.has(c))tones.set(c,mat(c,.45));
+   return tones.get(c);
+  };
+  const hair=()=>tone(rainbow?-.1:-.18),light=()=>tone(rainbow?-.03:-.055),ties=mat('#f595be',.42),gold=mat('#ffca55',.3,.22);
   const hue=t=>rainbow?new T.Color(RAINBOW[Math.min(5,Math.floor(t*6))]):new T.Color(tint(color,-.135)),lift=look.hairline==='high'?-.15:0,peak=look.hairline==='peak'?.2:0;
   // The parting runs over the crown; every ridge follows the sweep to the ear.
   function cap({wisps=true}={}){
@@ -186,8 +197,15 @@ const DressingDoll=(()=>{
   function filler(cx,cy,cz,rx,ry,rz,face=true){const tuck=covered&&face&&hat.shape!=='spacehelmet';surface(head,mat(rainbow?RAINBOW[5]:tint(color,-.32),.7),48,20,(u,v)=>{const phi=u*TAU,front=Math.max(0,cos(phi)),open=Math.abs(phi>PI?phi-TAU:phi),e=clamp((open-Math.asin(Math.min(1,.64/rx))+.04)/.25),limit=face?mix(Math.acos(clamp((.38-cy)/ry)),2.5,e*e*(3-2*e)):PI,t=v*limit,q=tuck?clamp((cy+ry*cos(t)+.1)/.3):0;return [mix(cx+rx*sin(t)*sin(phi),.59*sin(t)*sin(phi),q),mix(cy+ry*cos(t),.02+.66*cos(t),q),mix(cz+rz*sin(t)*cos(phi),-.04+.56*sin(t)*cos(phi),q)];});}
   function fringe(kind){
    if(kind==='curls'){const places=[],hood=hat?.shape==='hood',low=covered&&!['beret','hennin','spacehelmet'].includes(hat.shape);/* under a brim the curls start lower */for(let row=0;row<2;row++)for(let i=0;i<9;i++){const f=(i/8-.5)*(hood?1.45:1.75),t=hood?1.1+row*.15:low?1.2+row*.1:.92+row*.24;places.push({at:[.62*sin(t)*sin(f),.71*cos(t),.61*sin(t)*cos(f)-.02],turn:[i*1.7,i*2.1+row,i],size:1+.2*(i%2),color:new T.Color(rainbow?RAINBOW[i%6]:tint(color,-.17+.06*(i%3)))});}many(head,mat('#fff',.5),coil(.068),places);return;}
-   const swept=kind==='swept',end=u=>swept?1.0+.42*u**.8-.2*exp(-((u-1)**2)/.004):1.262+.018*sin(u*38)+.03*cos((u-.5)*3);
-   surface(head,mat('#fff',.47),96,20,(u,v)=>{const lean=swept?.5*(1-v):0,phi=(u-.5)*(swept?1.95:1.86)-lean,t=mix(swept?.35:.42,end(u),v),ridge=sin(u*78+(swept?v*7:0)),k=1.012+.012*ridge+.032*sin(PI*v*.62);return [.622*sin(t)*sin(phi)*k,.018+.7*cos(t)*k,.6*sin(t)*cos(phi)*k-.022,hue(u).multiplyScalar(.95+.1*ridge+.05*sin(u*31))];},false).name='hair-fringe';
+   if(kind==='curtain'){
+    for(const side of sides)for(let i=0;i<5;i++){
+     const a=i*.035;
+     strand(head,i%2?light():hair(),[[side*.018,.58,.36],[side*(.14+a),.53,.44],[side*(.34+a),.36,.41-a],[side*(.48+a*.4),.15-a,.29-a]],v=>.006+.066*sin(PI*v)**.62,.65,1);
+    }
+    return;
+   }
+   const swept=kind==='swept'||kind==='reverse',end=u=>swept?1.0+.42*u**.8-.2*exp(-((u-1)**2)/.004):1.262+.018*sin(u*38)+.03*cos((u-.5)*3);
+   surface(head,mat('#fff',.47),96,20,(u,v)=>{if(kind==='reverse')u=1-u;const lean=swept?.5*(1-v):0,phi=((u-.5)*(swept?1.95:1.86)-lean)*(kind==='reverse'?-1:1),t=mix(swept?.35:.42,end(u),v),ridge=sin(u*78+(swept?v*7:0)),k=1.012+.012*ridge+.032*sin(PI*v*.62);return [.622*sin(t)*sin(phi)*k,.018+.7*cos(t)*k,.6*sin(t)*cos(phi)*k-.022,hue(u).multiplyScalar(.95+.1*ridge+.05*sin(u*31))];},false).name='hair-fringe';
   }
   function crop(){
    // Short tousled layers, brushed from the crown to the side.
@@ -198,17 +216,61 @@ const DressingDoll=(()=>{
   // A knitted hood goes around the whole head: long hair, tails and buns are tucked inside, only the fringe shows.
   if(hat?.shape==='hood'){
    const own=look.hairParts&&HairParts.normalize(look.hairParts),front=own?own.front==='open'?null:own.front:['kort_krul','krullen','afro'].includes(item.shape)?'curls':/_pony$/.test(item.shape)?'fringe':null;
-   cap({wisps:!front&&(own?own.left!=='none'||own.right!=='none':item.shape!=='kort')});if(front)fringe(front);return;
+   cap({wisps:!front&&(own?own.left!=='none'||own.right!=='none':item.shape!=='kort')});paint('front');if(front)fringe(front);return;
   }
-  if(look.hairParts){
-   const h=HairParts.normalize(look.hairParts);cap({wisps:h.left==='none'&&h.right==='none'?false:h.front==='open'});if(h.front!=='open')fringe(h.front);
-   for(const [key,side] of [['left',-1],['right',1]]){const id=h[key];
-    if(id==='short')locks(.72,false,{only:[side],to:2});if(id==='long')locks(1.395,false,{only:[side],to:3});if(id==='wavy')locks(1.395,true,{only:[side],to:3});
-    if(id==='braid')braid([[side*.53,-.02,.06],[side*.62,-.3,.1],[side*.56,-.62,.2],[side*.5,-.95,.27]]);if(id==='tail')tail(side*.555,.18,-.09,side,0,.95);if(id==='bun')bun(side*.62,.08,-.1,side*-1.45,.85);
+  function crown(){
+   const afro=h?.top==='afro',curly=h?.top==='curls';
+   braid(Array.from({length:13},(_,i)=>{
+    const a=-1.5+i/12*3;
+    return afro?[.8*sin(a),.19+.75*cos(a),.24]:curly?[.66*sin(a),.07+.73*cos(a),.22]:[.625*sin(a),.03+.7*cos(a),.17];
+   }),.105);
+  }
+  if(h){
+   cap({wisps:false});
+   if(h.top==='bun'&&!covered)bun(0,.661,-.119,0,1.1,true);
+   if(h.top==='buns'||h.top==='puffs')topBuns(h.top);
+   if(h.top==='curls')curls(0,.17,-.05,.66,.6,.6,120,.075,{low:.2});
+   if(h.top==='crop')crop();
+   if(h.top==='half'&&!covered)tail(0,.63,-.2,.15,.9,.6,.04,.13);
+   if(h.top==='afro'){
+    filler(0,.18,-.1,.79,.74,.72);
+    curls(0,.19,-.1,.84,.79,.77,320,.078,{tight:true,low:-.31});
    }
-   if(h.top==='bun'&&!covered)bun(0,.661,-.119,0,1.1);if(h.top==='buns')topBuns('buns');if(h.top==='puffs')topBuns('puffs');if(h.top==='curls')curls(0,.17,-.05,.66,.6,.6,120,.075,{low:.2});
-   if(h.back==='long')locks(1.395,false,{from:4});if(h.back==='wavy')locks(1.395,true,{from:4});if(h.back==='tail')tail(0,.12,-.6,0,1,1.05);
-   if(h.back==='braid')braid([[0,-.1,-.62],[0,-.4,-.68],[.02,-.8,-.6],[0,-1.2,-.52]],.11);if(h.back==='bun')bun(0,-.2,-.62,0,.95).rotation.x=-1.2;return;
+   if(h.crown&&!covered)crown();
+   paint('front');if(h.front!=='open')fringe(h.front);
+   // De losse onderlaag loopt door van de slapen naar de nek.
+   function loose(id,side){
+    const region=side?{only:[side],to:3}:{from:4};
+    if(id==='short'&&side)locks(.72,false,{only:[side],to:2});
+    if(id==='bob'||id==='long'||id==='wavy')locks(id==='bob'?.96:1.395,id==='wavy',region);
+    if(id==='curls'){
+     locks(1.13,true,region);
+     const places=[];
+     for(const sign of region.only||sides)for(let i=0;i<(side?36:44);i++){
+      const a=((side?0:4)+(i%6)*.8)*.19,v=i/44;
+      places.push({at:[sign*.638*cos(a),.24-v*1.07,-.12-.56*sin(a)-v*.12],turn:[i*.24,i,0],size:.9+.2*sin(i),color:hue(i%6/6)});
+     }
+     many(head,mat('#fff',.5),coil(.076),places).name='curls';
+    }
+   }
+   for(const [key,side] of [['left',-1],['right',1]]){
+    const id=h[key];paint(key);loose(h.layers?.[key]||id,side);
+    if(id==='braid')braid([[side*.53,-.02,.06],[side*.62,-.3,.1],[side*.56,-.62,.2],[side*.5,-.95,.27]]);
+    if(id==='sideBraid')braid([[side*.3,-.2,-.5],[side*.62,-.3,-.18],[side*.6,-.62,.14],[side*.47,-1.02,.27]],.108);
+    if(id==='tail')tail(side*.555,covered?.02:.24,-.092,side,.2,1.1,.06);
+    if(id==='lowTail')tail(side*.5,-.16,-.28,side*.75,-.9,1.05,.05,.15);
+    if(id==='bun')bun(side*.62,.05,-.1,side*-1.45,.85);
+    if(id==='puff'){filler(side*.65,.015,-.12,.24,.24,.24,false);curls(side*.65,.015,-.12,.275,.275,.275,54,.068,{face:false,tight:true});}
+   }
+   paint('back');loose(h.layers?.back||h.back);
+   // Houd de bovenste lok vrij van de losse onderlaag.
+   const depth=h.layers?.back||h.top==='afro'?.17:0;
+   if(h.back==='tail')tail(0,.12,-.6-depth,0,1,1.05);
+   if(h.back==='high')covered?tail(.1,0,-.58-depth,.4,1,1):tail(.2,.5,-.42-depth,.9,.75+depth*2,1.25,.05,.155);
+   if(h.back==='braid')braid([[0,-.1,-.62-depth],[0,-.4,-.78-depth],[.02,-.8,-.85-depth],[0,-1.2,-.74-depth]],.11);
+   if(h.back==='bun')bun(0,-.2,-.63-depth,0,.95).rotation.x=-1.2;
+   if(h.back==='twist')bun(.42,-.28,-.42-depth,-2.1,.95).rotation.x=-.5;
+   return;
   }
   const id=item.shape;
   if(['kort_krul','krullen','afro'].includes(id)){
@@ -231,7 +293,7 @@ const DressingDoll=(()=>{
   if(id==='spacebuns')topBuns('buns');if(id==='afro_puffs')topBuns('puffs');
   if(id==='halfop'&&!covered)tail(0,.63,-.2,.15,.9,.6,.04,.13);
   if(id==='opgestoken')bun(.42,-.28,-.42,-2.1,.95).rotation.x=-.5;
-  if(id==='kroonvlecht'&&!covered)braid(Array.from({length:13},(_,i)=>{const a=-1.5+i/12*3;return [.625*sin(a),.03+.7*cos(a),.17];}),.105);
+  if(id==='kroonvlecht'&&!covered)crown();
  }
 
  /* ---------- clothes ---------- */

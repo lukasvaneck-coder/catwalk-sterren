@@ -395,12 +395,17 @@
     swatches($('#skin-swatches'), SKINS.map(s => ({ id: s.id, c: s.c, title: 'Huidskleur' })), t.skin, id => { t.skin = id; renderCreate(); });
     swatches($('#eye-swatches'), EYES.map(e => ({ id: e.id, c: e.c, title: e.name })), t.eyes, id => { t.eyes = id; renderCreate(); });
     $('#hair-custom-status').textContent=t.hairParts?'Voorbeeld: je eigen kapsel. Sla je uiterlijk op om het te dragen.':'';
-    $('#hair-own').hidden=!t.customHair;$('#hair-own').onclick=()=>{t.hairParts=HairParts.normalize(t.customHair);renderCreate();};
+    $('#hair-own').hidden=!t.customHair;
+    $('#hair-own').onclick=()=>{
+      t.hairParts=HairParts.normalize(t.customHair);
+      t.hairColor=t.hairCollection.find(item=>item.id===t.activeHairId)?.color||t.hairColor;
+      renderCreate();
+    };
     t.hairCollection=HairParts.collection(t);
     const editHair=entry=>HairStudio.open({...t,_level:lvl},outfit,(parts,info)=>{
       Object.assign(t,info.look||{});
       if(info.faceOnly){renderCreate();return;}
-      const item={id:info.id||'hair_'+crypto.randomUUID(),name:info.name,parts:{...parts}};
+      const item={id:info.id||'hair_'+crypto.randomUUID(),name:info.name,parts:{...parts},color:info.look.hairColor};
       const index=t.hairCollection.findIndex(x=>x.id===item.id);
       if(index<0)t.hairCollection.push(item);else t.hairCollection[index]=item;
       t.hairParts=parts;t.customHair={...parts};t.activeHairId=item.id;renderCreate();
@@ -418,9 +423,9 @@
       const wear=document.createElement('button');wear.type='button';wear.className='btn ghost';wear.dataset.hairWear=entry.id;
       const selected=!!t.hairParts&&(t.activeHairId?t.activeHairId===entry.id:JSON.stringify(HairParts.normalize(t.hairParts))===JSON.stringify(entry.parts));
       wear.setAttribute('aria-pressed',selected);
-      wear.innerHTML=SterFoto.html({look:{...t,hairParts:entry.parts},outfit:{...outfit,hat:null}},{stand:'haar',w:200,h:200});
+      wear.innerHTML=SterFoto.html({look:{...t,hairColor:entry.color||t.hairColor,hairParts:entry.parts},outfit:{...outfit,hat:null}},{stand:'haar',w:200,h:200});
       const label=document.createElement('span');label.textContent=entry.name;wear.append(label);
-      wear.onclick=()=>{t.hairParts={...entry.parts};t.customHair={...entry.parts};t.activeHairId=entry.id;renderCreate();};
+      wear.onclick=()=>{t.hairParts={...entry.parts};t.customHair={...entry.parts};t.hairColor=entry.color||t.hairColor;t.activeHairId=entry.id;renderCreate();};
       const edit=document.createElement('button');edit.type='button';edit.className='btn ghost sm';edit.dataset.hairEdit=entry.id;edit.textContent='✎ Aanpassen';edit.setAttribute('aria-label',entry.name+' aanpassen');edit.onclick=()=>editHair(entry);
       const remove=document.createElement('button');remove.type='button';remove.className='btn ghost sm';remove.dataset.hairDelete=entry.id;remove.textContent='Verwijderen';remove.setAttribute('aria-label',entry.name+' verwijderen');
       remove.onclick=()=>{
@@ -1023,6 +1028,7 @@
     $('#btn-world-learning').onclick=openLearning;
     $('#btn-fashion-room').onclick=()=>{openFashionRoom(ui.fashionRoom==='winkel'?'winkel':P.learningMode?'leshuis':P.colorMode?'kleurenhuis':'modehuis');};
     $('#btn-world-designer').onclick = () => openDesigner();
+    $('#btn-world-hair').onclick = () => {openCreate(P);$('#hair-create').click();};
     $('#btn-designer').onclick = () => openDesigner();
     $('#btn-world-thuis').onclick = () => openHouse('thuis');
     $('#btn-world-gezin').onclick = openFamily;
