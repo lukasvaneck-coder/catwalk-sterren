@@ -147,10 +147,10 @@ const Familie=(()=>{
  function maak(fijn=.62){
   const pop=DressingDoll.create(),{root,rig:r}=pop;let l=null,maat=MATEN.ster,sleutel='';
   function update(lid,items={}){
-   l=lid;maat=MATEN[l.leeftijd]||MATEN.ster;const kort=KAPSELS.some(([id])=>id===l.kapsel),outfit=GezinsKast.aankleden(l.outfit),los={...items};
+   l=lid;maat=MATEN[l.leeftijd]||MATEN.ster;const kort=!l.look.hairParts&&KAPSELS.some(([id])=>id===l.kapsel),outfit=GezinsKast.aankleden(l.outfit),los={...items};
    for(const [slot,v] of Object.entries(outfit))if(v&&typeof v==='object'){const id='gezin:'+slot;los[id]=v;outfit[slot]=id;}
    // Korte kapsels tekenen we zelf, zonder het standaard lange haar van de paskamer.
-   if(!kort)outfit.hair=l.kapsel||l.outfit.hair;
+   if(!kort&&!l.look.hairParts)outfit.hair=l.kapsel||l.outfit.hair;
    const p={look:l.look,outfit,skipHair:kort},halen=slot=>{const id=outfit[slot];return id?los[id]||ITEM_BY_ID[id]||null:null;};
    K.detail(fijn,()=>{
     // Alles wat het hoofd verandert zit in de sleutel, zodat het alleen dan opnieuw wordt gebouwd.

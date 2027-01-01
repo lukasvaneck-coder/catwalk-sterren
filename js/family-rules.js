@@ -16,7 +16,19 @@ const GezinsRegels=(()=>{
   const rol=typeof l.rol==='string'&&Object.hasOwn(GezinsKast.ROLLEN,l.rol)?GezinsKast.ROLLEN[l.rol]:null;if(!rol)return null;
   const q={id:nieuwId(leden),rol:l.rol,name:(typeof l.name==='string'?l.name.trim().slice(0,NAAM):'')||rol.naam,man:l.rol==='baby'?l.man===true:rol.man,leeftijd:OUD.includes(l.rol)?'groot':['baby','peuter','kind','tiener'].includes(l.leeftijd)?l.leeftijd:rol.leeftijd,lengte:getal(l.lengte,50)};
   q.kapsel=Familie.KAPSELS.some(([id])=>id===l.kapsel)||ITEM_BY_ID[l.kapsel]?.cat==='hair'?l.kapsel:rol.kapsel;q.baard=q.man&&['groot','tiener'].includes(q.leeftijd)&&Familie.BAARDEN.some(([id])=>id===l.baard)?l.baard:'geen';if(l.speen===false)q.speen=false;
-  const k=l.look||{};q.look={...FaceFeatures.normalize(k),skin:uit(SKINS,k.skin,'s2'),eyes:uit(EYES,k.eyes,'e2'),hairColor:uit(HAIR_COLORS,k.hairColor,'bruin'),build:getal(k.build,40)};q.outfit=schoonOutfit(l.outfit,q,p);return Object.assign(q,mee);}
+  const k=l.look||{};q.look={...FaceFeatures.normalize(k),skin:uit(SKINS,k.skin,'s2'),eyes:uit(EYES,k.eyes,'e2'),hairColor:uit(HAIR_COLORS,k.hairColor,'bruin'),build:getal(k.build,40)};
+  // Het gedragen kapsel blijft bestaan als de speler het ontwerp later wijzigt of verwijdert.
+  if(k.hairParts && HairParts.sections.some(s=>s.options.some(([id])=>k.hairParts[s.id]===id))){
+   q.look.hairParts=HairParts.normalize(k.hairParts);
+   if(typeof k.activeHairId==='string')q.look.activeHairId=k.activeHairId;
+  }
+  q.outfit=schoonOutfit(l.outfit,q,p);return Object.assign(q,mee);}
+ // Geef elk gezinslid een eigen kopie. Ook de voorbeeldplaatjes gebruiken deze keuze.
+ function metKapsel(l,keuze){
+  const {hairParts,activeHairId,...look}=l.look;
+  if(typeof keuze==='string')return {...l,kapsel:keuze,look};
+  return {...l,look:{...look,hairParts:HairParts.normalize(keuze.parts),activeHairId:keuze.id,hairColor:keuze.color||look.hairColor}};
+ }
  function migrate(p){const g=p.gezin&&typeof p.gezin==='object'?p.gezin:{},leden=[];for(const l of (Array.isArray(g.leden)?g.leden:[])){if(leden.length>=MAX)break;const q=schoonLid(l,p,leden);if(q)leden.push(q);}
   p.gezin={v:1,leden,...(typeof g.foto==='string'&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(g.foto)&&g.foto.length<150000?{foto:g.foto}:{})};return p.gezin;}
  /* Een nieuw gezinslid lijkt op de speler: zelfde huid, ogen en haarkleur. */
@@ -29,5 +41,5 @@ const GezinsRegels=(()=>{
  }
  /* Een speler uit het spel als figuur in het gezin: alleen lezen, altijd zoals die nu is. */
  const alsLid=(p,id)=>({id,rol:'ster',speler:p.id,name:p.name,leeftijd:'ster',man:false,kapsel:p.outfit.hair||'hair_lang',baard:'geen',lengte:50,look:p.look,outfit:Object.fromEntries(Object.entries(p.outfit).filter(([k,v])=>{const it=ITEM_BY_ID[v];return it&&k!=='hair'&&k!=='pet'&&(k.startsWith('mk_')||DressingDoll.supports(it));}))});
- return {MAX,NAAM,OUD,NATUUR,migrate,schoonLid,nieuw,alsLid,setje};
+ return {MAX,NAAM,OUD,NATUUR,migrate,schoonLid,nieuw,alsLid,setje,metKapsel};
 })();
