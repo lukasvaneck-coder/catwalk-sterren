@@ -150,11 +150,26 @@ const Gezin=(()=>{
  const haarkleuren=()=>[...NATUUR.map(id=>HAIR_COLORS.find(h=>h.id===id)),...HAIR_COLORS.filter(h=>!NATUUR.includes(h.id))];
  const LANG='hair_bob hair_bob_pony hair_lang hair_lang_pony hair_golvend hair_staart hair_zijstaart hair_knot hair_halfop hair_opgestoken hair_staartjes hair_vlechten hair_zijvlecht hair_kroonvlecht hair_spacebuns hair_krullen hair_afro hair_afro_puffs'.split(' ');
  function tabHaar(b,l){
-  const kaal=q=>({...q,outfit:zonder(q.outfit,'hat')}),t=(id,n)=>tegel(plaatje(kaal({...l,kapsel:id}),'haar'),n,l.kapsel===id,()=>verander(q=>{q.kapsel=id;}));
+  const eigen=l.look.hairParts,ontwerpen=HairParts.collection(P.look);
+  const zonderHoed=q=>({...q,outfit:zonder(q.outfit,'hat')});
+  const kaart=(keuze,naam,aan,cls='')=>{
+   const voorbeeld=GezinsRegels.metKapsel(l,keuze);
+   return tegel(plaatje(zonderHoed(voorbeeld),'haar'),naam,aan,()=>verander(q=>{
+    q.kapsel=voorbeeld.kapsel;q.look=voorbeeld.look;
+   }),cls);
+  };
+  const t=(id,n)=>kaart(id,n,!eigen&&l.kapsel===id);
   const uitKast=ids=>ids.filter(id=>ITEM_BY_ID[id]).map(id=>t(id,ITEM_BY_ID[id].name));
   const kort=[...Familie.KAPSELS.map(([id,n])=>t(id,n)),...uitKast(['hair_kort','hair_kort_krul'])],lang=uitKast(LANG);
-  b.append(kop('Haarkleur'),kleuren(haarkleuren(),l.look.hairColor,(q,v)=>{q.look.hairColor=v;},'Haarkleur'));
+  if(ontwerpen.length||eigen){
+   const actief=ontwerpen.find(o=>o.id===l.look.activeHairId&&JSON.stringify(o.parts)===JSON.stringify(eigen));
+   const kaarten=ontwerpen.map(o=>kaart({...o,color:o.color||P.look.hairColor},o.name,o===actief,'gz-kapsel'));
+   if(eigen&&!actief)kaarten.unshift(kaart({parts:eigen,id:l.look.activeHairId},'Nu gedragen',true,'gz-kapsel'));
+   b.append(kop('Mijn kapsels'),el('div',{className:'gz-rooster gz-kapsels'},...kaarten));
+  }
+  b.append(kop(eigen?'Basiskleur':'Haarkleur'),kleuren(haarkleuren(),l.look.hairColor,(q,v)=>{q.look.hairColor=v;},'Haarkleur'));
   const blokken=[[kop('Kort en stoer'),el('div',{className:'gz-rooster'},...kort)],[kop('Halflang, lang en opgestoken'),el('div',{className:'gz-rooster'},...lang)]];if(!l.man)blokken.reverse();b.append(...blokken.flat());
+  if(!ontwerpen.length&&!eigen)b.append(kop('Mijn kapsels'),el('p',{tekst:'Kies in het dorp Menu → Zelf een kapsel maken. Je opgeslagen kapsels kun je hier aan je gezin geven.'}));
  }
  function tabGezicht(b,l){
   const S=id=>FaceFeatures.sections.find(s=>s.id===id);
