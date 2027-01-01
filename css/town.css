@@ -18,7 +18,7 @@ body.in-world { overflow:hidden; }
 .in-world .village-door { min-height:40px; padding:7px 12px; font-size:13px; border-radius:13px; box-shadow:0 3px 0 #69533c22; background:#fff8e9ed; border:1px solid #e0ccaa; gap:7px; }
 .in-world .village-door > span:first-child { font-size:22px; }
 .in-world .village-door small { display:block; font-size:10px; color:#887862; }
-.in-world .village-door.nearby { outline:3px solid #edc257; background:#fff1c1; }
+.in-world .village-door.nearby:not(:focus-visible) { outline:none; background:transparent; }
 .in-world .world-menu { display:block; position:absolute; z-index:30; top:max(12px,env(safe-area-inset-top)); left:max(12px,env(safe-area-inset-left)); }
 .in-world .world-menu > .world-menu-toggle { display:flex; min-height:44px; padding:10px 16px; border:1px solid var(--line); border-radius:15px; background:var(--surface); color:var(--ink2); font-weight:bold; }
 .in-world .world-menu:not(.is-open) > .world-top { display:none; }
@@ -50,6 +50,24 @@ body.in-world { overflow:hidden; }
 .town-dialog > header { display:flex; justify-content:space-between; gap:12px; align-items:center; }
 .town-dialog .h { font-size:24px; }
 .town-dialog-intro { color:var(--ink2); font-size:13px; line-height:1.6; }
+.town-dialog:has(.walk-group),.town-dialog:has(#walk-create) { width:min(500px,calc(100vw - 20px)); }
+.walk-group { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(105px,30%),1fr)); gap:10px; }
+.walk-group:has(:nth-child(4):last-child) { grid-template-columns:repeat(2,1fr); }
+.walk-person { position:relative; display:grid; justify-items:center; gap:4px; padding:6px 4px 10px; background:var(--surface); color:var(--ink); border:2px solid var(--line); border-radius:18px; font-size:14px; font-weight:bold; }
+.walk-person canvas { display:block; width:min(100%,100px); aspect-ratio:1; }
+.walk-person span { max-width:100%; overflow-wrap:anywhere; }
+.walk-person::after { content:''; position:absolute; top:5px; right:5px; width:21px; height:21px; line-height:21px; border:2px solid var(--line2); border-radius:50%; background:var(--surface); }
+.walk-person[aria-pressed=true] { border-color:var(--primary); background:var(--lilac); }
+.walk-person[aria-pressed=true]::after { content:'✓'; color:white; background:var(--primary); border-color:var(--primary); }
+.walk-actions { display:flex; gap:8px; margin-top:18px; flex-wrap:wrap; }
+.walk-actions button { min-height:44px; }
+#walk-start { margin-left:auto; }
+@media(max-width:425px){
+  .walk-group { gap:6px; }
+  .walk-person { font-size:12px; }
+  .walk-actions button { flex:1; }
+  #walk-start { flex-basis:100%; }
+}
 .town-map-layout { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
 .town-minimap { width:100%; height:auto; border:1px solid #9daf85; border-radius:20px; position:sticky; top:0; }
 .town-dialog .village-destinations { display:grid; grid-template-columns:1fr; gap:7px; }

@@ -81,14 +81,15 @@ const TownRules = (() => {
     for(let i=0;i<GW*GH;i++){if(!vrij[i])continue;const c=point(i);if(i%GW<GW-1&&vrij[i+1]&&walkable(c.x+CELL/2,c.y))rechts[i]=1;if(i+GW<GW*GH&&vrij[i+GW]&&walkable(c.x,c.y+CELL/2))onder[i]=1;}
     return rooster={vrij,rechts,onder};
   }
-  function nearest(p) {
+  function nearest(p,clear) {
     let best=Infinity, found=null;
-    const {vrij}=vakken();for(let i=0;i<GW*GH;i++){if(!vrij[i])continue;const c=point(i);const d=(c.x-p.x)**2+(c.y-p.y)**2;if(d<best){best=d;found=i;}}
+    const {vrij}=vakken();for(let i=0;i<GW*GH;i++){if(!vrij[i])continue;const c=point(i);const d=(c.x-p.x)**2+(c.y-p.y)**2;if(d<best&&(!clear||(d<=4*CELL*CELL&&clear(p,c)))){best=d;found=i;}}
     return found;
   }
-  function route(from,to) {
+  function route(from,to,clear) {
     if (!finite(from?.x)||!finite(from?.y)||!finite(to?.x)||!finite(to?.y)) return [];
-    const a=nearest(from),b=nearest(to);if(a===null||b===null)return [];
+    // Vlak bij een hoek kan het dichtstbijzijnde vak achter de muur liggen.
+    const a=nearest(from,clear),b=nearest(to,clear);if(a===null||b===null)return [];
     const {rechts,onder}=vakken(),prev=new Int32Array(GW*GH).fill(-2),queue=[a];prev[a]=-1;
     for(let i=0;i<queue.length&&prev[b]===-2;i++) {
       const c=queue[i],x=c%GW,y=Math.floor(c/GW);

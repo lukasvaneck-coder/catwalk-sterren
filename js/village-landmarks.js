@@ -13,13 +13,13 @@ const VillageLandmarks=(()=>{
   if(h.id==='keuken'){
    cyl(roof,.39,.55,cream,0,y+.35,z);for(const x of [-.29,0,.29])ball(roof,.31,'#fff9e9',x,y+.67,z);box(g,.25,.65,.35,'#c98271',w*.35,y+.15,z-.3);for(let i=0;i<3;i++)ball(roof,.09+i*.025,'#e4ddd1',w*.35+i*.08,y+.62+i*.24,z-.3);
   }else if(h.id==='supermarkt'){
-   box(roof,1.18,.48,.65,'#bf9167',0,y+.3,z);for(let i=-2;i<=2;i++)box(roof,.045,.5,.7,cream,i*.22,y+.32,z);hoop(0,y+.72,z,.42,cream);for(let i=0;i<5;i++)ball(roof,.16,['#d58187','#b1c57f','#e9bb69'][i%3],-.43+i*.21,y+.64,z+.12);box(g,w+.25,.12,.65,gold,0,1.12,.23);
+   box(roof,1.18,.48,.65,'#bf9167',0,y+.3,z);for(let i=-2;i<=2;i++)box(roof,.045,.5,.7,cream,i*.22,y+.32,z);hoop(0,y+.72,z,.42,cream);for(let i=0;i<5;i++)ball(roof,.16,['#d58187','#b1c57f','#e9bb69'][i%3],-.43+i*.21,y+.64,z+.12);box(g,w+.25,.12,.65,gold,0,1.12,.23).userData.awning=true;
   }else if(h.id==='kleedkamer'){
    turret(-w*.38,z);turret(w*.38,z);box(roof,.95,.18,.5,gold,0,y+.3,z);for(let i=-1;i<=1;i++){shape(roof,cone,gold,i*.3,y+.65,z,.16,.58,.16);ball(roof,.09,'#e4a4c3',i*.3,y+.97,z);}box(g,w*.7,.035,.72,'#ce83ad',0,.025,.35);
   }else if(h.id==='atelier'){
    cyl(roof,.38,.65,'#ca8eaa',-.48,y+.45,z);for(const dy of [-.36,.36])cyl(roof,.46,.09,gold,-.48,y+.45+dy,z);box(roof,.85,.13,.55,accent,.45,y+.12,z);box(roof,.23,.65,.4,accent,.72,y+.48,z);box(roof,.72,.22,.4,accent,.44,y+.8,z);box(roof,.035,.36,.035,ink,.12,y+.48,z+.06);hoop(.75,y+.72,z+.25,.16,gold);
   }else if(h.id==='winkel'){
-   for(let i=-1;i<=1;i++)badge(i*.48,y+.65-Math.abs(i)*.15,z,.36-Math.abs(i)*.06);box(g,w+.18,.12,.55,gold,0,1.16,.15);for(const x of [-w*.3,w*.3]){box(g,.55,.55,.2,accent,x,.62,.15);box(g,.07,.57,.22,gold,x,.62,.15);}
+   for(let i=-1;i<=1;i++)badge(i*.48,y+.65-Math.abs(i)*.15,z,.36-Math.abs(i)*.06);box(g,w+.18,.12,.55,gold,0,1.16,.15).userData.awning=true;for(const x of [-w*.3,w*.3]){box(g,.55,.55,.2,accent,x,.62,.15);box(g,.07,.57,.22,gold,x,.62,.15);}
   }else if(h.id==='leshuis'){
    for(let i=0;i<4;i++)ball(roof,.24,'#fff4e4',-.38+i*.24,y+.5,z);ball(roof,.3,gold,.55,y+.75,z-.08);for(let i=0;i<8;i++){const a=i*Math.PI/4;ball(roof,.055,gold,.55+Math.cos(a)*.43,y+.75+Math.sin(a)*.43,z-.08);}for(let i=-1;i<=1;i++)shape(roof,cone,'#84b8d0',i*.22,y+.1,z,.07,.2,.07).rotation.z=Math.PI;
   }else if(h.id==='race'){

@@ -2,7 +2,7 @@
 const World3D=(()=>{
   const T=THREE,R=TownRules,V=VillageSeasons,S=V.S;
   let renderer,scene,camera,host,observer,avatar,lost=false,ring,marker,routeLine,ruim=0;
-  const nodes={},npcs={},anchors=[],houseInstances=[],signs=[],cutaway=new Set(),materials=new Map(),boxGeo=new T.BoxGeometry(1,1,1),ballGeo=new T.SphereGeometry(1,12,8),cylGeo=new T.CylinderGeometry(1,1,1,16);
+  const nodes={},npcs={},anchors=[],houseInstances=[],awnings=[],signs=[],cutaway=new Set(),materials=new Map(),boxGeo=new T.BoxGeometry(1,1,1),ballGeo=new T.SphereGeometry(1,12,8),cylGeo=new T.CylinderGeometry(1,1,1,16);
   const v=(x,y,height=0)=>new T.Vector3(x/100,height,y/100);
   const mat=c=>{if(c.isMaterial)return c;if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.85}));return materials.get(c);};
   function shape(g,geo,color,x,y,z,sx,sy,sz){const m=new T.Mesh(geo,mat(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m;}
@@ -44,14 +44,14 @@ const World3D=(()=>{
     for(const x of [-w*.32,w*.32]){box(g,.48,.53,.06,'#ffefd3',x,.85,.035);box(g,.37,.41,.035,V.winter?gloed('#ffdc94'):'#91cbd0',x,.85,.08);box(g,.035,.43,.04,'#ffefd3',x,.85,.105);box(g,.4,.035,.04,'#ffefd3',x,.85,.105);box(g,.58,.16,.2,'#bb8b68',x,.5,.1);for(const dx of [-.17,0,.17])ball(g,.08,S.bakjes[i%3],x+dx,.65,.12);}
     VillageLandmarks.build(g,h,height+(flat?.22:h.id==='disco'?.65:.42),{box,ball,cyl,shape,mat});
     const sign=icon(g,h.icon,0,1.27,.38,.38);signs.push({id:h.id,sign});
-    if(['winkel','supermarkt','atelier'].includes(h.id))for(let k=0;k<6;k++){const awning=V.kaal(box(g,w/6,.1,.6,k%2?'#fff3d9':h.color,-w/2+w/12+k*w/6,1.15,.25));awning.rotation.x=.12;}
+    if(['winkel','supermarkt','atelier'].includes(h.id))for(let k=0;k<6;k++){const awning=V.kaal(box(g,w/6,.1,.6,k%2?'#fff3d9':h.color,-w/2+w/12+k*w/6,1.15,.25));awning.rotation.x=.12;awning.userData.awning=true;}
     if(h.id==='race'){for(let k=0;k<6;k++)box(g,.2,.2,.04,k%2?'#fff5e1':'#444859',-.5+k*.2,1.25,.11);}
     if(h.id==='balzaal'){for(const x of [-w*.43,w*.43]){cyl(g,.14,1.5,'#fff0d6',x,.85,.12);ball(g,.22,'#d8a4c2',x,1.68,.12);}}
     anchors.push({selector:`[data-house="${h.id}"]`,point:v(h.x,h.y,.35)});
   }
   function tree(root,x,z,size=1){const g=new T.Group();g.position.set(x,0,z);root.add(g);V.boom(g,x,z,size,{box,ball,cyl,shape});}
   // Batch repeated static meshes by shared geometry/material, retaining raycast targets.
-  function batch(root){root.updateMatrixWorld(true);const groups=new Map(),remove=[];root.traverse(m=>{if(!m.isMesh)return;const key=m.geometry.uuid+m.material.uuid+!!m.userData.kaal;if(!groups.has(key))groups.set(key,[]);let owner=m;while(owner&&!owner.userData.target)owner=owner.parent;groups.get(key).push({m,target:owner?.userData.target});remove.push(m);});for(const entries of groups.values()){const first=entries[0].m,stof=first.userData.kaal||Object.values(eigen).includes(first.material)?first.material:V.sneeuwmateriaal(first.material),mesh=new T.InstancedMesh(first.geometry,stof,entries.length);mesh.userData.targets=entries.map(e=>e.target);entries.forEach((e,i)=>{mesh.setMatrixAt(i,e.m.matrixWorld);if(e.target?.kind==='house')houseInstances.push({mesh,index:i,id:e.target.id,roof:!!e.m.userData.roof,matrix:e.m.matrixWorld.clone()});});scene.add(mesh);}remove.forEach(m=>m.removeFromParent());}
+  function batch(root){root.updateMatrixWorld(true);const groups=new Map(),remove=[];root.traverse(m=>{if(!m.isMesh)return;const key=m.geometry.uuid+m.material.uuid+!!m.userData.kaal;if(!groups.has(key))groups.set(key,[]);let owner=m;while(owner&&!owner.userData.target)owner=owner.parent;groups.get(key).push({m,target:owner?.userData.target});remove.push(m);});for(const entries of groups.values()){const first=entries[0].m,stof=first.userData.kaal||Object.values(eigen).includes(first.material)?first.material:V.sneeuwmateriaal(first.material),mesh=new T.InstancedMesh(first.geometry,stof,entries.length);mesh.userData.targets=entries.map(e=>e.target);entries.forEach((e,i)=>{mesh.setMatrixAt(i,e.m.matrixWorld);if(e.target?.kind==='house')(e.m.userData.awning?awnings:houseInstances).push({mesh,index:i,id:e.target.id,roof:!!e.m.userData.roof,matrix:e.m.matrixWorld.clone()});});scene.add(mesh);}remove.forEach(m=>m.removeFromParent());}
   function make(){
     scene=new T.Scene();scene.background=new T.Color(S.lucht);scene.add(new T.HemisphereLight(...S.hemel));const sun=new T.DirectionalLight(...S.zon);sun.position.set(-8,18,10);scene.add(sun);
     camera=new T.OrthographicCamera(-6,6,5,-5,.1,100);
@@ -100,7 +100,33 @@ const World3D=(()=>{
     renderer.domElement.addEventListener('webglcontextlost',()=>{lost=true;});renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;resize();});
     host.append(renderer.domElement);avatar.reset();observer=new ResizeObserver(resize);observer.observe(host);resize();anchors.forEach(a=>a.el=document.querySelector(a.selector));
   }
-  function detach(){observer?.disconnect();if(renderer)Render3D.sluit(renderer);renderer=null;host=null;anchors.forEach(a=>a.el=null);}
+  function detach(){setFamily([]);observer?.disconnect();if(renderer)Render3D.sluit(renderer);renderer=null;host=null;anchors.forEach(a=>a.el=null);}
+  let family=[];
+  const towardCamera=Math.atan2(7,14);
+  function setFamily(people){
+    for(const f of family){f.doll.dispose();f.shadow.removeFromParent();}
+    family=people.map(person=>{
+      const doll=Avatar3D.create(),shadow=ring.clone();
+      shadow.visible=false;scene.add(doll.root,shadow);
+      return {person,doll,shadow,ready:false};
+    });
+  }
+  // De houten brug ligt iets boven het pad.
+  function feet(p){
+    const bridge=Math.abs(p.y-R.BRIDGE_Y)<43&&Math.abs(p.x-R.POND.x)<245;
+    return v(p.x,p.y,bridge?.17:.04);
+  }
+  function walkFamily(walkers,paused){
+    let built=false;
+    for(const [i,f] of family.entries()){
+      // Verdeel het maken van de poppen over de eerste beelden, zoals in het huis.
+      if(!f.ready&&built)break;
+      const w=walkers[i],point=feet(w.pos);
+      f.doll.update(f.person,point,{moving:w.moving&&!paused,idleAngle:w.resting?towardCamera:undefined});
+      if(!f.ready){built=true;f.ready=f.doll.debug().ready;f.shadow.visible=f.ready;f.shadow.scale.setScalar(f.doll.tall);}
+      f.shadow.position.copy(point);
+    }
+  }
   /* Fleur de tuinier, Noor de kunstenaar en Bo zijn net zulke poppen als de speler. */
   const wear=(cat,shape,...c)=>({id:'npc_'+cat+'_'+shape+c.join('').replaceAll('#','_'),cat,shape,c}),VILLAGERS={
     fleur:[{skin:'s2',eyes:'e2',hairColor:'rood',build:40},[wear('hair','vlechten'),wear('hat','sunhat','#f3d58c','#efa5a6'),wear('dress','overall','#6f9a72','#efa5a6'),wear('shoes','rainboot','#efa5a6','#fff1d4')]],
@@ -122,32 +148,46 @@ const World3D=(()=>{
       const wil=near<2.6?Math.atan2(dx,dz):.46,zwaai=near<2.6&&!e.dichtbij;e.dichtbij=near<2.6;if(zwaai)e.hallo=now+1900;e.angle+=Math.atan2(Math.sin(wil-e.angle),Math.cos(wil-e.angle))*.08;
       e.doll.update(e.p,e.plek||=new T.Vector3(),{dance:now<(e.hallo||0)?3:-1,now});e.doll.root.rotation.y=e.angle;});
   }
-  function update(p,state){if(!host||lost)return;const {pos,moving,path}=state;
+  function update(p,state){if(!host||lost)return;const {pos,moving,path,walkers=[],paused}=state;
     // Bij de reuzenboom gaat de camera wat achteruit, zodat ook de ster in beeld komt.
     const naast=R.HOUSES.find(h=>h.top),wil=naast?Math.max(0,Math.min(1,(950-Math.hypot(pos.x-naast.x,pos.y-naast.y))/500)):0;if(Math.abs(wil-ruim)>.002){ruim+=(wil-ruim)*.07;resize();}
     const k=OwnHouse.kleuren(p.thuis);for(const q of ['gevel','dak','deur'])eigen[q].color.set(k[q]);
-    const center=v(pos.x,pos.y,.35+2.2*ruim);camera.position.copy(center).add(new T.Vector3(7,12,14));camera.lookAt(center);camera.updateMatrixWorld();avatar.update(p,v(pos.x,pos.y,.04),{moving});ring.position.copy(v(pos.x,pos.y,.04));
+    const center=v(pos.x,pos.y,.35+2.2*ruim);camera.position.copy(center).add(new T.Vector3(7,12,14));camera.lookAt(center);camera.updateMatrixWorld();
+    avatar.update(p,feet(pos),{moving,idleAngle:walkers[0]?.resting?towardCamera:undefined});ring.position.copy(avatar.root.position);
+    walkFamily(walkers,paused);
     for(const n of R.NODES){nodes[n.id].visible=n.kind!=='buttons'||!p.town.collected.includes(n.id);if(n.kind==='garden')nodes[n.id].scale.y=p.town.collected.includes(n.id)?1.25:1;}
     villagers(pos);
     for(const n of R.NPCS){const entry=npcs[n.id],text=p.town.completed.includes(n.quest)?'♥':R.progress(p.town,n.quest).ready?'✓':p.town.accepted.includes(n.quest)?'…':'!';if(entry.text!==text){entry.badge.removeFromParent();entry.badge.material.map.dispose();entry.badge.material.dispose();entry.badge=icon(entry.g,text,0,1.72,0,.32);entry.text=text;}}
     marker.visible=!!path.length;if(path.length){const end=path[path.length-1];marker.position.copy(v(end.x,end.y,.04));}const points=[pos,...path],buffer=routeLine.geometry.attributes.position;points.slice(0,buffer.count).forEach((q,i)=>buffer.setXYZ(i,q.x/100,.06,q.y/100));buffer.needsUpdate=true;routeLine.geometry.setDrawRange(0,Math.min(points.length,buffer.count));routeLine.frustumCulled=false;routeLine.visible=!!path.length;
     const dust=scene.getObjectByName('magic-dust');if(dust) dust.position.y=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.sin(performance.now()/1800)*.13;
     V.tik(center,renderer.domElement.height/(camera.top-camera.bottom));
-    revealPlayer(pos);
+    revealPlayer(pos,walkers);
     anchors.forEach(a=>{const el=a.el;if(!el)return;const point=a.point.clone().project(camera),x=(point.x+1)*host.clientWidth/2,y=(1-point.y)*host.clientHeight/2;el.style.left=x+'px';el.style.top=y+'px';el.style.visibility=x<20||y<65||x>host.clientWidth-20||y>host.clientHeight-80?'hidden':'visible';});renderer.render(scene,camera);
   }
-  function revealPlayer(pos){
-    const ray=new T.Ray(v(pos.x,pos.y,.5),new T.Vector3(7,12,14).normalize()),next=new Set();
-    for(const h of R.HOUSES){const bounds=new T.Box3(v(h.x-h.w/2,h.y-h.h,0),v(h.x+h.w/2,h.y-12,h.top||4.2));if(ray.intersectBox(bounds,new T.Vector3()))next.add(h.id);}
+  function revealPlayer(pos,walkers){
+    const direction=new T.Vector3(7,12,14).normalize(),next=new Set();
+    const group=[pos,...walkers.map(w=>w.pos)];
+    const rays=group.map(p=>new T.Ray(v(p.x,p.y,.5),direction));
+    const atDoor=new Set(R.HOUSES.filter(h=>group.some(p=>Math.abs(p.x-h.x)<h.w/2+20&&p.y>=h.y-15&&p.y<h.y+53)).map(h=>h.id));
+    for(const h of R.HOUSES){const bounds=new T.Box3(v(h.x-h.w/2,h.y-h.h,0),v(h.x+h.w/2,h.y-12,h.top||4.2));if(rays.some(ray=>ray.intersectsBox(bounds)))next.add(h.id);}
+    // Trek de luifel in als er iemand onder staat, zodat de gezichten zichtbaar blijven.
+    for(const entry of awnings){
+      const hide=next.has(entry.id)||atDoor.has(entry.id);
+      if(hide===entry.hidden)continue;
+      entry.hidden=hide;
+      entry.mesh.setMatrixAt(entry.index,hide?entry.matrix.clone().scale(new T.Vector3(0,0,0)):entry.matrix);
+      entry.mesh.instanceMatrix.needsUpdate=true;
+    }
+    signs.forEach(({id,sign})=>sign.visible=!next.has(id)&&!atDoor.has(id));
     if(next.size===cutaway.size&&[...next].every(id=>cutaway.has(id)))return;
     for(const entry of houseInstances){if(next.has(entry.id)===cutaway.has(entry.id))continue;const matrix=entry.matrix.clone();if(next.has(entry.id)){matrix.elements[1]*=.12;matrix.elements[5]*=.12;matrix.elements[9]*=.12;matrix.elements[13]*=.12;if(entry.roof)matrix.scale(new T.Vector3(0,0,0));}entry.mesh.setMatrixAt(entry.index,matrix);entry.mesh.instanceMatrix.needsUpdate=true;}
-    signs.forEach(({id,sign})=>sign.visible=!next.has(id));cutaway.clear();next.forEach(id=>cutaway.add(id));
+    cutaway.clear();next.forEach(id=>cutaway.add(id));
   }
   function rayAt(x,y){const b=host.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((x-b.left)/b.width*2-1,1-(y-b.top)/b.height*2),camera);return ray;}
   function hitTest(x,y){if(!host||lost)return null;const ray=rayAt(x,y);for(const hit of ray.intersectObjects(scene.children,true)){if(hit.object.userData.targets){const target=hit.object.userData.targets[hit.instanceId];if(target)return target;}for(let o=hit.object;o;o=o.parent)if(o.userData.target&&o.visible)return o.userData.target;}return null;}
   function floorPoint(x,y){if(!host||lost)return null;const point=new T.Vector3();return rayAt(x,y).ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),point)?{x:point.x*100,y:point.z*100}:null;}
   function direction(dx,dy){const angle=Math.atan2(7,14);return {x:dx*Math.cos(angle)+dy*Math.sin(angle),y:-dx*Math.sin(angle)+dy*Math.cos(angle)};}
   function project(x,y,height=0){const p=v(x,y,height).project(camera),b=host.getBoundingClientRect();return {x:b.left+(p.x+1)*b.width/2,y:b.top+(1-p.y)*b.height/2};}
-  function debug(){return {webgl:!!renderer,avatarReady:avatar?.debug().ready,avatar:avatar?.debug(),contextLost:lost,camera:camera?.type,drawCalls:renderer?.info.render.calls,buildings:R.HOUSES.length,...V.debug()};}
-  return {attach,detach,update,resize,hitTest,floorPoint,direction,project,debug};
+  function debug(){return {webgl:!!renderer,avatarReady:avatar?.debug().ready,avatar:avatar?.debug(),family:family.map(f=>({name:f.person.name,ready:f.ready})),contextLost:lost,camera:camera?.type,drawCalls:renderer?.info.render.calls,buildings:R.HOUSES.length,...V.debug()};}
+  return {attach,detach,setFamily,update,resize,hitTest,floorPoint,direction,project,debug};
 })();

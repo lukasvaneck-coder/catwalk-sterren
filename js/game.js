@@ -111,13 +111,15 @@
     document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== id; }); document.body.dataset.screen = id; window.scrollTo(0, 0);
   }
   /* ---------- het dorp: vanuit hier loop je naar de huisjes ---------- */
-  function enterWorld(p) {
+  function enterWorld(p,wandelen=false) {
     P = p; ui.free = false;setupWardrobe();setWardrobeOpen(false);
     if (ui.tab === 'bg') ui.tab = 'dress';
     showScreen('screen-world');
     World.show(P, {
       save,
       toast,
+      gezin: openFamily,
+      spelers: () => DB.profiles.filter(p=>p!==P),
       reward: (stars,id) => townReward(stars,id),
       enter: id => {
         if (id === 'kleedkamer') openFashionRoom('modehuis');
@@ -137,6 +139,7 @@
         else if (['disco','balzaal','knuffel','foto'].includes(id)) openTownActivity(id);
       },
     });
+    if (wandelen) { World.openWalk(); return; }
     if (!P.thuisNieuws) { P.thuisNieuws = true; save(); toast('🏡 Nieuw: je eigen huis en het Kerstboomhuis! Kijk op de kaart of in het menu.', 6000); }
     else if (!P.gezinNieuws) { P.gezinNieuws = true; save(); if (!P.gezin?.leden?.length) toast('👨‍👩‍👧 Nieuw: maak je eigen gezin! Je vindt het in het menu en in je huis.', 6000); }
     else if (!P.skiNieuws) { P.skiNieuws = true; save(); toast('⛷️ Nieuw: ga skiën op de Skipiste en ontwerp je eigen skikleding! Je vindt hem in het menu.', 6000); }
@@ -164,7 +167,7 @@
   function openFamily() {
     if (!P) return;
     $('#toast').hidden = true;closeOverlay();showScreen('screen-gezin');
-    Gezin.show(P,{save,exit:()=>openHouse('thuis','wonen'),spelers:()=>DB.profiles.filter(p=>p!==P)});
+    Gezin.show(P,{save,exit:()=>openHouse('thuis','wonen'),wandelen:()=>enterWorld(P,true),spelers:()=>DB.profiles.filter(p=>p!==P)});
   }
   function openParkour(courseId) {
     if (!P) return;
