@@ -7,6 +7,13 @@ const p=speler();G.migrate(p);assert.deepEqual(kopie(p.gezin),{v:1,leden:[]});
 for(const rol of ['papa','mama','broer','zus','baby','opa']){const l=G.nieuw(p,rol);assert(l,rol);assert.equal(l.look.skin,'s4');p.gezin.leden.push(l);}
 assert.equal(new Set(p.gezin.leden.map(l=>l.id)).size,6);assert.equal(p.gezin.leden[0].look.hairColor,'rood');assert.equal(p.gezin.leden[5].look.hairColor,'zilver');assert.equal(G.nieuw(p,'papa').name,'Papa 2');
 const voor=kopie(p.gezin);G.migrate(p);assert.deepEqual(kopie(p.gezin),voor,'Opslaan en laden verandert het gezin');
+const z=speler();G.migrate(z);
+for(const rol of ['papa','zus','zus'])z.gezin.leden.push(G.nieuw(z,rol));
+assert.equal(z.gezin.leden[0].kapsel,'kort');z.gezin.leden[0].kapsel='millimeter';
+assert.equal(z.gezin.leden[2].name,'Zusje 2');
+z.gezin.leden.splice(1,1);z.gezin.leden.push(G.nieuw(z,'zus'));G.migrate(z);
+assert.equal(z.gezin.leden[0].kapsel,'millimeter');
+assert.equal(new Set(z.gezin.leden.map(l=>l.name)).size,3,'Twee zusjes met dezelfde standaardnaam');
 for(const s of K.SETS)for(const v of Object.values(s.outfit))assert(K.stuk(v),`${s.naam}: ${v} bestaat niet`);for(const d of Object.values(K.KEUS))for(const v of [d.hij,d.zij].join(' ').split(' '))assert(K.stuk(v),v+' bestaat niet');
 const kapot=l=>{const q=speler({gezin:{leden:[l]}});G.migrate(q);return q.gezin.leden[0];};
 for(const l of [null,5,'papa',{},{rol:'__proto__'},{rol:'toString'},{rol:'speler'},{rol:'speler',speler:'p1'}])assert.equal(kapot(l),undefined,JSON.stringify(l));

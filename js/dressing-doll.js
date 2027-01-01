@@ -91,7 +91,8 @@ const DressingDoll=(()=>{
   }
   const n=FaceFeatures.noseSize(v.nose);oval(head,skin,0,-.209,fz(0,-.209)-.022,.052*n[0]/.025,.042*n[1]/.031,.044*n[2]/.025).name='nose';
   mouth(head,v,get('mk_lips'),fz);facePaint(head,get('mk_face'),fz,skinColor);
-  const hairItem=get('hair')||ITEM_BY_ID.hair_lang;hairModel(r,s,head,p,hairItem,get('hat'));
+  const hairItem=get('hair')||ITEM_BY_ID.hair_lang;
+  if(!p.skipHair)hairModel(r,s,head,p,hairItem,get('hat'));
   // Bands, clips and crowns rest on top of voluminous hair instead of inside it.
   r.volume=look.hairParts?HairParts.normalize(look.hairParts).top==='curls'?1.06:1:{kort:1.07,kort_krul:1.1,krullen:1.14,afro:1.27}[hairItem.shape]||1;
   for(const slot of ['hat','ears','glasses'])if(get(slot)&&(slot!=='ears'||get('hat')?.shape!=='hood'))DressingProps.build(r,s,head,get(slot));
@@ -450,7 +451,7 @@ const DressingDoll=(()=>{
    const get=getter(p,items),all=slots=>slots.map(get),key=(...v)=>JSON.stringify(v);rebuilt=[];profileNow=p;
    r.skinColor=(SKINS.find(k=>k.id===p.look.skin)||SKINS[1]).c;r.taken={neck:!!get('neck')||!!get('apron'),waist:!!get('waist')||!!get('apron')};
    part('body',key(r.skinColor,r.taken,all(BODY)),s=>{r.coat=DressingCoat.plan(get('coat'));bodyModel(r,s,p,get);if(r.coat)DressingCoat.build(r,s,get('coat'));});
-   part('head',key({...p.look,build:0},all(FACE)),s=>headModel(r,s,p,get));
+   part('head',key({...p.look,build:0},all(FACE),!!p.skipHair),s=>headModel(r,s,p,get));
    r.hood=get('hat')?.shape==='hood';
    part('worn',key(all(WORN),r.hood&&!!get('neck'),all(['top','bottom','dress','coat'])),s=>{for(const slot of WORN)if(get(slot))DressingProps.build(r,s,slot==='back'&&(get('bag')?.shape==='backpack'||get('bag')?.bag?.handle==='back')?'behind':null,get(slot));});
    part('hand',key(get('hand')),s=>{if(get('hand'))DressingProps.build(r,s,null,get('hand'));});

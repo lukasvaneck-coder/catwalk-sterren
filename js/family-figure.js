@@ -144,21 +144,20 @@ const Familie=(()=>{
  }
 
  /* ---------- één levend gezinslid ---------- */
- const LOS={cat:'hair',shape:'gezin-kort',c:[]};
  function maak(fijn=.62){
   const pop=DressingDoll.create(),{root,rig:r}=pop;let l=null,maat=MATEN.ster,sleutel='';
   function update(lid,items={}){
    l=lid;maat=MATEN[l.leeftijd]||MATEN.ster;const kort=KAPSELS.some(([id])=>id===l.kapsel),outfit=GezinsKast.aankleden(l.outfit),los={...items};
    for(const [slot,v] of Object.entries(outfit))if(v&&typeof v==='object'){const id='gezin:'+slot;los[id]=v;outfit[slot]=id;}
-   if(kort){outfit.hair='gezin:haar';los['gezin:haar']={...LOS,merk:l.kapsel};}else outfit.hair=l.kapsel||l.outfit.hair;
-   const p={look:l.look,outfit},halen=slot=>{const id=outfit[slot];return id?los[id]||ITEM_BY_ID[id]||null:null;};
+   // Korte kapsels tekenen we zelf, zonder het standaard lange haar van de paskamer.
+   if(!kort)outfit.hair=l.kapsel||l.outfit.hair;
+   const p={look:l.look,outfit,skipHair:kort},halen=slot=>{const id=outfit[slot];return id?los[id]||ITEM_BY_ID[id]||null:null;};
    K.detail(fijn,()=>{
     // Alles wat het hoofd verandert zit in de sleutel, zodat het alleen dan opnieuw wordt gebouwd.
     p.look={...l.look,browColor:l.leeftijd==='ster'?l.look.browColor:!l.look.browColor||l.look.browColor==='auto'?l.look.hairColor:l.look.browColor,gezin:[l.man,l.baard,l.kapsel,l.leeftijd]};
     const nieuw=pop.update(p,los),hoed=halen('hat'),pet=!!hoed&&DressingDoll.HAT_COVERS.includes(hoed.shape);
     if(nieuw.includes('head')){
      const s=pop.sections.get('head');
-     if(kort){const i=s.objects.findIndex(o=>o.name==='hair-cap');if(i>=0)for(const o of s.objects.splice(i,8)){o.removeFromParent();o.geometry?.dispose();}}
      const h=K.record(q=>{if(kort)kapsel(r,q,p,l.kapsel,pet);baard(r,l,l.baard);});s.objects.push(...h.objects);s.tails.push(...h.tails);gezicht(pop,l);
     }
     if(nieuw.includes('body')||sleutel!==JSON.stringify([l.look.build,l.man,l.leeftijd])){sleutel=JSON.stringify([l.look.build,l.man,l.leeftijd]);lijf(pop,l);}
